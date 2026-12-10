@@ -1,21 +1,26 @@
 {
   "expo": {
-    "name": "DoctorLodgmentApp",
-    "slug": "DoctorLodgmentApp",
+    "name": "DoctorLodgment",
+    "slug": "doctorlodgment",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "doctorlodgmentapp",
+    "scheme": "doctorlodgment",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.doctorlodgment.app",
+      "buildNumber": "1"
     },
     "android": {
+      "package": "com.doctorlodgment.app",
+      "versionCode": 1,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
+        "backgroundColor": "#121413"
       },
       "navigationBar": {
         "backgroundColor": "#212121",
@@ -40,7 +45,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#121413"
         }
       ],
       "expo-secure-store",

@@ -41,6 +41,40 @@ npm test                                   # pruebas unitarias (node --test, tes
 npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
 ```
 
+## Identidad de la app
+
+| Qué | Valor | Dónde |
+|---|---|---|
+| Nombre visible | `DoctorLodgment` | `app.json` → `expo.name` |
+| Slug de Expo | `doctorlodgment` | `expo.slug` (lo usará el proyecto de EAS, F0.16) |
+| Identificador iOS | `com.doctorlodgment.app` | `expo.ios.bundleIdentifier` |
+| Paquete Android | `com.doctorlodgment.app` | `expo.android.package` |
+| Esquema de enlaces | `doctorlodgment://` | `expo.scheme` (p. ej. `doctorlodgment://login`) |
+| Color de fondo de icono y splash | `#121413` (el fondo oscuro de la marca, como la web y la portada) | `android.adaptiveIcon.backgroundColor` y plugin `expo-splash-screen` |
+
+> El identificador iOS y el paquete Android **no se pueden cambiar una vez publicada la app** en App Store / Google Play (sería otra app). Mientras no se publique, se pueden cambiar sin coste.
+
+### Iconos y splash
+
+Todos salen del monograma «LD» de la marca (`assets/images/marca/monograma-original.png`, el mismo que usan la web y la portada) con el script `generar_iconos.py` (Pillow), guardado en la carpeta de implementación de la tarea F0.15:
+
+| Archivo | Medida | Uso |
+|---|---|---|
+| `assets/images/icon.png` | 1024×1024, opaco | Icono iOS y general (iOS no admite transparencia) |
+| `assets/images/adaptive-icon.png` | 1024×1024, transparente | Icono adaptativo Android (primer plano, logo dentro de la zona segura); el fondo es `backgroundColor` |
+| `assets/images/adaptive-icon-monochrome.png` | 1024×1024, silueta blanca | Icono temático de Android 13+ |
+| `assets/images/splash-icon.png` | 1024×1024, transparente | Pantalla de inicio (se dibuja a 200 px de ancho sobre `#121413`) |
+| `assets/images/favicon.png` | 48×48 | Favicon de la versión web |
+| `assets/images/marca/monograma.png` | recortado, transparente | Monograma limpio para usar dentro de la app |
+
+Los iconos y el splash solo cambian en una build nativa nueva (en Expo Go se ve el icono de Expo Go).
+
+### Versión y número de build
+
+- **Versión** (`expo.version`, ahora `1.0.0`): la que ve el usuario en la tienda. Formato `MAYOR.MENOR.PARCHE`: se sube el PARCHE en correcciones, el MENOR al añadir funciones y el MAYOR en cambios grandes. Mantener igual `version` de `package.json`.
+- **Número de build** (`ios.buildNumber`, ahora `"1"`, y `android.versionCode`, ahora `1`): número interno que las tiendas exigen que **suba en cada build que se sube**, aunque la versión no cambie. Nunca se reutiliza ni se baja.
+- Cuando se configure EAS Build (F0.16), lo normal es dejar que EAS lleve la cuenta del número de build (`appVersionSource: "remote"` y `autoIncrement` en el perfil de producción); entonces los valores de `app.json` solo sirven para las builds locales.
+
 ## Estructura
 
 ```
