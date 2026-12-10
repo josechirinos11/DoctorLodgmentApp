@@ -19,6 +19,7 @@ import {
 import Logo from "../../../components/Logo";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
+import { mensajeDeError } from "../../../services/errores";
 
 const RECUPERAR_URL = "https://app.doctorlodgment.com/recuperar";
 
@@ -59,11 +60,10 @@ const Login = () => {
     try {
       await login(email, password);
       // La navegación se maneja automáticamente en el layout
-    } catch (error: any) {
+    } catch (error) {
       Alert.alert(
         "Error de inicio de sesión",
-        error.response?.data?.message ||
-          "No se pudo iniciar sesión. Por favor intenta nuevamente."
+        mensajeDeError(error, "No se pudo iniciar sesión. Por favor intenta nuevamente.")
       );
     }
   };

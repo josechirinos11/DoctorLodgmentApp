@@ -3,6 +3,7 @@ import axios, { AxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
 import { API_URL } from '../config/entorno';
+import { ErrorApi } from './errores';
 
 // Sesión segura de la app.
 //
@@ -13,6 +14,8 @@ import { API_URL } from '../config/entorno';
 // - Un 401 de sesión inválida en cualquier petición cierra la sesión (avisa al contexto).
 // - La URL de la API sale de `src/config/entorno.ts` (configurable por entorno).
 // - Nada de lo que se registra en logs lleva contraseña, token ni datos personales.
+// - Las pantallas no usan `api` directamente: llaman a los servicios por dominio
+//   (auth.ts, usuarios.ts, alojamientos.ts...), que devuelven datos tipados y errores ErrorApi.
 
 const CLAVE = 'doctorlodgment.token';
 const CLAVE_ANTIGUA = 'token'; // AsyncStorage, versiones anteriores de la app
@@ -56,6 +59,7 @@ export const alInvalidarSesion = (fn: () => void) => { alSesionInvalida = fn; };
 // El backend responde 401 { message: 'Token inválido' } a una sesión cerrada, anulada o
 // caducada (y las versiones anteriores, 403 con ese mensaje).
 export function esSesionInvalida(error: unknown): boolean {
+  if (error instanceof ErrorApi) return error.sesionInvalida;
   const e = error as AxiosError<{ message?: string }>;
   const status = e?.response?.status;
   return status === 401 || (status === 403 && e?.response?.data?.message === 'Token inválido');
@@ -65,6 +69,7 @@ export function esSesionInvalida(error: unknown): boolean {
 // objeto de axios entero, que lleva `config.data` (con la contraseña en el login) y
 // `config.headers` (con el token).
 export function describirError(error: unknown): string {
+  if (error instanceof ErrorApi) return error.status ? `${error.status} ${error.message}` : error.message;
   const e = error as AxiosError<{ message?: string }>;
   const status = e?.response?.status;
   const mensaje = e?.response?.data?.message || e?.message || 'Error desconocido';
@@ -92,8 +97,8 @@ api.interceptors.response.use(undefined, async (error) => {
 // Anula en el servidor el token que se está cerrando. Va con ese token explícito porque
 // la copia local se borra antes de llamar. Si falla (sin conexión), la sesión local se
 // cierra igual.
-export async function anularEnServidor(token: string): Promise<void> {
-  await axios.post(`${API_URL}/auth/logout`, null, {
+export function anularEnServidor(token: string) {
+  return axios.post<void>(`${API_URL}/auth/logout`, null, {
     headers: { Authorization: `Bearer ${token}` },
     timeout: 5000,
   });

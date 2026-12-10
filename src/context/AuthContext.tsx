@@ -1,60 +1,34 @@
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  alInvalidarSesion,
-  almacenToken,
-  anularEnServidor,
-  api,
-  describirError,
-  esSesionInvalida,
-} from '../services/sesion';
+import { authService } from '../services/auth';
+import { alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
+import { usuariosService } from '../services/usuarios';
+import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
 
 // Sesión de la app. El token se guarda cifrado (ver services/sesion.ts) y el usuario solo
 // en memoria: se pide siempre a /auth/profile. El token no lleva datos personales.
 //
+// Las llamadas a la API van por los servicios (services/auth.ts, services/usuarios.ts):
+// los errores que se relanzan a las pantallas son ErrorApi (mensaje legible + código).
+//
 // Regla de los logs: nunca el objeto de error de axios (lleva la contraseña del login y
 // el token en las cabeceras), nunca el token, nunca el email. Solo `describirError`.
 
-type User = {
-  _id: string;
-  email: string;
-  name: string;
-  lastName: string;
-  address: string;
-  phone: string;
-  city: string;
-  country: string;
-  idNumber: string;
-  isActive: boolean;
-  role: string;
-  gallery: string[];
-  profileImage: string;
-  titleMedicineImage: string;
-};
-
 type AuthContextType = {
-  user: User | null;
+  user: Usuario | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (userData: RegisterData) => Promise<void>;
+  register: (userData: DatosRegistro) => Promise<void>;
   logout: () => Promise<void>;
-  updateUserProfile: (userData: Partial<User>) => Promise<void>;
+  updateUserProfile: (userData: DatosPerfil) => Promise<void>;
   updateProfileImage: (imageUri: string) => Promise<void>;
-};
-
-type RegisterData = {
-  email: string;
-  password: string;
-  name?: string;
-  lastName?: string;
-  phone?: string;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<Usuario | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -81,8 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const token = await almacenToken.leer();
         if (!token) return;
-        const { data } = await api.get<User>('/auth/profile');
-        setUser(data);
+        setUser(await authService.perfil());
         setIsAuthenticated(true);
       } catch (error) {
         // Sesión inválida → se borra. Sin conexión → se conserva para el próximo arranque,
@@ -96,9 +69,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     cargar();
   }, [olvidarSesion]);
 
-  const entrarCon = async (token: string, perfil?: User) => {
+  const entrarCon = async (token: string, perfil?: Usuario) => {
     await almacenToken.guardar(token);
-    const datos = perfil ?? (await api.get<User>('/auth/profile')).data;
+    const datos = perfil ?? (await authService.perfil());
     setUser(datos);
     setIsAuthenticated(true);
     router.replace('/home');
@@ -107,8 +80,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     try {
       setIsLoading(true);
-      const { data } = await api.post<{ token: string }>('/auth/login', { email, password });
-      await entrarCon(data.token);
+      const { token } = await authService.login(email, password);
+      await entrarCon(token);
     } catch (error) {
       console.warn('Login fallido:', describirError(error));
       throw error;
@@ -117,11 +90,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (userData: RegisterData) => {
+  const register = async (userData: DatosRegistro) => {
     try {
       setIsLoading(true);
-      const { data } = await api.post<{ token: string; user: User }>('/auth/register', userData);
-      await entrarCon(data.token, data.user);
+      const { token, user: nuevo } = await authService.registro(userData);
+      await entrarCon(token, nuevo);
     } catch (error) {
       console.warn('Registro fallido:', describirError(error));
       throw error;
@@ -139,17 +112,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await olvidarSesion();
     setIsLoading(false);
     if (token) {
-      anularEnServidor(token).catch((error) => console.warn('Logout en servidor:', describirError(error)));
+      authService.anularToken(token).catch((error) => console.warn('Logout en servidor:', describirError(error)));
     }
   };
 
-  const updateUserProfile = async (userData: Partial<User>) => {
+  const updateUserProfile = async (userData: DatosPerfil) => {
     try {
       setIsLoading(true);
-      if (user) {
-        const { data } = await api.put<User>(`/users/${user._id}`, userData);
-        setUser(data);
-      }
+      if (user) setUser(await usuariosService.editarPerfil(user._id, userData));
     } catch (error) {
       console.warn('Error al actualizar perfil:', describirError(error));
       throw error;
@@ -162,18 +132,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setIsLoading(true);
       if (user) {
-        const formData = new FormData();
-        formData.append('file', {
-          uri: imageUri,
-          type: 'image/jpeg',
-          name: 'profile.jpg',
-        } as any);
-
-        const { data } = await api.post(`/users/${user._id}/profile-image`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-
-        setUser((prev) => (prev ? { ...prev, profileImage: data.profileImage } : null));
+        const { profileImage } = await usuariosService.subirFotoPerfil(user._id, { uri: imageUri });
+        setUser((prev) => (prev ? { ...prev, profileImage } : null));
       }
     } catch (error) {
       console.warn('Error al actualizar imagen de perfil:', describirError(error));

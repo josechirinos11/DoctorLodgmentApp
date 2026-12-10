@@ -37,6 +37,7 @@ La guía completa del entorno local (API, MongoDB, datos de ejemplo) está en `D
 ```bash
 npx tsc --noEmit                           # tipos
 npm run lint                               # ESLint (expo lint)
+npm test                                   # pruebas unitarias (node --test, test/*.test.mjs)
 npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
 ```
 
@@ -68,7 +69,11 @@ DoctorLodgmentApp/
 │   ├── components/      # Componentes compartidos (Logo, Proximamente)
 │   ├── constants/       # Colores
 │   ├── context/         # AuthContext (sesión)
-│   ├── services/        # Cliente de la API y sesión (sesion.ts)
+│   ├── services/        # sesion.ts (cliente `api`, token) + un servicio por dominio:
+│   │                    #   auth, usuarios, alojamientos, estancias, referencias, perfiles, chat
+│   │                    #   errores.ts (ErrorApi) y peticion.ts (utilidades comunes)
+│   ├── types/           # Tipos de las respuestas de la API (Usuario, Alojamiento, Estancia...)
+│   ├── utils/           # fechas.ts (días AAAA-MM-DD de la API)
 │   └── config/          # entorno.ts: entorno y URL de la API (única fuente)
 ├── assets/              # Iconos, splash y logos
 └── types/               # Declaraciones de tipos
@@ -80,6 +85,7 @@ DoctorLodgmentApp/
 - Expo Router crea una ruta por cada archivo de `app/`: no dejar archivos vacíos ni rutas duplicadas.
 - Componentes que usan varias pantallas → `src/components/`; los de un solo dominio → `src/modules/<dominio>/components/`.
 - Nada de datos inventados en pantallas: si una sección aún no tiene función, se usa `<Proximamente />`.
+- Las pantallas no llaman a `api` ni construyen URLs: usan los servicios de `src/services/` (p. ej. `alojamientosService.buscar(filtros)`), que devuelven datos tipados (`src/types/`) y lanzan siempre `ErrorApi` (`message` legible, `status` y `code`). Para mostrar un error: `mensajeDeError(error, 'texto por defecto')`. Las imágenes se suben como `ArchivoLocal` (`{ uri }`) en el campo `file`.
 - Sin `console.log` de depuración. Los errores se registran con `console.warn` y `describirError` (nunca el objeto de axios, el token ni el email).
 
 ## Navegación

@@ -1,0 +1,7 @@
+// Tipos de las respuestas de la API, según los modelos y servicios de DoctorLodgmentNODEjs.
+export * from './alojamiento';
+export * from './chat';
+export * from './estancia';
+export * from './perfil';
+export * from './referencia';
+export * from './usuario';

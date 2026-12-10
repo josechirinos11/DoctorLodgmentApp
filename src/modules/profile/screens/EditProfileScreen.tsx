@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
+import { mensajeDeError } from '../../../services/errores';
 
 const EditProfile: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -63,7 +64,7 @@ const EditProfile: React.FC = () => {
               Alert.alert('Éxito', 'Datos actualizados correctamente');
               router.back();
             } catch (error) {
-              Alert.alert('Error', 'No se pudieron guardar los cambios. Inténtalo de nuevo.');
+              Alert.alert('Error', mensajeDeError(error, 'No se pudieron guardar los cambios. Inténtalo de nuevo.'));
             }
           }
         }

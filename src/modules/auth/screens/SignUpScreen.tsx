@@ -18,6 +18,7 @@ import {
 import Logo from "../../../components/Logo";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
+import { mensajeDeError } from "../../../services/errores";
 
 const SignUp = () => {
   const [email, setEmail] = useState("");
@@ -79,10 +80,11 @@ const SignUp = () => {
         password,
       });
       // La navegación se maneja automáticamente en el layout
-    } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message ||
-        "No se pudo completar el registro. Por favor intenta nuevamente.";
+    } catch (error) {
+      const errorMessage = mensajeDeError(
+        error,
+        "No se pudo completar el registro. Por favor intenta nuevamente."
+      );
       Alert.alert("Error de registro", errorMessage);
     }
   };
