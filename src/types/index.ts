@@ -6,3 +6,4 @@ export * from './estancia';
 export * from './perfil';
 export * from './referencia';
 export * from './usuario';
+export * from './verificacion';

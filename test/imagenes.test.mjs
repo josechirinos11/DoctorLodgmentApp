@@ -9,7 +9,7 @@ import {
 } from '../src/utils/imagenes.ts';
 
 test('mismos lados que la web (DoctorLodgmentFrontend, src/logica/imagenes.js)', () => {
-  assert.deepEqual({ ...LADOS }, { avatar: 1024, titulo: 2000, alojamiento: 1920, galeria: 1600, chat: 1280 });
+  assert.deepEqual({ ...LADOS }, { avatar: 1024, documento: 2600, alojamiento: 1920, galeria: 1600, chat: 1280 });
 });
 
 test('reduce solo el lado mayor y nunca amplía', () => {
@@ -17,7 +17,8 @@ test('reduce solo el lado mayor y nunca amplía', () => {
   assert.deepEqual(redimensionado(3024, 4032, 'galeria'), { height: 1600 });
   assert.deepEqual(redimensionado(3000, 3000, 'avatar'), { width: 1024 });
   assert.equal(redimensionado(1600, 900, 'galeria'), null);
-  assert.equal(redimensionado(800, 600, 'titulo'), null);
+  assert.equal(redimensionado(2600, 1950, 'documento'), null);
+  assert.deepEqual(redimensionado(4032, 3024, 'documento'), { width: 2600 });
   // Uso desconocido: como la galería.
   assert.deepEqual(redimensionado(4000, 1000, 'otro'), { width: 1600 });
 });

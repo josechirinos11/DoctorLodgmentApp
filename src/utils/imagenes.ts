@@ -11,11 +11,15 @@ export const MAX_BYTES_IMAGEN = 10 * 1024 * 1024;
 
 // Lado mayor (px) al que se reduce cada uso. Coincide con los perfiles de la API salvo el
 // avatar: la API lo recorta a un cuadrado de 512, así que se deja margen para el recorte.
-export const LADOS = { avatar: 1024, titulo: 2000, alojamiento: 1920, galeria: 1600, chat: 1280 } as const;
+// `documento` (verificación, F1.14): más grande para que se lea la letra pequeña (perfil
+// «documento» de la API, 2600 px, como la web).
+export const LADOS = { avatar: 1024, documento: 2600, alojamiento: 1920, galeria: 1600, chat: 1280 } as const;
 export type UsoImagen = keyof typeof LADOS;
 
-// Calidad JPEG (0-1) con la que se recomprime.
+// Calidad JPEG (0-1) con la que se recomprime. Los documentos, algo más alta para que se lean.
 export const CALIDAD = 0.85;
+export const CALIDAD_DOCUMENTO = 0.92;
+export const calidadDe = (uso: UsoImagen): number => (uso === 'documento' ? CALIDAD_DOCUMENTO : CALIDAD);
 
 export const MENSAJE_FORMATO = 'Formato de imagen no admitido: usa JPEG, PNG, WebP o HEIC.';
 export const MENSAJE_TAMANO = 'La imagen supera 10 MB: elige una más pequeña.';

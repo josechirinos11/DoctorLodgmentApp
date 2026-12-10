@@ -30,6 +30,7 @@ export type Usuario = {
   role: Rol;
   gallery: string[];
   profileImage: string;
+  // Título antiguo con URL pública (anterior a F1.03); solo se lee para el estado de verificación.
   titleMedicineImage: string;
   verificationStatus: EstadoVerificacion;
   // Motivo del rechazo (o '').
@@ -80,4 +81,6 @@ export type DatosRegistro = DatosPerfil & {
   password: string;
 };
 
-export type TipoImagenUsuario = 'profileImage' | 'titleMedicineImage' | 'gallery';
+// El título antiguo (`titleMedicineImage`) no se toca desde la app: la verificación va por
+// /verification (F1.14).
+export type TipoImagenUsuario = 'profileImage' | 'gallery';

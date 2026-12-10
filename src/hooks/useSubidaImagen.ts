@@ -6,7 +6,7 @@ import { Alert, Linking } from 'react-native';
 import { ErrorApi } from '../services/errores';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
 import {
-  CALIDAD, MAX_BYTES_IMAGEN, MENSAJE_ILEGIBLE, TIPOS_IMAGEN, type UsoImagen, mensajeSubida, nombreJpg, redimensionado, tipoDeFoto,
+  MAX_BYTES_IMAGEN, MENSAJE_ILEGIBLE, TIPOS_IMAGEN, type UsoImagen, calidadDe, mensajeSubida, nombreJpg, redimensionado, tipoDeFoto,
 } from '../utils/imagenes';
 
 // Elegir una foto (cámara o galería), reducirla y subirla con progreso y cancelación (F0.13).
@@ -132,7 +132,7 @@ export async function prepararImagen(foto: ImagePicker.ImagePickerAsset, uso: Us
       imagen = await reducir.renderAsync();
       liberar.push(imagen);
     }
-    const guardada = await imagen.saveAsync({ compress: CALIDAD, format: SaveFormat.JPEG });
+    const guardada = await imagen.saveAsync({ compress: calidadDe(uso), format: SaveFormat.JPEG });
     return { uri: guardada.uri, name: nombreJpg(foto.fileName), type: 'image/jpeg' };
   } catch {
     const tipo = tipoDeFoto(foto);
@@ -148,7 +148,9 @@ export async function prepararImagen(foto: ImagePicker.ImagePickerAsset, uso: Us
   }
 }
 
-export function useSubidaImagen(uso: UsoImagen = 'galeria') {
+// `mensajeError` traduce el fallo de la subida a un texto (por defecto, el de las imágenes; los
+// documentos de verificación pasan el suyo, que también habla de PDF).
+export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error: unknown) => string = mensajeSubida) {
   const [estado, setEstado] = useState<EstadoSubida>('inactivo');
   const [progreso, setProgreso] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +205,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria') {
       });
     } catch (e) {
       const cancelada = actual.signal.aborted || (e instanceof ErrorApi && e.cancelada);
-      if (!cancelada && montado.current) setError(mensajeSubida(e));
+      if (!cancelada && montado.current) setError(mensajeError(e));
       return null;
     } finally {
       if (controlador.current === actual) {
@@ -211,7 +213,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria') {
         ponerEstado('inactivo');
       }
     }
-  }, [ponerEstado]);
+  }, [ponerEstado, mensajeError]);
 
   const elegirYSubir = useCallback(async <T>(enviar: EnviarImagen<T>, origen?: OrigenImagen): Promise<T | null> => {
     const archivo = await seleccionar(origen);

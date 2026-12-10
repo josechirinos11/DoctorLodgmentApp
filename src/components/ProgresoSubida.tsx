@@ -14,9 +14,11 @@ type Props = {
   error: string | null;
   cancelar: () => void;
   limpiarError?: () => void;
+  // Qué se sube, para el texto «Subiendo …» (por defecto, «imagen»).
+  que?: string;
 };
 
-const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError }: Props) => {
+const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que = 'imagen' }: Props) => {
   if (estado === 'inactivo') {
     if (!error) return null;
     return (
@@ -45,7 +47,7 @@ const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError }: Pro
   return (
     <View style={styles.caja}>
       <View style={styles.cuerpo}>
-        <Text style={styles.texto}>{porcentaje < 100 ? `Subiendo imagen… ${porcentaje} %` : 'Procesando…'}</Text>
+        <Text style={styles.texto}>{porcentaje < 100 ? `Subiendo ${que}… ${porcentaje} %` : 'Procesando…'}</Text>
         <View
           style={styles.barra}
           accessibilityRole="progressbar"

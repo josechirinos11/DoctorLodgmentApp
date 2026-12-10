@@ -31,7 +31,8 @@ import {
 // Pestaña Perfil (F1.13): foto, nombre, especialidades, ciudad, centro, idiomas y biografía del
 // médico, con el estado de su email y de la verificación de la colegiación. Los datos se recargan
 // de GET /auth/profile al volver a la pestaña (p. ej. tras editar) y al deslizar hacia abajo.
-// Se editan en «Editar perfil» (EditProfileScreen).
+// Se editan en «Editar perfil» (EditProfileScreen); la tarjeta de verificación lleva a la pantalla
+// de verificación (VerificationScreen, F1.14).
 
 type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; ruta: string };
 
@@ -48,6 +49,14 @@ const ICONO_VERIFICACION: Record<EstadoColegiacion, { icono: keyof typeof Ionico
   pendiente: { icono: 'time-outline', color: Colors.warning },
   rechazado: { icono: 'close-circle-outline', color: Colors.error },
   sin_titulo: { icono: 'shield-outline', color: Colors.textLight },
+};
+
+// La tarjeta de verificación abre la pantalla de verificación (F1.14).
+const TEXTO_ENLACE_VERIFICACION: Record<EstadoColegiacion, string> = {
+  sin_titulo: 'Enviar documentos',
+  pendiente: 'Ver la solicitud',
+  verificado: 'Ver detalles',
+  rechazado: 'Enviar de nuevo',
 };
 
 const Dato = ({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: string }) => (
@@ -146,20 +155,29 @@ const ProfileScreen = () => {
           ) : null}
         </View>
 
-        <View style={styles.tarjeta}>
+        <TouchableOpacity
+          style={styles.tarjeta}
+          onPress={() => router.push('/verification')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`${TEXTO_VERIFICACION[estado]}. ${TEXTO_ENLACE_VERIFICACION[estado]}`}
+        >
           <View style={styles.filaVerificacion}>
             <Ionicons name={verificacion.icono} size={22} color={verificacion.color} />
             <Text style={[styles.textoVerificacion, { color: verificacion.color }]}>{TEXTO_VERIFICACION[estado]}</Text>
+            <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
           </View>
           {estado === 'rechazado' && user?.verificationNote ? (
             <Text style={styles.notaVerificacion}>{`Motivo: ${user.verificationNote}`}</Text>
           ) : null}
           {estado === 'sin_titulo' || estado === 'rechazado' ? (
             <Text style={styles.notaVerificacion}>
-              Envía tu título o tu certificado de colegiación desde tu perfil en la web. Pronto podrás hacerlo también desde la app.
+              {estado === 'rechazado' ? 'Puedes enviar una nueva solicitud. ' : ''}
+              Haz una foto de tu título o de tu certificado de colegiación (o sube un PDF) para publicar alojamientos y solicitar estancias.
             </Text>
           ) : null}
-        </View>
+          <Text style={styles.enlace}>{TEXTO_ENLACE_VERIFICACION[estado]}</Text>
+        </TouchableOpacity>
 
         <View style={styles.tarjeta}>
           <Text style={styles.tarjetaTitulo}>Perfil profesional</Text>
