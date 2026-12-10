@@ -2,444 +2,474 @@ import { Ionicons } from '@expo/vector-icons';
 import * as NavigationBar from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-    Alert,
-    Dimensions,
-    FlatList,
-    Image,
-    Platform,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  PixelRatio,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ProgresoSubida from '../../../components/ProgresoSubida';
 import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
+import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
+import { mensajeDeError } from '../../../services/errores';
+import {
+  avisoLote,
+  esGaleriaLlena,
+  fotosGaleria,
+  huecosGaleria,
+  MAX_GALERIA,
+  mensajeErrorGaleria,
+  miniatura,
+  repartirSubida,
+  textoLote,
+} from '../../../utils/galeria';
+import { mensajeSubida } from '../../../utils/imagenes';
 
-const { width } = Dimensions.get('window');
-const photoSize = (width - 48) / 3; // 3 columnas con espaciado
+// Mis fotos (F1.16): la galería personal que se ve en el perfil público, con los mismos criterios
+// que la web (F1.11): contador n/10, miniaturas, añadir varias (se suben de una en una, con
+// progreso y cancelación, y se avisa de las que no caben), borrar con confirmación y, si la API
+// dice que la galería está llena (409 GALERIA_LLENA, p. ej. se llenó desde la web), recargar el
+// perfil. Al tocar una foto se ve en grande. Reordenar queda fuera (la API no lo permite).
+
+const COLUMNAS = 3;
+const HUECO = 8;
+const MARGEN = 16;
+
+const mensajeGaleria = (error: unknown) => mensajeErrorGaleria(error, mensajeSubida(error));
+
+type Foto = { url: string; n: number };
+
+// Foto grande (la URL original) con el botón de borrar.
+const Visor = ({ foto, total, borrando, cerrar, borrar }: {
+  foto: Foto | null;
+  total: number;
+  borrando: boolean;
+  cerrar: () => void;
+  borrar: (foto: Foto) => void;
+}) => {
+  const insets = useSafeAreaInsets();
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => { setCargando(true); }, [foto?.url]);
+  return (
+    <Modal visible={Boolean(foto)} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
+      <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.visorBarra}>
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+            <Ionicons name="close" size={26} color={Colors.textLight} />
+          </TouchableOpacity>
+          <Text style={styles.visorTitulo}>{foto ? `Foto ${foto.n} de ${total}` : ''}</Text>
+          <View style={styles.visorBoton} />
+        </View>
+        <View style={styles.visorCuerpo}>
+          {foto ? (
+            <Image
+              source={{ uri: foto.url }}
+              style={styles.visorImagen}
+              resizeMode="contain"
+              onLoadEnd={() => setCargando(false)}
+              accessibilityLabel={`Foto ${foto.n} de tu galería`}
+            />
+          ) : null}
+          {cargando ? <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={Colors.textLight} /> : null}
+        </View>
+        {foto ? (
+          <TouchableOpacity
+            style={styles.visorBorrar}
+            onPress={() => borrar(foto)}
+            disabled={borrando}
+            accessibilityRole="button"
+            accessibilityLabel={`Borrar la foto ${foto.n}`}
+          >
+            {borrando
+              ? <ActivityIndicator size="small" color={Colors.textLight} />
+              : <Ionicons name="trash-outline" size={20} color={Colors.textLight} />}
+            <Text style={styles.visorBorrarTexto}>{borrando ? 'Borrando…' : 'Borrar foto'}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </Modal>
+  );
+};
 
 const MyPhotosScreen: React.FC = () => {
-    const insets = useSafeAreaInsets();
-  const [photos, setPhotos] = useState([
-    { id: '1', uri: 'https://picsum.photos/400/400?random=1', type: 'profile' },
-    { id: '2', uri: 'https://picsum.photos/400/400?random=2', type: 'gallery' },
-    { id: '3', uri: 'https://picsum.photos/400/400?random=3', type: 'gallery' },
-    { id: '4', uri: 'https://picsum.photos/400/400?random=4', type: 'document' },
-    { id: '5', uri: 'https://picsum.photos/400/400?random=5', type: 'gallery' },
-    { id: '6', uri: 'https://picsum.photos/400/400?random=6', type: 'gallery' },
-  ]);
-  const [selectedFilter, setSelectedFilter] = useState('all');
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { user, refreshUser, addGalleryImage, removeGalleryImage } = useAuth();
+  const imagen = useSubidaImagen('galeria', mensajeGaleria);
+  const [lote, setLote] = useState<{ hecho: number; total: number } | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [borrando, setBorrando] = useState<string | null>(null);
+  const [visor, setVisor] = useState<Foto | null>(null);
+  const [recargando, setRecargando] = useState(false);
 
-    useEffect(() => {
-        const setupNavigationBar = async () => {
-            if (Platform.OS === 'android') {
-                try {
-                    await NavigationBar.setBackgroundColorAsync(Colors.neumorphicBase);
-                    await NavigationBar.setBorderColorAsync(Colors.neumorphicBase);
-                    await NavigationBar.setButtonStyleAsync('light');
-                } catch (error) {
-                    console.warn('Error setting navigation bar:', error);
-                }
-            }
-        };
-        setupNavigationBar();
-    }, []);
+  const fotos = fotosGaleria(user);
+  const huecos = huecosGaleria(user);
+  const ocupado = Boolean(lote) || imagen.ocupado || Boolean(borrando);
+  const lado = Math.floor((width - MARGEN * 2 - HUECO * (COLUMNAS - 1)) / COLUMNAS);
+  const ladoPx = PixelRatio.getPixelSizeForLayoutSize(lado);
 
-  const filters = [
-    { id: 'all', name: 'Todas', icon: 'images-outline' },
-    { id: 'profile', name: 'Perfil', icon: 'person-circle-outline' },
-    { id: 'gallery', name: 'Galería', icon: 'camera-outline' },
-    { id: 'document', name: 'Documentos', icon: 'document-outline' },
-  ];
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      NavigationBar.setBackgroundColorAsync(Colors.background).catch(() => {});
+      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+    }
+    // Al abrir, la galería al día (puede haber cambiado desde la web).
+    refreshUser().catch(() => {});
+  }, [refreshUser]);
 
-  const filteredPhotos = selectedFilter === 'all' 
-    ? photos 
-    : photos.filter(photo => photo.type === selectedFilter);
-
-  const handleAddPhoto = () => {
-    Alert.alert(
-      'Agregar Foto',
-      'Selecciona una opción',
-      [
-        { text: 'Cámara', onPress: () => Alert.alert('Cámara', 'Funcionalidad en desarrollo') },
-        { text: 'Galería', onPress: () => Alert.alert('Galería', 'Funcionalidad en desarrollo') },
-        { text: 'Cancelar', style: 'cancel' },
-      ]
-    );
-  };
-
-  const handlePhotoPress = (photo: any) => {
-    Alert.alert(
-      'Opciones de Foto',
-      '',
-      [
-        { text: 'Ver', onPress: () => Alert.alert('Ver', 'Funcionalidad en desarrollo') },
-        { text: 'Editar', onPress: () => Alert.alert('Editar', 'Funcionalidad en desarrollo') },
-        { text: 'Eliminar', style: 'destructive', onPress: () => handleDeletePhoto(photo.id) },
-        { text: 'Cancelar', style: 'cancel' },
-      ]
-    );
-  };
-
-  const handleDeletePhoto = (photoId: string) => {
-    Alert.alert(
-      'Eliminar Foto',
-      '¿Estás seguro que deseas eliminar esta foto?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => {
-            setPhotos(prev => prev.filter(photo => photo.id !== photoId));
-            Alert.alert('Eliminado', 'Foto eliminada correctamente');
-          }
-        }
-      ]
-    );
-  };
-
-  const getPhotoTypeIcon = (type: string) => {
-    switch (type) {
-      case 'profile': return 'person-circle';
-      case 'gallery': return 'camera';
-      case 'document': return 'document';
-      default: return 'image';
+  const recargar = async () => {
+    setRecargando(true);
+    try {
+      await refreshUser();
+    } catch {
+      // Sin conexión: se siguen mostrando las fotos que había.
+    } finally {
+      setRecargando(false);
     }
   };
 
-  const renderPhoto = ({ item }: any) => (
-    <TouchableOpacity 
-      style={styles.photoContainer}
-      onPress={() => handlePhotoPress(item)}
-      activeOpacity={0.8}
-    >
-      <Image source={{ uri: item.uri }} style={styles.photo} />
-      <View style={styles.photoOverlay}>
-            <Ionicons 
-                name={getPhotoTypeIcon(item.type)} 
-                size={16} 
-                color={Colors.neumorphicLight} 
-            />
-      </View>
-    </TouchableOpacity>
-  );
-
-  const renderFilter = ({ item }: any) => (
-    <TouchableOpacity
-      style={[
-        styles.filterButton,
-        selectedFilter === item.id && styles.activeFilter
-      ]}
-      onPress={() => setSelectedFilter(item.id)}
-    >
-            <Ionicons 
-                name={item.icon as any} 
-                size={20} 
-                color={selectedFilter === item.id ? Colors.neumorphicLight : Colors.neumorphicTextSecondary} 
-            />
-      <Text style={[
-        styles.filterText,
-        selectedFilter === item.id && styles.activeFilterText
-      ]}>
-        {item.name}
-      </Text>
-    </TouchableOpacity>
-  );
-
-    return (
-        <View style={[styles.container, { paddingTop: insets.top }]}>
-            <StatusBar style="dark" backgroundColor={Colors.neumorphicBase} />
-            
-            {/* Header */}
-            <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? 10 : 20 }]}>
-                <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-                    <Ionicons name="arrow-back" size={24} color={Colors.neumorphicText} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Mis Fotos</Text>
-                <TouchableOpacity style={styles.addButton} onPress={handleAddPhoto}>
-                    <Ionicons name="add" size={24} color={Colors.neumorphicLight} />
-                </TouchableOpacity>
-            </View>
-
-      {/* Stats */}
-      <View style={styles.statsContainer}>
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{photos.length}</Text>
-          <Text style={styles.statLabel}>Total</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{photos.filter(p => p.type === 'profile').length}</Text>
-          <Text style={styles.statLabel}>Perfil</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{photos.filter(p => p.type === 'gallery').length}</Text>
-          <Text style={styles.statLabel}>Galería</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statNumber}>{photos.filter(p => p.type === 'document').length}</Text>
-          <Text style={styles.statLabel}>Documentos</Text>
-        </View>
-      </View>
-
-      {/* Filters */}
-      <View style={styles.filtersContainer}>
-        <FlatList
-          data={filters}
-          renderItem={renderFilter}
-          keyExtractor={(item) => item.id}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersList}
-        />
-      </View>
-
-      {/* Photos Grid */}
-      <FlatList
-        data={filteredPhotos}
-        renderItem={renderPhoto}
-        keyExtractor={(item) => item.id}
-        numColumns={3}
-        contentContainerStyle={styles.photosGrid}
-        columnWrapperStyle={styles.photoRow}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-                <Ionicons name="camera-outline" size={64} color={Colors.neumorphicTextSecondary} />
-            <Text style={styles.emptyText}>No hay fotos</Text>
-            <Text style={styles.emptySubtext}>
-              {selectedFilter === 'all' 
-                ? 'Agrega tu primera foto tocando el botón +'
-                : `No hay fotos en la categoría ${filters.find(f => f.id === selectedFilter)?.name}`
-              }
-            </Text>
-          </View>
+  // Elige una o varias fotos (como mucho las que caben) y las sube de una en una.
+  const anadir = async () => {
+    if (ocupado || huecos <= 0) return;
+    setAviso('');
+    setError(null);
+    const elegidas = await imagen.seleccionarVarias(huecos);
+    const { aSubir, sobran } = repartirSubida(elegidas, huecos);
+    if (!aSubir.length) return;
+    const total = aSubir.length;
+    let subidas = 0;
+    try {
+      for (const foto of aSubir) {
+        setLote({ hecho: subidas + 1, total });
+        const archivo = await imagen.preparar(foto);
+        if (!archivo) break; // no se pudo leer: el motivo queda en imagen.error
+        const fallo: { error?: unknown } = {};
+        const galeria = await imagen.subir(archivo, async (a, opciones) => {
+          try {
+            return await addGalleryImage(a, opciones);
+          } catch (e) {
+            fallo.error = e;
+            throw e;
+          }
+        });
+        if (!galeria) {
+          // Cancelada o fallida (el motivo queda en imagen.error). Llena desde otro sitio: fotos reales.
+          if (esGaleriaLlena(fallo.error)) await refreshUser().catch(() => {});
+          break;
         }
-            />
+        subidas += 1;
+      }
+    } finally {
+      setLote(null);
+    }
+    setAviso(avisoLote(subidas, total, sobran));
+  };
 
-            {/* Bottom Overlay para Android */}
-            {Platform.OS === 'android' && (
-                <View style={styles.bottomOverlay} />
-            )}
-        </View>
+  const borrar = useCallback((foto: Foto) => {
+    Alert.alert(
+      'Borrar foto',
+      `¿Borrar la foto ${foto.n} de tu galería? Esta acción no se puede deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Borrar',
+          style: 'destructive',
+          onPress: async () => {
+            setAviso('');
+            setError(null);
+            imagen.limpiarError();
+            setBorrando(foto.url);
+            try {
+              await removeGalleryImage(foto.url);
+              setVisor(null);
+            } catch (e) {
+              // 404: ya se había borrado (p. ej. desde la web); el contexto ya recargó el perfil.
+              setVisor(null);
+              setError(mensajeDeError(e, 'No se pudo borrar la foto. Inténtalo de nuevo.'));
+            } finally {
+              setBorrando(null);
+            }
+          },
+        },
+      ],
     );
+  }, [removeGalleryImage, imagen]);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar style="dark" />
+
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+          <Ionicons name="arrow-back" size={24} color={Colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Mis fotos</Text>
+        <View style={styles.headerHueco} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+        refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
+      >
+        <View style={styles.cabecera}>
+          <Text style={styles.contador} accessibilityLabel={`${fotos.length} de ${MAX_GALERIA} fotos`}>
+            {`${fotos.length}/${MAX_GALERIA}`}
+          </Text>
+          <Text style={styles.textoTenue}>
+            {`Aparecen en tu perfil público. Puedes añadir hasta ${MAX_GALERIA} (JPEG, PNG, WebP o HEIC). Toca una foto para verla en grande.`}
+          </Text>
+        </View>
+
+        <View style={styles.rejilla}>
+          {fotos.map((url, i) => (
+            <View key={url} style={[styles.celda, { width: lado, height: lado }]}>
+              <TouchableOpacity
+                style={styles.flex}
+                onPress={() => setVisor({ url, n: i + 1 })}
+                activeOpacity={0.85}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`Ver en grande la foto ${i + 1}`}
+              >
+                <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.quitar}
+                onPress={() => borrar({ url, n: i + 1 })}
+                disabled={ocupado}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`Borrar la foto ${i + 1}`}
+              >
+                {borrando === url
+                  ? <ActivityIndicator size="small" color={Colors.textLight} />
+                  : <Ionicons name="trash-outline" size={16} color={Colors.textLight} />}
+              </TouchableOpacity>
+            </View>
+          ))}
+          {huecos > 0 ? (
+            <TouchableOpacity
+              style={[styles.celda, styles.anadir, { width: lado, height: lado }, ocupado && styles.desactivado]}
+              onPress={anadir}
+              disabled={ocupado}
+              accessibilityRole="button"
+              accessibilityLabel="Añadir fotos"
+            >
+              <Ionicons name="add" size={30} color={Colors.primaryDark} />
+              <Text style={styles.anadirTexto}>{ocupado ? 'Un momento…' : 'Añadir fotos'}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {!fotos.length ? (
+          <Text style={styles.vacio}>Aún no tienes fotos. Añade algunas para que los demás médicos te conozcan mejor.</Text>
+        ) : null}
+        {huecos === 0 ? (
+          <Text style={styles.textoTenue}>{`Has llegado al máximo de ${MAX_GALERIA} fotos. Borra alguna para añadir otras.`}</Text>
+        ) : null}
+
+        <View style={styles.avisos}>
+          <ProgresoSubida {...imagen} que={lote ? textoLote(lote.hecho, lote.total) : 'foto'} />
+          {aviso ? (
+            <View style={styles.aviso}>
+              <Ionicons name="information-circle-outline" size={20} color={Colors.info} />
+              <Text style={styles.avisoTexto}>{aviso}</Text>
+            </View>
+          ) : null}
+          {error ? (
+            <View style={[styles.aviso, styles.avisoError]} accessibilityRole="alert">
+              <Ionicons name="alert-circle-outline" size={20} color={Colors.error} />
+              <Text style={styles.errorTexto}>{error}</Text>
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <Visor foto={visor} total={fotos.length} borrando={Boolean(borrando)} cerrar={() => setVisor(null)} borrar={borrar} />
+    </View>
+  );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: Colors.neumorphicBase,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingBottom: 20,
-        backgroundColor: Colors.neumorphicBase,
-    },
-    backButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: Colors.neumorphicCard,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: Colors.neumorphicDark,
-        shadowOffset: {
-            width: -3,
-            height: -3,
-        },
-        shadowOpacity: 0.5,
-        shadowRadius: 6,
-        elevation: 6,
-    },
-    headerTitle: {
-        color: Colors.neumorphicText,
-        fontSize: 20,
-        fontWeight: '700',
-        letterSpacing: 0.5,
-    },
-    addButton: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: Colors.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: Colors.primaryDark,
-        shadowOffset: {
-            width: 2,
-            height: 2,
-        },
-        shadowOpacity: 0.5,
-        shadowRadius: 4,
-        elevation: 4,
-    },
-    statsContainer: {
-        flexDirection: 'row',
-        backgroundColor: Colors.neumorphicCard,
-        marginHorizontal: 20,
-        marginTop: 10,
-        marginBottom: 20,
-        borderRadius: 20,
-        paddingVertical: 20,
-        paddingHorizontal: 16,
-        justifyContent: 'space-around',
-        shadowColor: Colors.neumorphicDark,
-        shadowOffset: {
-            width: -4,
-            height: -4,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    statItem: {
-        alignItems: 'center',
-    },
-    statNumber: {
-        color: Colors.primary,
-        fontSize: 24,
-        fontWeight: '700',
-    },
-    statLabel: {
-        color: Colors.neumorphicTextSecondary,
-        fontSize: 12,
-        marginTop: 4,
-        fontWeight: '500',
-    },
-    filtersContainer: {
-        paddingVertical: 16,
-        paddingHorizontal: 20,
-    },
-    filtersList: {
-        gap: 8,
-    },
-    filterButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 20,
-        backgroundColor: Colors.neumorphicCard,
-        shadowColor: Colors.neumorphicDark,
-        shadowOffset: {
-            width: -2,
-            height: -2,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 4,
-        elevation: 3,
-        gap: 6,
-    },
-    activeFilter: {
-        backgroundColor: Colors.primary,
-        shadowColor: Colors.primaryDark,
-        shadowOffset: {
-            width: 2,
-            height: 2,
-        },
-        shadowOpacity: 0.4,
-        shadowRadius: 4,
-        elevation: 4,
-    },
-    filterText: {
-        color: Colors.neumorphicTextSecondary,
-        fontSize: 14,
-        fontWeight: '600',
-    },
-    activeFilterText: {
-        color: Colors.neumorphicLight,
-    },
-    photosGrid: {
-        padding: 20,
-    },
-    photoRow: {
-        justifyContent: 'space-between',
-    },
-    photoContainer: {
-        width: photoSize,
-        height: photoSize,
-        marginBottom: 12,
-        borderRadius: 16,
-        overflow: 'hidden',
-        position: 'relative',
-        backgroundColor: Colors.neumorphicCard,
-        shadowColor: Colors.neumorphicDark,
-        shadowOffset: {
-            width: -3,
-            height: -3,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 6,
-        elevation: 4,
-    },
-    photo: {
-        width: '100%',
-        height: '100%',
-        resizeMode: 'cover',
-    },
-    photoOverlay: {
-        position: 'absolute',
-        top: 8,
-        right: 8,
-        backgroundColor: Colors.primary,
-        borderRadius: 12,
-        padding: 6,
-        shadowColor: Colors.primaryDark,
-        shadowOffset: {
-            width: 1,
-            height: 1,
-        },
-        shadowOpacity: 0.4,
-        shadowRadius: 2,
-        elevation: 2,
-    },
-    emptyContainer: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 60,
-        backgroundColor: Colors.neumorphicCard,
-        marginHorizontal: 20,
-        marginTop: 20,
-        borderRadius: 20,
-        shadowColor: Colors.neumorphicDark,
-        shadowOffset: {
-            width: -4,
-            height: -4,
-        },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    emptyText: {
-        color: Colors.neumorphicText,
-        fontSize: 18,
-        fontWeight: '700',
-        marginTop: 16,
-        letterSpacing: 0.3,
-    },
-    emptySubtext: {
-        color: Colors.neumorphicTextSecondary,
-        fontSize: 14,
-        textAlign: 'center',
-        marginTop: 8,
-        paddingHorizontal: 32,
-        lineHeight: 20,
-        fontWeight: '400',
-    },
-    bottomOverlay: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: Platform.OS === "android" ? 45 : 0, // Franja más delgada para cubrir zona de navegación
-        backgroundColor: "#212121", // Negro para coincidir con la barra de navegación
-    },
+  flex: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.divider,
+  },
+  headerBoton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+  },
+  headerHueco: {
+    width: 44,
+  },
+  headerTitle: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  content: {
+    padding: MARGEN,
+    gap: 16,
+  },
+  cabecera: {
+    gap: 6,
+  },
+  contador: {
+    color: Colors.primaryDark,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  textoTenue: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: HUECO,
+  },
+  celda: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.surfaceGray,
+  },
+  miniatura: {
+    width: '100%',
+    height: '100%',
+  },
+  quitar: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  anadir: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.surface,
+  },
+  anadirTexto: {
+    color: Colors.primaryDark,
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  desactivado: {
+    opacity: 0.5,
+  },
+  vacio: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: 'center',
+    paddingHorizontal: 16,
+  },
+  avisos: {
+    gap: 10,
+  },
+  aviso: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(33, 150, 243, 0.08)',
+  },
+  avisoTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  avisoError: {
+    backgroundColor: 'rgba(244, 67, 54, 0.08)',
+  },
+  errorTexto: {
+    flex: 1,
+    color: Colors.error,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  visor: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  visorBarra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+  },
+  visorBoton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visorTitulo: {
+    color: Colors.textLight,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  visorCuerpo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  visorImagen: {
+    width: '100%',
+    height: '100%',
+  },
+  visorBorrar: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 24,
+    backgroundColor: Colors.error,
+  },
+  visorBorrarTexto: {
+    color: Colors.textLight,
+    fontSize: 15,
+    fontWeight: '600',
+  },
 });
 
 export default MyPhotosScreen;

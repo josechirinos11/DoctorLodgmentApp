@@ -38,7 +38,7 @@ type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof 
 
 const OPCIONES: Opcion[] = [
   { id: 'edit-profile', title: 'Editar perfil', subtitle: 'Foto, datos personales y perfil profesional', icon: 'person-outline', ruta: '/edit-profile' },
-  { id: 'my-photos', title: 'Mis fotos', subtitle: 'Gestiona tus fotos y documentos', icon: 'camera-outline', ruta: '/my-photos' },
+  { id: 'my-photos', title: 'Mis fotos', subtitle: 'Las fotos de tu perfil público', icon: 'camera-outline', ruta: '/my-photos' },
   { id: 'settings', title: 'Configuración', subtitle: 'Ajustes y preferencias', icon: 'settings-outline', ruta: '/settings' },
   { id: 'change-password', title: 'Cambiar contraseña', subtitle: 'Actualiza tu contraseña', icon: 'lock-closed-outline', ruta: '/change-password' },
   { id: 'privacy', title: 'Privacidad', subtitle: 'Configuración de privacidad', icon: 'shield-outline', ruta: '/privacy' },

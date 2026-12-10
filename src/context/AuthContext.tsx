@@ -29,6 +29,12 @@ type AuthContextType = {
   updateProfileImage: (imagen: ArchivoLocal | string, opciones?: OpcionesSubida) => Promise<void>;
   // Quita la foto de perfil (F1.13) y recarga el usuario. Los errores se relanzan (ErrorApi).
   removeProfileImage: () => Promise<void>;
+  // Galería («Mis fotos», F1.16). Con useSubidaImagen('galeria'):
+  //   imagen.subir(archivo, (a, opciones) => addGalleryImage(a, opciones)).
+  // Devuelve la galería nueva; 409 GALERIA_LLENA si ya hay 10. Los errores se relanzan (ErrorApi).
+  addGalleryImage: (imagen: ArchivoLocal, opciones?: OpcionesSubida) => Promise<string[]>;
+  // Borra una foto de la galería; ante 404 (ya borrada, p. ej. desde la web) recarga el perfil y relanza.
+  removeGalleryImage: (url: string) => Promise<void>;
   // Vuelve a pedir el usuario a /auth/profile (p. ej. tras confirmar el email en la web).
   // Devuelve el usuario actualizado; los errores se relanzan (ErrorApi).
   refreshUser: () => Promise<Usuario | null>;
@@ -178,6 +184,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // No tocan isLoading: la pantalla lleva su propio progreso.
+  const addGalleryImage = useCallback(async (imagen: ArchivoLocal, opciones?: OpcionesSubida) => {
+    if (!user) throw new ErrorApi('Inicia sesión de nuevo.', { status: 401 });
+    const { gallery } = await usuariosService.anadirAGaleria(user._id, imagen, opciones);
+    setUser((prev) => (prev ? { ...prev, gallery } : null));
+    return gallery;
+  }, [user]);
+
+  const removeGalleryImage = useCallback(async (url: string) => {
+    if (!user) return;
+    try {
+      const { user: actualizado } = await usuariosService.quitarImagen(user._id, url, 'gallery');
+      setUser((prev) => (prev ? { ...prev, gallery: actualizado.gallery } : null));
+    } catch (error) {
+      console.warn('Error al quitar la foto de la galería:', describirError(error));
+      if (error instanceof ErrorApi && error.status === 404) {
+        await authService.perfil().then(setUser).catch(() => {});
+      }
+      throw error;
+    }
+  }, [user]);
+
   const refreshUser = useCallback(async () => {
     try {
       const perfil = await authService.perfil();
@@ -211,6 +239,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateUserProfile,
     updateProfileImage,
     removeProfileImage,
+    addGalleryImage,
+    removeGalleryImage,
     refreshUser,
     changePassword,
   };

@@ -82,9 +82,11 @@ async function permisoCamara(): Promise<boolean> {
   return false;
 }
 
-async function abrirGaleria(): Promise<ImagePicker.ImagePickerResult | null> {
+// `maximo` > 1: se pueden elegir varias (el selector no deja pasar de ese número).
+async function abrirGaleria(maximo = 1): Promise<ImagePicker.ImagePickerResult | null> {
   const opciones: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
+    ...(maximo > 1 ? { allowsMultipleSelection: true, selectionLimit: maximo } : {}),
     quality: 1, // se comprime después, una sola vez
     // iOS entrega JPEG en lugar de HEIC: se lee igual en todos los dispositivos.
     preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
@@ -100,6 +102,18 @@ async function abrirGaleria(): Promise<ImagePicker.ImagePickerResult | null> {
     }
     return ImagePicker.launchImageLibraryAsync(opciones);
   }
+}
+
+// Como elegirFoto, pero de la galería se pueden elegir hasta `maximo` (la cámara hace una).
+// Lista vacía si se cancela o falta el permiso.
+export async function elegirFotos(origen: OrigenImagen, maximo: number): Promise<ImagePicker.ImagePickerAsset[]> {
+  if (origen === 'camara' || maximo <= 1) {
+    const foto = await elegirFoto(origen);
+    return foto ? [foto] : [];
+  }
+  const resultado = await abrirGaleria(maximo);
+  if (!resultado || resultado.canceled) return [];
+  return resultado.assets ?? [];
 }
 
 // Abre la cámara o la galería. `null` si se cancela o falta el permiso.
@@ -189,6 +203,35 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     }
   }, [uso, ponerEstado]);
 
+  // Varias fotos de una vez (p. ej. la galería, F1.16): pregunta el origen (si no se indica) y
+  // devuelve las fotos elegidas SIN preparar (hasta `maximo`; la cámara, una). Cada una se
+  // prepara con `preparar` justo antes de subirla, para no reducirlas todas de golpe.
+  const seleccionarVarias = useCallback(async (maximo: number, origen?: OrigenImagen): Promise<ImagePicker.ImagePickerAsset[]> => {
+    setError(null);
+    try {
+      const elegido = origen ?? (await preguntarOrigen(maximo > 1 ? 'Añadir fotos' : 'Añadir foto'));
+      if (!elegido) return [];
+      return await elegirFotos(elegido, maximo);
+    } catch {
+      if (montado.current) setError('No se pudo abrir la foto. Inténtalo de nuevo.');
+      return [];
+    }
+  }, []);
+
+  // Reduce una foto elegida con `seleccionarVarias`. `null` si no se puede leer (ver `error`).
+  const preparar = useCallback(async (foto: ImagePicker.ImagePickerAsset): Promise<ArchivoLocal | null> => {
+    setError(null);
+    ponerEstado('preparando');
+    try {
+      return await prepararImagen(foto, uso);
+    } catch (e) {
+      if (montado.current) setError(e instanceof Error && e.message === MENSAJE_ILEGIBLE ? e.message : 'No se pudo abrir la foto. Inténtalo de nuevo.');
+      return null;
+    } finally {
+      ponerEstado('inactivo');
+    }
+  }, [uso, ponerEstado]);
+
   // Sube el archivo con la función del servicio (p. ej. usuariosService.subirFotoPerfil).
   // Devuelve su respuesta, o `null` si se cancela o falla (ver `error`: 400 formato, 413 tamaño...).
   const subir = useCallback(async <T>(archivo: ArchivoLocal, enviar: EnviarImagen<T>): Promise<T | null> => {
@@ -229,6 +272,8 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     progreso,
     error,
     seleccionar,
+    seleccionarVarias,
+    preparar,
     subir,
     elegirYSubir,
     cancelar,
