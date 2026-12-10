@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/auth';
+import { ErrorApi } from '../services/errores';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
 import { alFaltarEmailVerificado, alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
 import { usuariosService } from '../services/usuarios';
 import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
+import { esUrl } from '../utils/perfil';
 
 // Sesión de la app. El token se guarda cifrado (ver services/sesion.ts) y el usuario solo
 // en memoria: se pide siempre a /auth/profile. El token no lleva datos personales.
@@ -25,6 +27,8 @@ type AuthContextType = {
   updateUserProfile: (userData: DatosPerfil) => Promise<void>;
   // Con useSubidaImagen('avatar'): elegirYSubir((archivo, opciones) => updateProfileImage(archivo, opciones)).
   updateProfileImage: (imagen: ArchivoLocal | string, opciones?: OpcionesSubida) => Promise<void>;
+  // Quita la foto de perfil (F1.13) y recarga el usuario. Los errores se relanzan (ErrorApi).
+  removeProfileImage: () => Promise<void>;
   // Vuelve a pedir el usuario a /auth/profile (p. ej. tras confirmar el email en la web).
   // Devuelve el usuario actualizado; los errores se relanzan (ErrorApi).
   refreshUser: () => Promise<Usuario | null>;
@@ -155,6 +159,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // La API solo borra la URL que el usuario tiene guardada: si ya había cambiado (404, p. ej.
+  // desde la web), se recarga el perfil igualmente para mostrar la actual.
+  const removeProfileImage = async () => {
+    if (!user || !esUrl(user.profileImage)) return;
+    try {
+      await usuariosService.quitarImagen(user._id, user.profileImage, 'profileImage');
+      setUser(await authService.perfil());
+    } catch (error) {
+      console.warn('Error al quitar la imagen de perfil:', describirError(error));
+      if (error instanceof ErrorApi && error.status === 404) {
+        await authService.perfil().then(setUser).catch(() => {});
+      }
+      throw error;
+    }
+  };
+
   const refreshUser = useCallback(async () => {
     try {
       const perfil = await authService.perfil();
@@ -175,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     updateUserProfile,
     updateProfileImage,
+    removeProfileImage,
     refreshUser,
   };
 
