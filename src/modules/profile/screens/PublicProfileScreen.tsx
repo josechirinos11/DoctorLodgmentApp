@@ -1,0 +1,674 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  PixelRatio,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AvatarUsuario from '../../../components/AvatarUsuario';
+import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
+import { useEspecialidades } from '../../../hooks/useEspecialidades';
+import { mensajeDeError } from '../../../services/errores';
+import { perfilesService } from '../../../services/perfiles';
+import { referenciasService } from '../../../services/referencias';
+import type { AlojamientoPerfil, PerfilPublico, ReferenciaConAutor, ReferenciasRecibidas } from '../../../types';
+import { miniatura } from '../../../utils/galeria';
+import { esUrl, nombreCompleto, nombreEspecialidad, nombreIdioma } from '../../../utils/perfil';
+import {
+  esPerfilNoDisponible,
+  fechaCorta,
+  galeriaPublica,
+  idDeRuta,
+  lugarDe,
+  PERFIL_NO_DISPONIBLE,
+  TEXTO_EXPERIENCIA,
+  TEXTO_NO_DISPONIBLE,
+  textoHuespedes,
+  textoReferencias,
+  textoRolAutor,
+  textoTipoAlojamiento,
+} from '../../../utils/perfilPublico';
+
+// Perfil público de otro médico (F1.17), con la misma información que la web (Medico.jsx):
+// foto, nombre, verificación, especialidades, centro, ciudad, idiomas, «Sobre mí», galería,
+// alojamientos activos y referencias. La colegiación es privada (la API no la envía).
+//
+// Ruta: /medico/[id] (app/medico/[id].tsx); deep link doctorlodgment://medico/<id>. Cualquier
+// listado (búsqueda F2.09, alojamientos F2.x, chat F6.x, feed F5.x) solo tiene que hacer
+// router.push(`/medico/${id}`). Si la API responde 404 (no existe o está fuera del ámbito demo)
+// o 400, se muestra «Perfil no disponible».
+
+// Acciones preparadas, ocultas hasta que exista su función: chat (F6.09) y seguir (F5.12).
+const ESCRIBIR_DISPONIBLE = false;
+const SEGUIR_DISPONIBLE = false;
+
+const COLUMNAS = 3;
+const HUECO = 8;
+const MARGEN = 16;
+const ANCHO_FOTO_ALOJAMIENTO = 96;
+
+type Carga =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; perfil: PerfilPublico }
+  | { estado: 'no_disponible' }
+  | { estado: 'error'; mensaje: string };
+
+type Refs =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; datos: ReferenciasRecibidas }
+  | { estado: 'error'; mensaje: string };
+
+type Foto = { url: string; n: number };
+
+const volver = () => {
+  // Abierta por deep link no hay pantalla anterior.
+  if (router.canGoBack()) router.back();
+  else router.replace('/home');
+};
+
+const Cabecera = ({ titulo }: { titulo: string }) => (
+  <View style={styles.header}>
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+      <Ionicons name="arrow-back" size={24} color={Colors.text} />
+    </TouchableOpacity>
+    <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
+    <View style={styles.headerHueco} />
+  </View>
+);
+
+const Dato = ({ icono, texto, etiqueta }: { icono: keyof typeof Ionicons.glyphMap; texto: string; etiqueta?: string }) => (
+  <View style={styles.dato} accessible accessibilityLabel={etiqueta ? `${etiqueta}: ${texto}` : texto}>
+    <Ionicons name={icono} size={18} color={Colors.primaryDark} style={styles.datoIcono} />
+    <Text style={styles.datoTexto}>{texto}</Text>
+  </View>
+);
+
+const Seccion = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+  <View style={styles.seccion}>
+    <Text style={styles.seccionTitulo} accessibilityRole="header">{titulo}</Text>
+    {children}
+  </View>
+);
+
+// Estado a pantalla completa: cargando, no disponible o error con «Reintentar».
+const Estado = ({ icono, titulo, texto, reintentar }: {
+  icono: keyof typeof Ionicons.glyphMap;
+  titulo: string;
+  texto: string;
+  reintentar?: () => void;
+}) => (
+  <View style={styles.estado}>
+    <Ionicons name={icono} size={48} color={Colors.accent} />
+    <Text style={styles.estadoTitulo}>{titulo}</Text>
+    <Text style={styles.estadoTexto}>{texto}</Text>
+    {reintentar ? (
+      <TouchableOpacity style={styles.botonSecundario} onPress={reintentar} accessibilityRole="button">
+        <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+      </TouchableOpacity>
+    ) : null}
+  </View>
+);
+
+// Foto de la galería en grande (la URL original).
+const Visor = ({ foto, total, nombre, cerrar }: { foto: Foto | null; total: number; nombre: string; cerrar: () => void }) => {
+  const insets = useSafeAreaInsets();
+  const [cargando, setCargando] = useState(true);
+  useEffect(() => { setCargando(true); }, [foto?.url]);
+  return (
+    <Modal visible={Boolean(foto)} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
+      <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.visorBarra}>
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+            <Ionicons name="close" size={26} color={Colors.textLight} />
+          </TouchableOpacity>
+          <Text style={styles.visorTitulo}>{foto ? `Foto ${foto.n} de ${total}` : ''}</Text>
+          <View style={styles.visorBoton} />
+        </View>
+        <View style={styles.visorCuerpo}>
+          {foto ? (
+            <Image
+              source={{ uri: foto.url }}
+              style={styles.visorImagen}
+              resizeMode="contain"
+              onLoadEnd={() => setCargando(false)}
+              accessibilityLabel={`Foto ${foto.n} de ${nombre}`}
+            />
+          ) : null}
+          {cargando ? <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={Colors.textLight} /> : null}
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+// Tarjeta corta de un alojamiento activo (sin enlace hasta que exista su pantalla, F2.x).
+const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil }) => {
+  const foto = (alojamiento.photos ?? []).find(esUrl);
+  const ladoPx = PixelRatio.getPixelSizeForLayoutSize(ANCHO_FOTO_ALOJAMIENTO);
+  const detalles = [textoTipoAlojamiento(alojamiento.type), textoHuespedes(alojamiento.maxGuests)].filter(Boolean).join(' · ');
+  const lugar = lugarDe(alojamiento);
+  return (
+    <View style={styles.alojamiento}>
+      {foto ? (
+        <Image source={{ uri: miniatura(foto, ladoPx, ladoPx) }} style={styles.alojamientoFoto} accessibilityLabel={`Foto de ${alojamiento.title}`} />
+      ) : (
+        <View style={[styles.alojamientoFoto, styles.alojamientoSinFoto]}>
+          <Ionicons name="home-outline" size={32} color={Colors.accent} />
+        </View>
+      )}
+      <View style={styles.alojamientoCuerpo}>
+        <Text style={styles.alojamientoTitulo} numberOfLines={2}>{alojamiento.title}</Text>
+        {lugar ? <Text style={styles.textoTenue} numberOfLines={1}>{lugar}</Text> : null}
+        {detalles ? <Text style={styles.textoTenue}>{detalles}</Text> : null}
+      </View>
+    </View>
+  );
+};
+
+const ESTILO_EXPERIENCIA = {
+  positiva: { fondo: 'rgba(139, 195, 74, 0.2)', color: Colors.primaryDark },
+  neutral: { fondo: Colors.surfaceGray, color: Colors.textSecondary },
+  negativa: { fondo: 'rgba(244, 67, 54, 0.12)', color: Colors.error },
+} as const;
+
+const TarjetaReferencia = ({ referencia }: { referencia: ReferenciaConAutor }) => {
+  const autor = nombreCompleto(referencia.author) || 'Médico sin nombre';
+  const exp = ESTILO_EXPERIENCIA[referencia.experience] ?? ESTILO_EXPERIENCIA.neutral;
+  return (
+    <View style={styles.referencia}>
+      <View style={styles.referenciaCabecera}>
+        <AvatarUsuario usuario={referencia.author} tamano={36} />
+        <View style={styles.referenciaAutor}>
+          <Text style={styles.referenciaNombre} numberOfLines={1}>{autor}</Text>
+          <Text style={styles.textoPequeno}>{`${textoRolAutor(referencia.authorRole)} · ${fechaCorta(referencia.createdAt)}`}</Text>
+        </View>
+        <Text style={[styles.chip, { backgroundColor: exp.fondo, color: exp.color }]}>
+          {TEXTO_EXPERIENCIA[referencia.experience] ?? referencia.experience}
+        </Text>
+      </View>
+      <Text style={styles.referenciaTexto}>{referencia.text}</Text>
+    </View>
+  );
+};
+
+const PublicProfileScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = idDeRuta(params.id);
+  const { user, isLoading, isAuthenticated } = useAuth();
+  const { lista: catalogo } = useEspecialidades();
+  const [carga, setCarga] = useState<Carga>({ estado: 'cargando' });
+  const [refs, setRefs] = useState<Refs>({ estado: 'cargando' });
+  const [intento, setIntento] = useState(0);
+  const [recargando, setRecargando] = useState(false);
+  const [visor, setVisor] = useState<Foto | null>(null);
+
+  // Abierta por deep link sin sesión: al login.
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) router.replace('/login');
+  }, [isLoading, isAuthenticated]);
+
+  // Perfil y referencias a la vez; si cambia el id o se sale de la pantalla, se cancelan.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    if (!id) {
+      setCarga({ estado: 'no_disponible' });
+      return;
+    }
+    const control = new AbortController();
+    let vivo = true;
+    perfilesService
+      .ver(id, control.signal)
+      .then((perfil) => vivo && setCarga({ estado: 'listo', perfil }))
+      .catch((e) => {
+        if (!vivo) return;
+        if (esPerfilNoDisponible(e)) setCarga({ estado: 'no_disponible' });
+        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudo cargar el perfil.') }));
+      })
+      .finally(() => vivo && setRecargando(false));
+    referenciasService
+      .recibidas(id, control.signal)
+      .then((datos) => vivo && setRefs({ estado: 'listo', datos }))
+      .catch((e) => vivo && setRefs((r) => (r.estado === 'listo' ? r : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudieron cargar las referencias.') })));
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [id, intento, isLoading, isAuthenticated]);
+
+  const reintentar = useCallback(() => {
+    setCarga({ estado: 'cargando' });
+    setRefs({ estado: 'cargando' });
+    setIntento((n) => n + 1);
+  }, []);
+
+  // Deslizar hacia abajo: se recarga sin quitar lo que se ve.
+  const recargar = useCallback(() => {
+    setRecargando(true);
+    setIntento((n) => n + 1);
+  }, []);
+
+  if (carga.estado !== 'listo') {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <StatusBar style="dark" />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? PERFIL_NO_DISPONIBLE : 'Médico'} />
+        {carga.estado === 'cargando' ? (
+          <View style={styles.estado}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+          </View>
+        ) : carga.estado === 'no_disponible' ? (
+          <Estado icono="person-remove-outline" titulo={PERFIL_NO_DISPONIBLE} texto={TEXTO_NO_DISPONIBLE} />
+        ) : (
+          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el perfil" texto={carga.mensaje} reintentar={reintentar} />
+        )}
+      </View>
+    );
+  }
+
+  const { usuario: u, referencias: resumen, alojamientos } = carga.perfil;
+  const nombre = nombreCompleto(u) || 'Médico sin nombre';
+  const esPropio = user?._id === u._id;
+  const especialidades = u.specialties ?? [];
+  const idiomas = (u.languages ?? []).map(nombreIdioma).filter(Boolean);
+  const centro = (u.workplace ?? '').trim();
+  const lugar = lugarDe(u);
+  const bio = (u.bio ?? '').trim();
+  const fotos = galeriaPublica(u);
+  const lado = Math.floor((width - MARGEN * 2 - HUECO * (COLUMNAS - 1)) / COLUMNAS);
+  const ladoPx = PixelRatio.getPixelSizeForLayoutSize(lado);
+  const listaRefs = refs.estado === 'listo' ? refs.datos.referencias : [];
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar style="dark" />
+      <Cabecera titulo={nombre} />
+
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+        refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
+      >
+        <View style={styles.perfil}>
+          <AvatarUsuario usuario={u} tamano={104} />
+          <Text style={styles.nombre}>{nombre}</Text>
+          <View style={[styles.verificacion, u.isActive ? styles.verificado : styles.sinVerificar]}>
+            <Ionicons
+              name={u.isActive ? 'shield-checkmark' : 'shield-outline'}
+              size={16}
+              color={u.isActive ? Colors.primaryDark : Colors.textSecondary}
+            />
+            <Text style={[styles.verificacionTexto, { color: u.isActive ? Colors.primaryDark : Colors.textSecondary }]}>
+              {u.isActive ? 'Título verificado' : 'Título sin verificar'}
+            </Text>
+          </View>
+          {esPropio ? <Text style={styles.textoTenue}>Así ven tu perfil los demás médicos.</Text> : null}
+          {!esPropio && (ESCRIBIR_DISPONIBLE || SEGUIR_DISPONIBLE) ? (
+            <View style={styles.acciones}>
+              {ESCRIBIR_DISPONIBLE ? (
+                <TouchableOpacity style={styles.botonPrincipal} accessibilityRole="button">
+                  <Ionicons name="chatbubble-outline" size={18} color={Colors.textLight} />
+                  <Text style={styles.botonPrincipalTexto}>Escribir</Text>
+                </TouchableOpacity>
+              ) : null}
+              {SEGUIR_DISPONIBLE ? (
+                <TouchableOpacity style={styles.botonSecundario} accessibilityRole="button">
+                  <Text style={styles.botonSecundarioTexto}>Seguir</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.tarjeta}>
+          {especialidades.length > 0 ? (
+            <View style={styles.chips} accessibilityLabel="Especialidades">
+              {especialidades.map((c) => (
+                <Text key={c} style={styles.chipEspecialidad}>{nombreEspecialidad(catalogo, c)}</Text>
+              ))}
+            </View>
+          ) : null}
+          {centro ? <Dato icono="medkit-outline" texto={centro} etiqueta="Centro de trabajo" /> : null}
+          {lugar ? <Dato icono="location-outline" texto={lugar} etiqueta="Ciudad" /> : null}
+          {idiomas.length > 0 ? <Dato icono="chatbubbles-outline" texto={idiomas.join(', ')} etiqueta="Idiomas" /> : null}
+          <Dato icono="star-outline" texto={textoReferencias(resumen)} />
+          {u.createdAt ? <Text style={styles.textoPequeno}>{`Miembro desde ${fechaCorta(u.createdAt)}`}</Text> : null}
+        </View>
+
+        {bio ? (
+          <Seccion titulo="Sobre mí">
+            <Text style={styles.bio}>{bio}</Text>
+          </Seccion>
+        ) : null}
+
+        {fotos.length > 0 ? (
+          <Seccion titulo="Fotos">
+            <View style={styles.rejilla}>
+              {fotos.map((url, i) => (
+                <TouchableOpacity
+                  key={url}
+                  style={[styles.celda, { width: lado, height: lado }]}
+                  onPress={() => setVisor({ url, n: i + 1 })}
+                  activeOpacity={0.85}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Ver en grande la foto ${i + 1} de ${nombre}`}
+                >
+                  <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Seccion>
+        ) : null}
+
+        {alojamientos.length > 0 ? (
+          <Seccion titulo="Alojamientos">
+            {alojamientos.map((a) => <TarjetaAlojamiento key={a._id} alojamiento={a} />)}
+          </Seccion>
+        ) : null}
+
+        <Seccion titulo="Referencias">
+          {refs.estado === 'cargando' ? <ActivityIndicator color={Colors.primary} /> : null}
+          {refs.estado === 'error' ? <Text style={styles.errorTexto}>{refs.mensaje}</Text> : null}
+          {refs.estado === 'listo' && listaRefs.length === 0 ? (
+            <Text style={styles.textoTenue}>Todavía no ha recibido referencias.</Text>
+          ) : null}
+          {listaRefs.map((r) => <TarjetaReferencia key={r._id} referencia={r} />)}
+        </Seccion>
+      </ScrollView>
+
+      <Visor foto={visor} total={fotos.length} nombre={nombre} cerrar={() => setVisor(null)} />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.divider,
+    gap: 8,
+  },
+  headerBoton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+  },
+  headerHueco: {
+    width: 44,
+  },
+  headerTitle: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  content: {
+    padding: MARGEN,
+    gap: 20,
+  },
+  estado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 12,
+  },
+  estadoTitulo: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  estadoTexto: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  perfil: {
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 8,
+  },
+  nombre: {
+    color: Colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  verificacion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  verificado: { backgroundColor: 'rgba(139, 195, 74, 0.18)' },
+  sinVerificar: { backgroundColor: Colors.surfaceGray },
+  verificacionTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  acciones: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  botonPrincipal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 22,
+    backgroundColor: Colors.primaryDark,
+  },
+  botonPrincipalTexto: {
+    color: Colors.textLight,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  botonSecundario: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: Colors.primaryDark,
+  },
+  botonSecundarioTexto: {
+    color: Colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  tarjeta: {
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
+    gap: 10,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chipEspecialidad: {
+    color: Colors.text,
+    fontSize: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(139, 195, 74, 0.25)',
+  },
+  dato: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  datoIcono: {
+    marginRight: 8,
+    marginTop: 1,
+  },
+  datoTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  seccion: {
+    gap: 10,
+  },
+  seccionTitulo: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  bio: {
+    color: Colors.text,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  textoTenue: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  textoPequeno: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+  },
+  errorTexto: {
+    color: Colors.error,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: HUECO,
+  },
+  celda: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.surfaceGray,
+  },
+  miniatura: {
+    width: '100%',
+    height: '100%',
+  },
+  alojamiento: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
+  },
+  alojamientoFoto: {
+    width: ANCHO_FOTO_ALOJAMIENTO,
+    height: ANCHO_FOTO_ALOJAMIENTO,
+    borderRadius: 10,
+    backgroundColor: Colors.surfaceGray,
+  },
+  alojamientoSinFoto: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alojamientoCuerpo: {
+    flex: 1,
+    gap: 4,
+    justifyContent: 'center',
+  },
+  alojamientoTitulo: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  referencia: {
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
+    gap: 8,
+  },
+  referenciaCabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  referenciaAutor: {
+    flex: 1,
+  },
+  referenciaNombre: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  referenciaTexto: {
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  chip: {
+    fontSize: 11,
+    fontWeight: '700',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  visor: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  visorBarra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+  },
+  visorBoton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visorTitulo: {
+    color: Colors.textLight,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  visorCuerpo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  visorImagen: {
+    width: '100%',
+    height: '100%',
+  },
+});
+
+export default PublicProfileScreen;

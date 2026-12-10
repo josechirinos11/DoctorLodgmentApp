@@ -32,13 +32,14 @@ import {
 // médico, con el estado de su email y de la verificación de la colegiación. Los datos se recargan
 // de GET /auth/profile al volver a la pestaña (p. ej. tras editar) y al deslizar hacia abajo.
 // Se editan en «Editar perfil» (EditProfileScreen); la tarjeta de verificación lleva a la pantalla
-// de verificación (VerificationScreen, F1.14).
+// de verificación (VerificationScreen, F1.14). «Ver mi perfil público» abre /medico/<mi id> (F1.17).
 
 type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; ruta: string };
 
 const OPCIONES: Opcion[] = [
   { id: 'edit-profile', title: 'Editar perfil', subtitle: 'Foto, datos personales y perfil profesional', icon: 'person-outline', ruta: '/edit-profile' },
   { id: 'my-photos', title: 'Mis fotos', subtitle: 'Las fotos de tu perfil público', icon: 'camera-outline', ruta: '/my-photos' },
+  { id: 'public-profile', title: 'Ver mi perfil público', subtitle: 'Cómo te ven los demás médicos', icon: 'eye-outline', ruta: '/medico/[id]' }, // con mi id al pulsar
   { id: 'settings', title: 'Configuración', subtitle: 'Ajustes y preferencias', icon: 'settings-outline', ruta: '/settings' },
   { id: 'change-password', title: 'Cambiar contraseña', subtitle: 'Actualiza tu contraseña', icon: 'lock-closed-outline', ruta: '/change-password' },
   { id: 'privacy', title: 'Privacidad', subtitle: 'Configuración de privacidad', icon: 'shield-outline', ruta: '/privacy' },
@@ -205,11 +206,11 @@ const ProfileScreen = () => {
         </View>
 
         <View style={styles.optionsSection}>
-          {OPCIONES.map((option) => (
+          {OPCIONES.filter((o) => o.id !== 'public-profile' || user?._id).map((option) => (
             <TouchableOpacity
               key={option.id}
               style={styles.optionItem}
-              onPress={() => router.push(option.ruta as never)}
+              onPress={() => router.push((option.id === 'public-profile' ? `/medico/${user?._id}` : option.ruta) as never)}
               activeOpacity={0.8}
               accessibilityRole="button"
             >
