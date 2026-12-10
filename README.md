@@ -139,14 +139,14 @@ DoctorLodgmentApp/
 │   │   ├── messages/    MessagesScreen
 │   │   ├── profile/     ProfileScreen, EditProfileScreen, MyPhotosScreen
 │   │   └── settings/    SettingsScreen, ChangePasswordScreen, PrivacyScreen
-│   ├── components/      # Componentes compartidos (Logo, Proximamente)
+│   ├── components/      # Componentes compartidos (Logo, Proximamente, AvisoEmail, SelectorEspecialidades...)
 │   ├── constants/       # Colores
 │   ├── context/         # AuthContext (sesión)
 │   ├── services/        # sesion.ts (cliente `api`, token) + un servicio por dominio:
-│   │                    #   auth, usuarios, alojamientos, estancias, referencias, perfiles, chat
+│   │                    #   auth, usuarios, alojamientos, estancias, referencias, perfiles, chat, especialidades
 │   │                    #   errores.ts (ErrorApi) y peticion.ts (utilidades comunes)
 │   ├── types/           # Tipos de las respuestas de la API (Usuario, Alojamiento, Estancia...)
-│   ├── utils/           # fechas.ts (días AAAA-MM-DD de la API)
+│   ├── utils/           # fechas.ts (días AAAA-MM-DD de la API), perfil.ts (registro, especialidades, email)
 │   └── config/          # entorno.ts: entorno y URL de la API (única fuente)
 ├── assets/              # Iconos, splash y logos
 └── types/               # Declaraciones de tipos

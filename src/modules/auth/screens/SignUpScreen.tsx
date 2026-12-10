@@ -16,14 +16,26 @@ import {
   View,
 } from "react-native";
 import Logo from "../../../components/Logo";
+import SelectorEspecialidades from "../../../components/SelectorEspecialidades";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
 import { mensajeDeError } from "../../../services/errores";
+import {
+  datosRegistro,
+  type FormRegistro,
+  MIN_PASSWORD,
+  REGISTRO_VACIO,
+  validarRegistro,
+} from "../../../utils/perfil";
 
+type CampoTexto = Exclude<keyof FormRegistro, "specialties">;
+
+// Registro del médico (F1.12): nombre, apellidos, email, contraseña, ciudad y país (opcionales)
+// y hasta 3 especialidades del catálogo. Mismas validaciones que la web (utils/perfil.ts). Tras
+// crear la cuenta la API envía el correo para confirmar el email; el aviso con «Reenviar» sale
+// encima de las pestañas (components/AvisoEmail.tsx) hasta que se confirma.
 const SignUp = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [datos, setDatos] = useState<FormRegistro>(REGISTRO_VACIO);
   const [showPassword, setShowPassword] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
@@ -49,37 +61,25 @@ const SignUp = () => {
     };
   }, []);
 
+  const cambiar = (campo: CampoTexto) => (valor: string) =>
+    setDatos((d) => ({ ...d, [campo]: valor }));
+
   const handleSignUp = async () => {
-    // Validar campos
-    if (!email || !password || !confirmPassword) {
-      Alert.alert("Error", "Por favor completa todos los campos");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert("Error", "Las contraseñas no coinciden");
-      return;
-    }
-
-    // Validar formato de email con una expresión regular simple
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      Alert.alert("Error", "El email no tiene un formato válido");
-      return;
-    }
-
-    // Validar longitud mínima de contraseña
-    if (password.length < 6) {
-      Alert.alert("Error", "La contraseña debe tener al menos 6 caracteres");
+    if (isLoading) return;
+    const fallo = validarRegistro(datos);
+    if (fallo) {
+      Alert.alert("Revisa el formulario", fallo);
       return;
     }
 
     try {
-      await register({
-        email,
-        password,
-      });
-      // La navegación se maneja automáticamente en el layout
+      const email = datos.email.trim();
+      // Entra directamente (AuthContext navega a las pestañas).
+      await register(datosRegistro(datos));
+      Alert.alert(
+        "Cuenta creada",
+        `Te hemos enviado un correo a ${email} para confirmar tu email. Ábrelo y pulsa el enlace; si no llega, revisa el correo no deseado o pide otro con «Reenviar enlace».`
+      );
     } catch (error) {
       const errorMessage = mensajeDeError(
         error,
@@ -127,23 +127,38 @@ const SignUp = () => {
                   : styles.formContainerNormal,
               ]}
             >
-              <View style={styles.inputContainer}>
-                <Ionicons
-                  name="mail-outline"
-                  size={22}
-                  color={Colors.textSecondary}
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Email"
-                  placeholderTextColor={Colors.textSecondary}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  value={email}
-                  onChangeText={setEmail}
-                />
-              </View>
+              <Text style={styles.intro}>
+                Crea tu cuenta de médico. Te enviaremos un correo para confirmar tu email.
+              </Text>
+
+              <Campo
+                icono="person-outline"
+                placeholder="Nombre"
+                value={datos.name}
+                onChangeText={cambiar("name")}
+                autoComplete="given-name"
+                textContentType="givenName"
+                autoCapitalize="words"
+              />
+              <Campo
+                icono="person-outline"
+                placeholder="Apellidos"
+                value={datos.lastName}
+                onChangeText={cambiar("lastName")}
+                autoComplete="family-name"
+                textContentType="familyName"
+                autoCapitalize="words"
+              />
+              <Campo
+                icono="mail-outline"
+                placeholder="Email"
+                value={datos.email}
+                onChangeText={cambiar("email")}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="emailAddress"
+              />
 
               <View style={styles.inputContainer}>
                 <Ionicons
@@ -154,15 +169,20 @@ const SignUp = () => {
                 />
                 <TextInput
                   style={styles.input}
-                  placeholder="Contraseña"
+                  placeholder={`Contraseña (mínimo ${MIN_PASSWORD} caracteres)`}
                   placeholderTextColor={Colors.textSecondary}
                   secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  value={datos.password}
+                  onChangeText={cambiar("password")}
                 />
                 <TouchableOpacity
                   style={styles.passwordToggle}
                   onPress={() => setShowPassword(!showPassword)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 >
                   <Ionicons
                     name={showPassword ? "eye-off-outline" : "eye-outline"}
@@ -172,22 +192,41 @@ const SignUp = () => {
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.inputContainer}>
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={22}
-                  color={Colors.textSecondary}
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Confirmar contraseña"
-                  placeholderTextColor={Colors.textSecondary}
-                  secureTextEntry={!showPassword}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                />
-              </View>
+              <Campo
+                icono="lock-closed-outline"
+                placeholder="Repite la contraseña"
+                value={datos.repassword}
+                onChangeText={cambiar("repassword")}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+              />
+              <Campo
+                icono="business-outline"
+                placeholder="Ciudad (opcional)"
+                value={datos.city}
+                onChangeText={cambiar("city")}
+                autoComplete="postal-address-locality"
+                textContentType="addressCity"
+                autoCapitalize="words"
+              />
+              <Campo
+                icono="globe-outline"
+                placeholder="País (opcional)"
+                value={datos.country}
+                onChangeText={cambiar("country")}
+                autoComplete="postal-address-country"
+                textContentType="countryName"
+                autoCapitalize="words"
+              />
+
+              <SelectorEspecialidades
+                valores={datos.specialties}
+                onChange={(specialties) => setDatos((d) => ({ ...d, specialties }))}
+                ayuda="Puedes cambiarlas después en tu perfil."
+              />
+
               <TouchableOpacity
                 style={styles.signupButton}
                 onPress={handleSignUp}
@@ -215,6 +254,17 @@ const SignUp = () => {
     </View>
   );
 };
+
+// Campo de texto con icono, con el estilo del formulario.
+const Campo = ({
+  icono,
+  ...input
+}: { icono: React.ComponentProps<typeof Ionicons>["name"] } & React.ComponentProps<typeof TextInput>) => (
+  <View style={styles.inputContainer}>
+    <Ionicons name={icono} size={22} color={Colors.textSecondary} style={styles.inputIcon} />
+    <TextInput style={styles.input} placeholderTextColor={Colors.textSecondary} {...input} />
+  </View>
+);
 
 const styles = StyleSheet.create({
   rootContainer: {
@@ -258,6 +308,13 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     width: "100%",
+  },
+  intro: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 16,
   },
   formContainerNormal: {
     marginTop: 10,

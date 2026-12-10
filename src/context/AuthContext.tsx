@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/auth';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
-import { alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
+import { alFaltarEmailVerificado, alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
 import { usuariosService } from '../services/usuarios';
 import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
 
@@ -25,6 +25,9 @@ type AuthContextType = {
   updateUserProfile: (userData: DatosPerfil) => Promise<void>;
   // Con useSubidaImagen('avatar'): elegirYSubir((archivo, opciones) => updateProfileImage(archivo, opciones)).
   updateProfileImage: (imagen: ArchivoLocal | string, opciones?: OpcionesSubida) => Promise<void>;
+  // Vuelve a pedir el usuario a /auth/profile (p. ej. tras confirmar el email en la web).
+  // Devuelve el usuario actualizado; los errores se relanzan (ErrorApi).
+  refreshUser: () => Promise<Usuario | null>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -49,6 +52,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAuthenticated(false);
       router.replace('/login');
     });
+    // 403 EMAIL_NO_VERIFICADO (F1.05): el usuario cargado podía estar desfasado; así sale el
+    // aviso de confirmar el email con el botón de reenviar.
+    alFaltarEmailVerificado(() => setUser((u) => (u ? { ...u, emailVerifiedAt: null } : u)));
   }, []);
 
   // Al arrancar: si hay token guardado, se comprueba con el servidor.
@@ -149,6 +155,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const perfil = await authService.perfil();
+      setUser(perfil);
+      return perfil;
+    } catch (error) {
+      console.warn('Error al recargar el perfil:', describirError(error));
+      throw error;
+    }
+  }, []);
+
   const value = {
     user,
     isLoading,
@@ -158,6 +175,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     updateUserProfile,
     updateProfileImage,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

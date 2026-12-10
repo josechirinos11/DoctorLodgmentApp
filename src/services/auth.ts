@@ -23,6 +23,16 @@ export const authService = {
   restablecerPassword: (token: string, password: string) =>
     pedir(api.post<{ message: string }>('/auth/reset-password', { token, password })),
 
+  // Verificación del email (F1.05). El enlace del correo abre la web (/verificar-email), que es
+  // la que llama a verify-email; la app lo tendrá con los enlaces universales (F10.03).
+  // 200 { message, emailVerifiedAt } (también si ya lo estaba); 400 ENLACE_INVALIDO.
+  verificarEmail: (token: string) =>
+    pedir(api.post<{ message: string; emailVerifiedAt: string }>('/auth/verify-email', { token })),
+
+  // Reenvía el enlace (con sesión): 202 { message }; 409 EMAIL_YA_VERIFICADO,
+  // 429 REENVIO_DEMASIADO_PRONTO (1 por minuto, 5 al día), 503 VERIFICACION_NO_DISPONIBLE.
+  reenviarVerificacion: () => pedir(api.post<{ message: string }>('/auth/resend-verification')),
+
   // Anula en el servidor un token que se está cerrando (ver sesion.ts).
   anularToken: async (token: string): Promise<void> => {
     await pedir(anularEnServidor(token));

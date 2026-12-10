@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BottomTabBar } from '@react-navigation/bottom-tabs';
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AvisoEmail from '../../src/components/AvisoEmail';
 import Colors from '../../src/constants/Colors';
 
 // Pestañas definitivas de la app. Las que aún no tienen función muestran «Próximamente».
@@ -22,6 +24,13 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      // Aviso de email sin confirmar (F1.12) encima de la barra, en todas las pestañas.
+      tabBar={(props) => (
+        <>
+          <AvisoEmail />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: Colors.primary,

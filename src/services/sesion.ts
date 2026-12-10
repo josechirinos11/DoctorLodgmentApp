@@ -26,6 +26,7 @@ const OPCIONES: SecureStore.SecureStoreOptions = {
 
 let tokenEnMemoria: string | null = null;
 let alSesionInvalida: () => void = () => {};
+let alEmailNoVerificado: () => void = () => {};
 
 export const almacenToken = {
   async leer(): Promise<string | null> {
@@ -55,6 +56,8 @@ export const almacenToken = {
 };
 
 export const alInvalidarSesion = (fn: () => void) => { alSesionInvalida = fn; };
+// La API respondió 403 EMAIL_NO_VERIFICADO (F1.05): el contexto muestra el aviso con reenvío.
+export const alFaltarEmailVerificado = (fn: () => void) => { alEmailNoVerificado = fn; };
 
 // El backend responde 401 { message: 'Token inválido' } a una sesión cerrada, anulada o
 // caducada (y las versiones anteriores, 403 con ese mensaje).
@@ -90,6 +93,8 @@ api.interceptors.response.use(undefined, async (error) => {
   if (conSesion && esSesionInvalida(error)) {
     await almacenToken.borrar();
     alSesionInvalida();
+  } else if (error?.response?.status === 403 && error?.response?.data?.code === 'EMAIL_NO_VERIFICADO') {
+    alEmailNoVerificado();
   }
   return Promise.reject(error);
 });
