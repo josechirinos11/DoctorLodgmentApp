@@ -2,22 +2,17 @@ import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Colors from '../src/constants/Colors';
-import { useAuth } from '../src/context/AuthContext'; // Volviendo al original
+import { useAuth } from '../src/context/AuthContext';
 
 export default function Index() {
   const router = useRouter();
   const { isLoading, isAuthenticated } = useAuth();
-  
-  console.log('Index component rendered');
-  
+
   useEffect(() => {
-    console.log('Index: isLoading =', isLoading, ', isAuthenticated =', isAuthenticated);
     if (!isLoading) {
       if (isAuthenticated) {
-        console.log('Index: Redirigiendo a /home');
         router.replace('/home');
       } else {
-        console.log('Index: Redirigiendo a /login');
         router.replace('/login');
       }
     }

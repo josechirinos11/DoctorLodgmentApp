@@ -88,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Sesión inválida → se borra. Sin conexión → se conserva para el próximo arranque,
         // pero no se entra con un token que no se ha podido comprobar.
         if (esSesionInvalida(error)) await olvidarSesion();
-        console.log('Sesión: no se pudo restaurar:', describirError(error));
+        console.warn('Sesión: no se pudo restaurar:', describirError(error));
       } finally {
         setIsLoading(false);
       }
@@ -110,7 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data } = await api.post<{ token: string }>('/auth/login', { email, password });
       await entrarCon(data.token);
     } catch (error) {
-      console.log('Login fallido:', describirError(error));
+      console.warn('Login fallido:', describirError(error));
       throw error;
     } finally {
       setIsLoading(false);
@@ -123,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data } = await api.post<{ token: string; user: User }>('/auth/register', userData);
       await entrarCon(data.token, data.user);
     } catch (error) {
-      console.log('Registro fallido:', describirError(error));
+      console.warn('Registro fallido:', describirError(error));
       throw error;
     } finally {
       setIsLoading(false);
@@ -139,7 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await olvidarSesion();
     setIsLoading(false);
     if (token) {
-      anularEnServidor(token).catch((error) => console.log('Logout en servidor:', describirError(error)));
+      anularEnServidor(token).catch((error) => console.warn('Logout en servidor:', describirError(error)));
     }
   };
 
@@ -151,7 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(data);
       }
     } catch (error) {
-      console.log('Error al actualizar perfil:', describirError(error));
+      console.warn('Error al actualizar perfil:', describirError(error));
       throw error;
     } finally {
       setIsLoading(false);
@@ -176,7 +176,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser((prev) => (prev ? { ...prev, profileImage: data.profileImage } : null));
       }
     } catch (error) {
-      console.log('Error al actualizar imagen de perfil:', describirError(error));
+      console.warn('Error al actualizar imagen de perfil:', describirError(error));
       throw error;
     } finally {
       setIsLoading(false);

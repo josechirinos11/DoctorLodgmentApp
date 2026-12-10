@@ -4,8 +4,6 @@ import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 
 export default function RootLayout() {
-  console.log('RootLayout renderizado');
-
   return (
     <AuthProvider>
       <Stack screenOptions={{
@@ -18,7 +16,6 @@ export default function RootLayout() {
         <Stack.Screen name="signup" />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="subscription" options={{ presentation: 'modal' }} />
         <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
         <Stack.Screen name="my-photos" options={{ presentation: 'modal' }} />
         <Stack.Screen name="privacy" options={{ presentation: 'modal' }} />
