@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,8 +15,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
-
-const { width, height } = Dimensions.get('window');
 
 const Privacy: React.FC = () => {
     const insets = useSafeAreaInsets();

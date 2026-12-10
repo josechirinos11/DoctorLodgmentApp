@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 const photoSize = (width - 48) / 3; // 3 columnas con espaciado
 
 const MyPhotosScreen: React.FC = () => {

@@ -1,0 +1,33 @@
+# DOCTORLODGMENT · app: comprobación de tipos, lint y pruebas.
+# Solo en PR hacia main o a mano (no en push, para no gastar minutos de Actions).
+name: CI app
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint -- --max-warnings 0
+      - name: Pruebas
+        run: npm test
