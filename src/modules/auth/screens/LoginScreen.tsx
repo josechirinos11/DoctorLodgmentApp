@@ -16,9 +16,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Logo from "../components/Logo";
-import Colors from "../constants/Colors";
-import { useAuth } from "../context/AuthContext"; // Volviendo al original
+import Logo from "../../../components/Logo";
+import Colors from "../../../constants/Colors";
+import { useAuth } from "../../../context/AuthContext";
 
 const RECUPERAR_URL = "https://app.doctorlodgment.com/recuperar";
 
@@ -83,7 +83,7 @@ const Login = () => {
           {isKeyboardVisible && (
             <View style={styles.faviconContainer}>
               <Image
-                source={require("../../assets/images/logonitido.png")}
+                source={require("../../../../assets/images/logonitido.png")}
                 style={styles.faviconImage}
                 resizeMode="contain"
               />

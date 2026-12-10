@@ -14,8 +14,13 @@ import {
     View
 } from 'react-native';
 import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
 
 const ProfileScreen = () => {
+  const { user, logout } = useAuth();
+  const nombre = [user?.name, user?.lastName].filter(Boolean).join(' ').trim();
+  const lugar = [user?.city, user?.country].filter(Boolean).join(', ');
+
   useEffect(() => {
     if (Platform.OS === 'android') {
       NavigationBar.setBackgroundColorAsync(Colors.secondary);
@@ -88,9 +93,9 @@ const ProfileScreen = () => {
         { 
           text: 'Cerrar Sesión',
           style: 'destructive',
-          onPress: () => {
-            // Aquí iría la lógica de logout
-            Alert.alert('Sesión cerrada', 'Has cerrado sesión correctamente');
+          onPress: async () => {
+            await logout();
+            router.replace('/login');
           }
         }
       ]
@@ -112,9 +117,9 @@ const ProfileScreen = () => {
           <View style={styles.avatarContainer}>
             <Ionicons name="person" size={40} color={Colors.textSecondary} />
           </View>
-          <Text style={styles.userName}>Dr. Juan Pérez</Text>
-          <Text style={styles.userEmail}>juan.perez@doctorapp.com</Text>
-          <Text style={styles.userSpecialty}>Cardiología</Text>
+          <Text style={styles.userName}>{nombre || 'Mi perfil'}</Text>
+          {user?.email ? <Text style={styles.userEmail}>{user.email}</Text> : null}
+          {lugar ? <Text style={styles.userSpecialty}>{lugar}</Text> : null}
         </View>
 
         {/* Options */}

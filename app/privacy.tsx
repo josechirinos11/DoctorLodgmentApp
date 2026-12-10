@@ -1,3 +1,3 @@
-import Privacy from '../src/screens/Privacy';
+import Privacy from '../src/modules/settings/screens/PrivacyScreen';
 
 export default Privacy;

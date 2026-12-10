@@ -1,3 +1,3 @@
-import ChangePassword from '../src/screens/ChangePassword';
+import ChangePassword from '../src/modules/settings/screens/ChangePasswordScreen';
 
 export default ChangePassword;

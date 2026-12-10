@@ -1,3 +1,3 @@
-import EditProfile from '../src/screens/EditProfile';
+import EditProfile from '../src/modules/profile/screens/EditProfileScreen';
 
 export default EditProfile;

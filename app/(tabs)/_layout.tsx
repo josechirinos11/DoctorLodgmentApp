@@ -1,9 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../src/constants/Colors';
 
+// Pestañas definitivas de la app. Las que aún no tienen función muestran «Próximamente».
+const PESTANAS: {
+  name: string;
+  title: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+}[] = [
+  { name: 'home', title: 'Inicio', icon: 'home' },
+  { name: 'search', title: 'Buscar', icon: 'search' },
+  { name: 'events', title: 'Congresos', icon: 'calendar' },
+  { name: 'messages', title: 'Mensajes', icon: 'chatbubbles' },
+  { name: 'profile', title: 'Perfil', icon: 'person' },
+];
+
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -13,8 +29,8 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: Colors.background,
           borderTopColor: Colors.divider,
-          height: 60,
-          paddingBottom: 8,
+          height: 60 + insets.bottom,
+          paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -23,33 +39,16 @@ export default function TabLayout() {
         },
       }}
     >
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Inicio',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="events"
-        options={{
-          title: 'Congresos',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
-          ),
-        }}
-      />
+      {PESTANAS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

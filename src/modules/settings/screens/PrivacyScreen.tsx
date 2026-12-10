@@ -15,7 +15,7 @@ import {
   View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Colors from '../constants/Colors';
+import Colors from '../../../constants/Colors';
 
 const { width, height } = Dimensions.get('window');
 

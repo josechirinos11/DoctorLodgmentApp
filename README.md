@@ -1,134 +1,87 @@
 # Doctor Lodgment App
 
-Aplicación móvil para médicos que buscan alojamiento cercano a hospitales y centros médicos.
+Aplicación móvil (Expo / React Native) de DoctorLodgment: la red de médicos para encontrar alojamiento cerca de su hospital, compartir novedades, ir a congresos y hablar entre colegas.
 
 ![Logo Doctor Lodgment](./assets/images/logo.jpeg)
 
-## Descripción
+## Tecnologías
 
-Doctor Lodgment es una plataforma inspirada en Airbnb, diseñada específicamente para profesionales médicos. Permite a los médicos encontrar y reservar alojamientos cercanos a hospitales y centros médicos, especialmente útil durante rotaciones, especializaciones o trabajo temporal en diferentes ciudades.
+- Expo SDK 53, React Native 0.79, TypeScript
+- Expo Router (rutas por archivos en `app/`)
+- API: `DoctorLodgmentNODEjs`
 
-## Características principales
+## Arrancar en local
 
-- **Autenticación**: Registro e inicio de sesión seguros
-- **Exploración de alojamientos**: Búsqueda y filtrado por ubicación, precio, cercanía a hospitales
-- **Vista de mapa**: Visualización geográfica de alojamientos disponibles
-- **Perfiles de usuario**: Para médicos y anfitriones
-- **Reservas**: Sistema de reserva y gestión de estancias
+```bash
+npm install
+npx expo start          # y abrir en Expo Go, emulador Android o simulador iOS
+```
 
-## Tecnologías utilizadas
+La guía completa del entorno local (API, MongoDB, datos de ejemplo) está en `DoctorLodgment_VPS/docs/desarrollo-local/`.
 
-- React Native
-- Expo
-- TypeScript
-- Expo Router para navegación
-- Mapas interactivos con react-native-maps
-- Integración con backend Node.js (DoctorLodgmentNODEjs)
+## Comprobaciones
 
-## Estructura del proyecto
+```bash
+npx tsc --noEmit                           # tipos
+npm run lint                               # ESLint (expo lint)
+npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
+```
+
+## Estructura
 
 ```
 DoctorLodgmentApp/
-├── app/                  # Rutas de navegación con Expo Router
+├── app/                        # Rutas (Expo Router): solo enlazan cada ruta con su pantalla
+│   ├── _layout.tsx             # Pila raíz + AuthProvider
+│   ├── index.tsx               # Redirige a /home o /login según la sesión
+│   ├── login.tsx, signup.tsx
+│   ├── (tabs)/                 # Pestañas
+│   │   ├── _layout.tsx         # Definición de las pestañas
+│   │   ├── home.tsx            # Inicio (feed)
+│   │   ├── search.tsx          # Buscar alojamiento
+│   │   ├── events.tsx          # Congresos
+│   │   ├── messages.tsx        # Mensajes
+│   │   └── profile.tsx         # Perfil
+│   └── edit-profile.tsx, my-photos.tsx, settings.tsx, change-password.tsx, privacy.tsx  # Modales
 ├── src/
-│   ├── components/       # Componentes reutilizables
-│   ├── constants/        # Constantes de la aplicación (colores, etc.)
-│   ├── context/          # Contextos de React (AuthContext, etc.)
-│   ├── navigation/       # Configuración de navegación
-│   └── screens/          # Pantallas principales
-├── assets/
-│   ├── images/           # Imágenes e iconos, incluye logo.png
-│   └── fonts/            # Fuentes personalizadas
-└── package.json          # Dependencias del proyecto
+│   ├── modules/<dominio>/screens/   # ÚNICA carpeta de pantallas, una por dominio
+│   │   ├── auth/        LoginScreen, SignUpScreen
+│   │   ├── home/        HomeScreen
+│   │   ├── search/      SearchScreen
+│   │   ├── events/      EventsScreen
+│   │   ├── messages/    MessagesScreen
+│   │   ├── profile/     ProfileScreen, EditProfileScreen, MyPhotosScreen
+│   │   └── settings/    SettingsScreen, ChangePasswordScreen, PrivacyScreen
+│   ├── components/      # Componentes compartidos (Logo, Proximamente)
+│   ├── constants/       # Colores
+│   ├── context/         # AuthContext (sesión)
+│   ├── services/        # Cliente de la API y sesión (sesion.ts)
+│   └── config/          # Configuración antigua de la API (se sustituye en F0.11)
+├── assets/              # Iconos, splash y logos
+└── types/               # Declaraciones de tipos
 ```
 
-## Instalación
+### Reglas
 
-1. Clona este repositorio
-2. Instala las dependencias:
-   ```
-   npm install
-   ```
-3. Instala las dependencias específicas para mapas y almacenamiento:
-   ```
-   npm install @react-native-async-storage/async-storage axios expo-location react-native-maps
-   ```
-4. Asegúrate de que el archivo `logo.jpeg` esté en la carpeta `assets/images/`
+- Una pantalla vive en `src/modules/<dominio>/screens/<Nombre>Screen.tsx` y tiene **una sola** ruta en `app/`. El archivo de `app/` solo importa y devuelve la pantalla.
+- Expo Router crea una ruta por cada archivo de `app/`: no dejar archivos vacíos ni rutas duplicadas.
+- Componentes que usan varias pantallas → `src/components/`; los de un solo dominio → `src/modules/<dominio>/components/`.
+- Nada de datos inventados en pantallas: si una sección aún no tiene función, se usa `<Proximamente />`.
+- Sin `console.log` de depuración. Los errores se registran con `console.warn` y `describirError` (nunca el objeto de axios, el token ni el email).
 
-5. Inicia la aplicación:
-   ```
-   npx expo start
-   ```
+## Navegación
 
-> **Nota**: Si encuentras problemas durante la instalación o al ejecutar la aplicación, consulta el archivo `TROUBLESHOOTING.md` para soluciones a problemas comunes.
+| Pestaña | Ruta | Estado |
+| --- | --- | --- |
+| Inicio | `/home` | Próximamente: feed de publicaciones |
+| Buscar | `/search` | Próximamente: alojamientos con lista y mapa |
+| Congresos | `/events` | Próximamente: eventos médicos |
+| Mensajes | `/messages` | Próximamente: chat entre médicos |
+| Perfil | `/profile` | Datos de la sesión, accesos a editar perfil, fotos, ajustes, contraseña y privacidad; cerrar sesión |
 
-## Pantallas principales
+Fuera de las pestañas: `/login`, `/signup` y los modales `/edit-profile`, `/my-photos`, `/settings`, `/change-password`, `/privacy`.
 
-1. **Login**: Autenticación de usuarios
-2. **SignUp**: Registro de nuevos usuarios
-3. **Home**: Pantalla principal con listado de alojamientos y mapa
-4. **Profile**: Perfil del usuario y configuración
-5. **LodgmentDetail**: Detalles de un alojamiento específico (en desarrollo)
+## Documentación
 
-## Backend
-
-Esta aplicación se conecta a un backend Node.js (DoctorLodgmentNODEjs) que proporciona:
-- API REST para autenticación
-- Gestión de usuarios
-- Sistema de alojamientos
-- Carga y gestión de imágenes
-
-## Equipo de desarrollo
-
-- José Chirinos (Desarrollador principal)
-
-# Welcome to your Expo app 👋
-
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
-
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `NEUMORPHIC_DESIGN.md`: estilo visual neomórfico.
+- `DEPENDENCIES.md` y `TROUBLESHOOTING.md`: dependencias y problemas frecuentes.

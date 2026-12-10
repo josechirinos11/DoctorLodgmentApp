@@ -14,8 +14,8 @@ import {
   View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Colors from '../constants/Colors';
-import { useAuth } from '../context/AuthContext';
+import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
 
 const EditProfile: React.FC = () => {
   const insets = useSafeAreaInsets();

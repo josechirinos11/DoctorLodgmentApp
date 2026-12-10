@@ -16,7 +16,7 @@ export default function Index() {
         router.replace('/login');
       }
     }
-  }, [isLoading, isAuthenticated]);
+  }, [isLoading, isAuthenticated, router]);
   
   // Mientras se carga el contexto de autenticación, mostrar un loader
   return (
