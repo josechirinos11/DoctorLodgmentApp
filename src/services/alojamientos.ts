@@ -1,7 +1,7 @@
 import type {
   Alojamiento, DatosAlojamiento, DetalleAlojamiento, FiltrosBusqueda, PaginaAlojamientos,
 } from '../types';
-import { type ArchivoLocal, MULTIPART, formularioConArchivo, pedir, sinVacios } from './peticion';
+import { type ArchivoLocal, type OpcionesSubida, configSubida, formularioConArchivo, pedir, sinVacios } from './peticion';
 import { api } from './sesion';
 
 // Alojamientos (/listings).
@@ -26,8 +26,8 @@ export const alojamientosService = {
   },
 
   // Máximo 10 fotos; devuelve el alojamiento actualizado.
-  subirFoto: (id: string, archivo: ArchivoLocal) =>
-    pedir(api.post<Alojamiento>(`/listings/${id}/photos`, formularioConArchivo(archivo), MULTIPART)),
+  subirFoto: (id: string, archivo: ArchivoLocal, opciones?: OpcionesSubida) =>
+    pedir(api.post<Alojamiento>(`/listings/${id}/photos`, formularioConArchivo(archivo), configSubida(opciones))),
 
   quitarFoto: (id: string, url: string) =>
     pedir(api.delete<Alojamiento>(`/listings/${id}/photos`, { data: { url } })),

@@ -43,7 +43,15 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DoctorLodgment accede a tus fotos solo para que elijas las imágenes de tu perfil, tus documentos, tus alojamientos o tus mensajes.",
+          "cameraPermission": "DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, tus alojamientos o tus mensajes.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

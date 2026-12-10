@@ -1,0 +1,237 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Linking } from 'react-native';
+
+import { ErrorApi } from '../services/errores';
+import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
+import {
+  CALIDAD, MAX_BYTES_IMAGEN, MENSAJE_ILEGIBLE, TIPOS_IMAGEN, type UsoImagen, mensajeSubida, nombreJpg, redimensionado, tipoDeFoto,
+} from '../utils/imagenes';
+
+// Elegir una foto (cámara o galería), reducirla y subirla con progreso y cancelación (F0.13).
+//
+//   const imagen = useSubidaImagen('avatar');
+//   const res = await imagen.elegirYSubir((archivo, opciones) => usuariosService.subirFotoPerfil(id, archivo, opciones));
+//   <ProgresoSubida {...imagen} />   // progreso, botón Cancelar y error
+//
+// - Usos y tamaños en `src/utils/imagenes.ts` (LADOS, los mismos que la web).
+// - La foto se recomprime siempre a JPEG: sale sin EXIF ni GPS y pesa mucho menos de 10 MB.
+// - La galería usa el selector del sistema (no pide permiso en Android 13+ ni iOS 14+);
+//   la cámara sí: se explica antes de pedirlo y, si se deniega, se ofrece abrir Ajustes.
+// - Los textos de permisos para las tiendas están en app.json (plugin expo-image-picker).
+
+export type OrigenImagen = 'camara' | 'galeria';
+export type EstadoSubida = 'inactivo' | 'preparando' | 'subiendo';
+export type EnviarImagen<T> = (archivo: ArchivoLocal, opciones: OpcionesSubida) => Promise<T>;
+
+const TEXTO_CAMARA = 'DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, '
+  + 'tus alojamientos o tus mensajes.';
+
+// Pregunta de dónde sacar la foto. `null` si el usuario cancela.
+export function preguntarOrigen(titulo = 'Añadir foto'): Promise<OrigenImagen | null> {
+  return new Promise((resolver) => {
+    Alert.alert(
+      titulo,
+      undefined,
+      [
+        { text: 'Hacer una foto', onPress: () => resolver('camara') },
+        { text: 'Elegir de la galería', onPress: () => resolver('galeria') },
+        { text: 'Cancelar', style: 'cancel', onPress: () => resolver(null) },
+      ],
+      { cancelable: true, onDismiss: () => resolver(null) },
+    );
+  });
+}
+
+function confirmar(titulo: string, mensaje: string, aceptar: string): Promise<boolean> {
+  return new Promise((resolver) => {
+    Alert.alert(
+      titulo,
+      mensaje,
+      [
+        { text: 'Ahora no', style: 'cancel', onPress: () => resolver(false) },
+        { text: aceptar, onPress: () => resolver(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolver(false) },
+    );
+  });
+}
+
+function avisarPermisoDenegado(titulo: string, mensaje: string, puedePreguntar: boolean) {
+  if (puedePreguntar) {
+    Alert.alert(titulo, mensaje);
+    return;
+  }
+  // Denegado para siempre: solo se puede cambiar en los ajustes del sistema.
+  Alert.alert(titulo, `${mensaje} Puedes activarlo en los ajustes del teléfono.`, [
+    { text: 'Ahora no', style: 'cancel' },
+    { text: 'Abrir ajustes', onPress: () => { Linking.openSettings().catch(() => {}); } },
+  ]);
+}
+
+async function permisoCamara(): Promise<boolean> {
+  let permiso = await ImagePicker.getCameraPermissionsAsync();
+  if (permiso.granted) return true;
+  if (permiso.canAskAgain) {
+    if (!(await confirmar('Acceso a la cámara', TEXTO_CAMARA, 'Continuar'))) return false;
+    permiso = await ImagePicker.requestCameraPermissionsAsync();
+    if (permiso.granted) return true;
+  }
+  avisarPermisoDenegado('Sin acceso a la cámara', 'Sin permiso no se puede hacer la foto, pero puedes elegir una de la galería.', permiso.canAskAgain);
+  return false;
+}
+
+async function abrirGaleria(): Promise<ImagePicker.ImagePickerResult | null> {
+  const opciones: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ['images'],
+    quality: 1, // se comprime después, una sola vez
+    // iOS entrega JPEG en lugar de HEIC: se lee igual en todos los dispositivos.
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+  };
+  try {
+    return await ImagePicker.launchImageLibraryAsync(opciones);
+  } catch {
+    // Versiones antiguas del sistema piden permiso de fotos para el selector.
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permiso.granted) {
+      avisarPermisoDenegado('Sin acceso a tus fotos', 'Sin permiso no se puede elegir una foto.', permiso.canAskAgain);
+      return null;
+    }
+    return ImagePicker.launchImageLibraryAsync(opciones);
+  }
+}
+
+// Abre la cámara o la galería. `null` si se cancela o falta el permiso.
+export async function elegirFoto(origen: OrigenImagen): Promise<ImagePicker.ImagePickerAsset | null> {
+  let resultado: ImagePicker.ImagePickerResult | null;
+  if (origen === 'camara') {
+    if (!(await permisoCamara())) return null;
+    resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+  } else {
+    resultado = await abrirGaleria();
+  }
+  if (!resultado || resultado.canceled) return null;
+  return resultado.assets[0] ?? null;
+}
+
+// Reduce la foto al lado máximo del uso y la guarda como JPEG. Si el dispositivo no puede
+// leerla pero el original ya lo admite la API, se sube tal cual (la API la reduce igual).
+export async function prepararImagen(foto: ImagePicker.ImagePickerAsset, uso: UsoImagen): Promise<ArchivoLocal> {
+  const liberar: { release(): void }[] = [];
+  try {
+    const contexto = ImageManipulator.manipulate(foto.uri);
+    liberar.push(contexto);
+    // Se renderiza primero para tener las medidas reales (con la orientación EXIF aplicada).
+    let imagen = await contexto.renderAsync();
+    liberar.push(imagen);
+    const cambio = redimensionado(imagen.width, imagen.height, uso);
+    if (cambio) {
+      const reducir = ImageManipulator.manipulate(imagen).resize(cambio);
+      liberar.push(reducir);
+      imagen = await reducir.renderAsync();
+      liberar.push(imagen);
+    }
+    const guardada = await imagen.saveAsync({ compress: CALIDAD, format: SaveFormat.JPEG });
+    return { uri: guardada.uri, name: nombreJpg(foto.fileName), type: 'image/jpeg' };
+  } catch {
+    const tipo = tipoDeFoto(foto);
+    const cabe = !foto.fileSize || foto.fileSize <= MAX_BYTES_IMAGEN;
+    if (TIPOS_IMAGEN.includes(tipo) && cabe) return { uri: foto.uri, name: foto.fileName ?? undefined, type: tipo };
+    throw new Error(MENSAJE_ILEGIBLE);
+  } finally {
+    for (const objeto of liberar) {
+      try {
+        objeto.release();
+      } catch { /* ya liberado */ }
+    }
+  }
+}
+
+export function useSubidaImagen(uso: UsoImagen = 'galeria') {
+  const [estado, setEstado] = useState<EstadoSubida>('inactivo');
+  const [progreso, setProgreso] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const controlador = useRef<AbortController | null>(null);
+  const montado = useRef(true);
+
+  // Al salir de la pantalla se cancela la subida en curso.
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+      controlador.current?.abort();
+    };
+  }, []);
+
+  const ponerEstado = useCallback((nuevo: EstadoSubida) => {
+    if (montado.current) setEstado(nuevo);
+  }, []);
+
+  // Pregunta el origen (si no se indica), abre cámara o galería y prepara la foto.
+  // Devuelve el archivo listo para subir, o `null` si se cancela o falla (ver `error`).
+  const seleccionar = useCallback(async (origen?: OrigenImagen): Promise<ArchivoLocal | null> => {
+    setError(null);
+    try {
+      const elegido = origen ?? (await preguntarOrigen());
+      if (!elegido) return null;
+      const foto = await elegirFoto(elegido);
+      if (!foto) return null;
+      ponerEstado('preparando');
+      return await prepararImagen(foto, uso);
+    } catch (e) {
+      if (montado.current) setError(e instanceof Error && e.message === MENSAJE_ILEGIBLE ? e.message : 'No se pudo abrir la foto. Inténtalo de nuevo.');
+      return null;
+    } finally {
+      ponerEstado('inactivo');
+    }
+  }, [uso, ponerEstado]);
+
+  // Sube el archivo con la función del servicio (p. ej. usuariosService.subirFotoPerfil).
+  // Devuelve su respuesta, o `null` si se cancela o falla (ver `error`: 400 formato, 413 tamaño...).
+  const subir = useCallback(async <T>(archivo: ArchivoLocal, enviar: EnviarImagen<T>): Promise<T | null> => {
+    controlador.current?.abort();
+    const actual = new AbortController();
+    controlador.current = actual;
+    setError(null);
+    setProgreso(0);
+    ponerEstado('subiendo');
+    try {
+      return await enviar(archivo, {
+        signal: actual.signal,
+        alProgreso: (fraccion) => { if (montado.current) setProgreso(fraccion); },
+      });
+    } catch (e) {
+      const cancelada = actual.signal.aborted || (e instanceof ErrorApi && e.cancelada);
+      if (!cancelada && montado.current) setError(mensajeSubida(e));
+      return null;
+    } finally {
+      if (controlador.current === actual) {
+        controlador.current = null;
+        ponerEstado('inactivo');
+      }
+    }
+  }, [ponerEstado]);
+
+  const elegirYSubir = useCallback(async <T>(enviar: EnviarImagen<T>, origen?: OrigenImagen): Promise<T | null> => {
+    const archivo = await seleccionar(origen);
+    return archivo ? subir(archivo, enviar) : null;
+  }, [seleccionar, subir]);
+
+  const cancelar = useCallback(() => { controlador.current?.abort(); }, []);
+  const limpiarError = useCallback(() => setError(null), []);
+
+  return {
+    estado,
+    ocupado: estado !== 'inactivo',
+    progreso,
+    error,
+    seleccionar,
+    subir,
+    elegirYSubir,
+    cancelar,
+    limpiarError,
+  };
+}
+
+export type SubidaImagen = ReturnType<typeof useSubidaImagen>;

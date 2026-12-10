@@ -1,4 +1,4 @@
-import type { AxiosResponse } from 'axios';
+import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 
 import { aErrorApi } from './errores';
 
@@ -57,3 +57,28 @@ export function formularioConArchivo(archivo: ArchivoLocal, campos: Record<strin
 }
 
 export const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+// Opciones de una subida (F0.13): progreso y cancelación. Las usa el hook useSubidaImagen.
+export type OpcionesSubida = {
+  // Fracción enviada (0-1), si el sistema la conoce.
+  alProgreso?: (fraccion: number) => void;
+  // Al abortarlo, la subida termina con un ErrorApi `cancelada`.
+  signal?: AbortSignal;
+};
+
+// Una foto con datos móviles tarda más que una petición normal (15 s en `api`).
+export const TIEMPO_SUBIDA = 120000;
+
+// Configuración de axios para una subida multipart con progreso y cancelación.
+export function configSubida({ alProgreso, signal }: OpcionesSubida = {}): AxiosRequestConfig {
+  return {
+    ...MULTIPART,
+    timeout: TIEMPO_SUBIDA,
+    signal,
+    onUploadProgress: alProgreso
+      ? (evento) => {
+          if (evento.total) alProgreso(Math.min(1, evento.loaded / evento.total));
+        }
+      : undefined,
+  };
+}

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/auth';
+import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
 import { alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
 import { usuariosService } from '../services/usuarios';
 import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
@@ -22,7 +23,8 @@ type AuthContextType = {
   register: (userData: DatosRegistro) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (userData: DatosPerfil) => Promise<void>;
-  updateProfileImage: (imageUri: string) => Promise<void>;
+  // Con useSubidaImagen('avatar'): elegirYSubir((archivo, opciones) => updateProfileImage(archivo, opciones)).
+  updateProfileImage: (imagen: ArchivoLocal | string, opciones?: OpcionesSubida) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -128,11 +130,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const updateProfileImage = async (imageUri: string) => {
+  const updateProfileImage = async (imagen: ArchivoLocal | string, opciones?: OpcionesSubida) => {
     try {
       setIsLoading(true);
       if (user) {
-        const { profileImage } = await usuariosService.subirFotoPerfil(user._id, { uri: imageUri });
+        const { profileImage } = await usuariosService.subirFotoPerfil(
+          user._id,
+          typeof imagen === 'string' ? { uri: imagen } : imagen,
+          opciones,
+        );
         setUser((prev) => (prev ? { ...prev, profileImage } : null));
       }
     } catch (error) {

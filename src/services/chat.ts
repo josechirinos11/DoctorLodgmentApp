@@ -1,5 +1,5 @@
 import type { Conversacion, Mensaje } from '../types';
-import { type ArchivoLocal, MULTIPART, formularioConArchivo, pedir } from './peticion';
+import { type ArchivoLocal, type OpcionesSubida, configSubida, formularioConArchivo, pedir } from './peticion';
 import { api } from './sesion';
 
 // Mensajes (/chat).
@@ -12,8 +12,8 @@ export const chatService = {
   mensajes: (userId: string, signal?: AbortSignal) => pedir(api.get<Mensaje[]>(`/chat/${userId}`, { signal })),
 
   // Necesita texto o imagen. Con imagen va en multipart (campo `file`).
-  enviar: (receiver: string, content: string, archivo?: ArchivoLocal) =>
+  enviar: (receiver: string, content: string, archivo?: ArchivoLocal, opciones?: OpcionesSubida) =>
     pedir(archivo
-      ? api.post<Mensaje>('/chat/send', formularioConArchivo(archivo, { receiver, content }), MULTIPART)
+      ? api.post<Mensaje>('/chat/send', formularioConArchivo(archivo, { receiver, content }), configSubida(opciones))
       : api.post<Mensaje>('/chat/send', { receiver, content })),
 };
