@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -15,19 +16,74 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
+import {
+  CAMBIO_VACIO,
+  esCambioSimultaneo,
+  mensajeCambioPassword,
+  MIN_PASSWORD,
+  validarCambioPassword,
+  type FormCambioPassword
+} from '../../../utils/perfil';
+
+// Cambio de contraseña (F1.15, API F1.06; mismo comportamiento que la web F1.10). La API cierra
+// todas las sesiones y devuelve un token nuevo para esta, que AuthContext guarda: aquí se sigue
+// dentro y en los demás dispositivos hay que volver a entrar. Las contraseñas solo viven en el
+// estado de esta pantalla: nunca se registran.
+
+type PropsCampo = {
+  etiqueta: string;
+  value: string;
+  onChangeText: (texto: string) => void;
+  placeholder: string;
+  visible: boolean;
+  alAlternar: () => void;
+  nueva?: boolean;
+  editable: boolean;
+};
+
+// Fuera del componente: si se define dentro, el teclado se cierra en cada tecla.
+function CampoPassword({ etiqueta, value, onChangeText, placeholder, visible, alAlternar, nueva, editable }: PropsCampo) {
+  return (
+    <View style={styles.inputContainer}>
+      <Text style={styles.inputLabel}>{etiqueta}</Text>
+      <View style={styles.passwordContainer}>
+        <TextInput
+          style={styles.passwordInput}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={Colors.neumorphicTextSecondary}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={nueva ? 'new-password' : 'current-password'}
+          textContentType={nueva ? 'newPassword' : 'password'}
+          editable={editable}
+          accessibilityLabel={etiqueta}
+        />
+        <TouchableOpacity
+          style={styles.eyeButton}
+          onPress={alAlternar}
+          accessibilityRole="button"
+          accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        >
+          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.primary} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 
 const ChangePassword = () => {
   const insets = useSafeAreaInsets();
-  const [formData, setFormData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-  const [showPasswords, setShowPasswords] = useState({
-    current: false,
-    new: false,
-    confirm: false
-  });
+  const { user, changePassword, logout } = useAuth();
+  const [form, setForm] = useState<FormCambioPassword>(CAMBIO_VACIO);
+  const [visibles, setVisibles] = useState({ actual: false, password: false, repassword: false });
+  const [cambiando, setCambiando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [simultaneo, setSimultaneo] = useState(false);
+  const [hecho, setHecho] = useState(false);
 
   useEffect(() => {
     const setupNavigationBar = async () => {
@@ -36,175 +92,152 @@ const ChangePassword = () => {
           await NavigationBar.setBackgroundColorAsync(Colors.neumorphicBase);
           await NavigationBar.setBorderColorAsync(Colors.neumorphicBase);
           await NavigationBar.setButtonStyleAsync('light');
-        } catch (error) {
-          console.warn('Error setting navigation bar:', error);
+        } catch {
+          // Sin barra de navegación configurable: no pasa nada.
         }
       }
     };
     setupNavigationBar();
   }, []);
 
-  const handleChangePassword = () => {
-    if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
-      Alert.alert('Error', 'Por favor completa todos los campos');
+  const cambiar = (campo: keyof FormCambioPassword) => (texto: string) => {
+    setHecho(false);
+    setForm((f) => ({ ...f, [campo]: texto }));
+  };
+  const alternar = (campo: keyof typeof visibles) => () => setVisibles((v) => ({ ...v, [campo]: !v[campo] }));
+
+  const guardar = async () => {
+    if (cambiando) return;
+    setHecho(false);
+    setSimultaneo(false);
+    const fallo = validarCambioPassword(form);
+    if (fallo) {
+      setError(fallo);
       return;
     }
-
-    if (formData.newPassword !== formData.confirmPassword) {
-      Alert.alert('Error', 'Las contraseñas nuevas no coinciden');
-      return;
+    setError(null);
+    setCambiando(true);
+    try {
+      await changePassword(form.actual, form.password);
+      setForm(CAMBIO_VACIO);
+      setHecho(true);
+    } catch (e) {
+      setSimultaneo(esCambioSimultaneo(e));
+      setError(mensajeCambioPassword(e));
+    } finally {
+      setCambiando(false);
     }
-
-    if (formData.newPassword.length < 6) {
-      Alert.alert('Error', 'La nueva contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-
-    Alert.alert(
-      'Cambiar Contraseña',
-      '¿Estás seguro que deseas cambiar tu contraseña?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { 
-          text: 'Cambiar', 
-          onPress: () => {
-            // Aquí iría la lógica para cambiar la contraseña
-            Alert.alert(
-              'Éxito', 
-              'Contraseña cambiada correctamente',
-              [{ text: 'OK', onPress: () => router.back() }]
-            );
-          }
-        }
-      ]
-    );
   };
 
-  const PasswordField = ({ 
-    label, 
-    value, 
-    onChangeText, 
-    placeholder, 
-    showPassword, 
-    onToggleVisibility 
-  }: any) => (
-    <View style={styles.inputContainer}>
-      <Text style={styles.inputLabel}>{label}</Text>
-      <View style={styles.passwordContainer}>
-        <TextInput
-          style={styles.passwordInput}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={Colors.neumorphicTextSecondary}
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <TouchableOpacity style={styles.eyeButton} onPress={onToggleVisibility}>
-          <Ionicons 
-            name={showPassword ? "eye-off-outline" : "eye-outline"} 
-            size={20} 
-            color={Colors.primary} 
-          />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-
-  const validatePassword = (password: string) => {
-    const requirements = [
-      { text: 'Al menos 6 caracteres', met: password.length >= 6 },
-      { text: 'Al menos una letra mayúscula', met: /[A-Z]/.test(password) },
-      { text: 'Al menos una letra minúscula', met: /[a-z]/.test(password) },
-      { text: 'Al menos un número', met: /\d/.test(password) },
-    ];
-    return requirements;
+  const volverAEntrar = async () => {
+    await logout();
+    router.replace('/login');
   };
-
-  const passwordRequirements = validatePassword(formData.newPassword);
 
   return (
     <View style={[styles.container, { paddingTop: Platform.OS === 'ios' ? insets.top + 5 : insets.top + 10 }]}>
-      
       <StatusBar style="dark" />
-      
-      {/* Header */}
+
       <View style={styles.header}>
         <View style={styles.backButtonContainer}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
             <Ionicons name="arrow-back" size={26} color={Colors.neumorphicText} />
           </TouchableOpacity>
         </View>
-        <Text style={styles.headerTitle}>Cambiar Contraseña</Text>
+        <Text style={styles.headerTitle}>Cambiar contraseña</Text>
         <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.description}>
-          Ingresa tu contraseña actual y la nueva contraseña que deseas usar.
-        </Text>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {user?.esDemo ? (
+            <View style={styles.caja}>
+              <Ionicons name="information-circle-outline" size={22} color={Colors.neumorphicTextSecondary} />
+              <Text style={styles.textoCaja}>La contraseña de la cuenta de demostración no se puede cambiar.</Text>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.description}>
+                La nueva debe tener al menos {MIN_PASSWORD} caracteres. Al cambiarla se cerrará la sesión en tus otros
+                dispositivos; en este seguirás dentro.
+              </Text>
 
-        <PasswordField
-          label="Contraseña Actual"
-          value={formData.currentPassword}
-          onChangeText={(text: string) => setFormData(prev => ({ ...prev, currentPassword: text }))}
-          placeholder="Ingresa tu contraseña actual"
-          placeholderTextColor={Colors.neumorphicTextSecondary}
-          showPassword={showPasswords.current}
-          onToggleVisibility={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
-        />
+              <CampoPassword
+                etiqueta="Contraseña actual"
+                value={form.actual}
+                onChangeText={cambiar('actual')}
+                placeholder="Tu contraseña actual"
+                visible={visibles.actual}
+                alAlternar={alternar('actual')}
+                editable={!cambiando}
+              />
+              <CampoPassword
+                etiqueta="Contraseña nueva"
+                value={form.password}
+                onChangeText={cambiar('password')}
+                placeholder={`Al menos ${MIN_PASSWORD} caracteres`}
+                visible={visibles.password}
+                alAlternar={alternar('password')}
+                nueva
+                editable={!cambiando}
+              />
+              <CampoPassword
+                etiqueta="Repite la contraseña nueva"
+                value={form.repassword}
+                onChangeText={cambiar('repassword')}
+                placeholder="Repite la contraseña nueva"
+                visible={visibles.repassword}
+                alAlternar={alternar('repassword')}
+                nueva
+                editable={!cambiando}
+              />
 
-        <PasswordField
-          label="Nueva Contraseña"
-          value={formData.newPassword}
-          onChangeText={(text: string) => setFormData(prev => ({ ...prev, newPassword: text }))}
-          placeholder="Ingresa tu nueva contraseña"
-          placeholderTextColor={Colors.neumorphicTextSecondary}
-          showPassword={showPasswords.new}
-          onToggleVisibility={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
-        />
+              {error ? (
+                <View style={[styles.caja, styles.cajaError]} accessibilityRole="alert">
+                  <Ionicons name="alert-circle-outline" size={20} color={Colors.error} />
+                  <Text style={[styles.textoCaja, { color: Colors.error }]}>{error}</Text>
+                </View>
+              ) : null}
+              {simultaneo ? (
+                <TouchableOpacity style={styles.botonSecundario} onPress={volverAEntrar} accessibilityRole="button">
+                  <Ionicons name="log-in-outline" size={20} color={Colors.primary} />
+                  <Text style={styles.botonSecundarioTexto}>Volver a entrar</Text>
+                </TouchableOpacity>
+              ) : null}
+              {hecho ? (
+                <View style={[styles.caja, styles.cajaExito]} accessibilityRole="alert">
+                  <Ionicons name="checkmark-circle-outline" size={20} color={Colors.success} />
+                  <Text style={[styles.textoCaja, { color: Colors.success }]}>
+                    Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.
+                  </Text>
+                </View>
+              ) : null}
 
-        <PasswordField
-          label="Confirmar Nueva Contraseña"
-          value={formData.confirmPassword}
-          onChangeText={(text: string) => setFormData(prev => ({ ...prev, confirmPassword: text }))}
-          placeholder="Confirma tu nueva contraseña"
-          placeholderTextColor={Colors.neumorphicTextSecondary}
-          showPassword={showPasswords.confirm}
-          onToggleVisibility={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
-        />
+              <TouchableOpacity
+                style={[styles.changeButton, cambiando && styles.botonInactivo]}
+                onPress={guardar}
+                disabled={cambiando}
+                accessibilityRole="button"
+              >
+                {cambiando ? (
+                  <ActivityIndicator color={Colors.neumorphicBase} />
+                ) : (
+                  <>
+                    <Ionicons name="key-outline" size={24} color={Colors.neumorphicBase} />
+                    <Text style={styles.changeButtonText}>Cambiar contraseña</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-        {/* Password Requirements */}
-        {formData.newPassword.length > 0 && (
-          <View style={styles.requirementsContainer}>
-            <Text style={styles.requirementsTitle}>Requisitos de la contraseña:</Text>
-            {passwordRequirements.map((req, index) => (
-              <View key={index} style={styles.requirementItem}>
-                <Ionicons 
-                  name={req.met ? "checkmark-circle" : "radio-button-off"} 
-                  size={16} 
-                  color={req.met ? '#81C784' : Colors.neumorphicTextSecondary} 
-                />
-                <Text style={[
-                  styles.requirementText,
-                  { color: req.met ? '#81C784' : Colors.neumorphicTextSecondary }
-                ]}>
-                  {req.text}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        <TouchableOpacity style={styles.changeButton} onPress={handleChangePassword}>
-          <Ionicons name="key-outline" size={24} color={Colors.neumorphicBase} />
-          <Text style={styles.changeButtonText}>Cambiar Contraseña</Text>
-        </TouchableOpacity>
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-      
       {/* Bottom overlay for Android navigation bar */}
       {Platform.OS === 'android' && (
         <View style={styles.bottomOverlay} />
@@ -214,17 +247,20 @@ const ChangePassword = () => {
 };
 
 const styles = StyleSheet.create({
-    bottomOverlay: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: Platform.OS === "android" ? 45 : 0,
-      backgroundColor: "#212121",
-    },
+  bottomOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: Platform.OS === 'android' ? 45 : 0,
+    backgroundColor: '#212121',
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.neumorphicBase,
+  },
+  flex: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -309,31 +345,42 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 8,
   },
-  requirementsContainer: {
-    marginTop: 24,
-    backgroundColor: Colors.neumorphicCard,
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: Colors.neumorphicDark,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  requirementsTitle: {
-    color: Colors.neumorphicText,
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  requirementItem: {
+  caja: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
     gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 24,
+    backgroundColor: Colors.neumorphicCard,
   },
-  requirementText: {
+  cajaError: {
+    backgroundColor: 'rgba(244, 67, 54, 0.08)',
+  },
+  cajaExito: {
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+  },
+  textoCaja: {
+    flex: 1,
+    color: Colors.neumorphicText,
     fontSize: 14,
+    lineHeight: 20,
+  },
+  botonSecundario: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 12,
+    marginTop: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+  botonSecundarioTexto: {
+    color: Colors.primary,
+    fontSize: 15,
+    fontWeight: '600',
   },
   changeButton: {
     flexDirection: 'row',
@@ -342,6 +389,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderRadius: 12,
     padding: 16,
+    minHeight: 56,
     marginTop: 32,
     gap: 8,
     shadowColor: Colors.primaryDark,
@@ -349,6 +397,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 4,
     elevation: 3,
+  },
+  botonInactivo: {
+    opacity: 0.6,
   },
   changeButtonText: {
     color: Colors.neumorphicBase,

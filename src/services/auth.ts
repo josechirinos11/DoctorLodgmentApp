@@ -33,6 +33,13 @@ export const authService = {
   // 429 REENVIO_DEMASIADO_PRONTO (1 por minuto, 5 al día), 503 VERIFICACION_NO_DISPONIBLE.
   reenviarVerificacion: () => pedir(api.post<{ message: string }>('/auth/resend-verification')),
 
+  // Cambio de contraseña con sesión (F1.06): 200 { message, token }. La API cierra TODAS las
+  // sesiones; el token nuevo es el de esta y hay que guardarlo (AuthContext.changePassword).
+  // 400 CONTRASENA_INCORRECTA / CONTRASENA_CORTA / MISMA_CONTRASENA / DATOS_INVALIDOS (no cierran la
+  // sesión), 403 CUENTA_DEMO, 409 CAMBIO_SIMULTANEO (el token de esta sesión ya no vale).
+  cambiarContrasena: (currentPassword: string, newPassword: string) =>
+    pedir(api.post<{ message: string; token: string }>('/auth/change-password', { currentPassword, newPassword })),
+
   // Anula en el servidor un token que se está cerrando (ver sesion.ts).
   anularToken: async (token: string): Promise<void> => {
     await pedir(anularEnServidor(token));

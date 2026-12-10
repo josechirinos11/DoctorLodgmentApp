@@ -32,6 +32,9 @@ type AuthContextType = {
   // Vuelve a pedir el usuario a /auth/profile (p. ej. tras confirmar el email en la web).
   // Devuelve el usuario actualizado; los errores se relanzan (ErrorApi).
   refreshUser: () => Promise<Usuario | null>;
+  // Cambia la contraseña (F1.15) y guarda el token nuevo: la sesión sigue abierta aquí y se
+  // cierra en los demás dispositivos. Los errores se relanzan (ErrorApi).
+  changePassword: (actual: string, nueva: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -186,6 +189,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  // No toca isLoading (la pantalla lleva su propio indicador). Un 400 (contraseña actual
+  // incorrecta...) no cierra la sesión: solo un 401 lo hace (interceptor de sesion.ts).
+  const changePassword = useCallback(async (actual: string, nueva: string) => {
+    try {
+      const { token } = await authService.cambiarContrasena(actual, nueva);
+      if (token) await almacenToken.guardar(token);
+    } catch (error) {
+      console.warn('Error al cambiar la contraseña:', describirError(error));
+      throw error;
+    }
+  }, []);
+
   const value = {
     user,
     isLoading,
@@ -197,6 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateProfileImage,
     removeProfileImage,
     refreshUser,
+    changePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

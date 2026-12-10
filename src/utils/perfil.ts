@@ -228,3 +228,46 @@ export function estadoVerificacion(
   if (s && s !== 'verificado' && s in TEXTO_VERIFICACION) return s as EstadoColegiacion;
   return esUrl(usuario?.titleMedicineImage) ? 'pendiente' : 'sin_titulo';
 }
+
+// ---------------------------------------------------------------------------------------------
+// Cambio de contraseña con la sesión iniciada (F1.15, API F1.06). Mismas reglas, orden y textos
+// que la web (F1.10: `validarCambioPassword` de src/logica/validacion.js y `mensajeCambioPassword`
+// de src/logica/sesion.js).
+
+export type FormCambioPassword = { actual: string; password: string; repassword: string };
+
+export const CAMBIO_VACIO: FormCambioPassword = { actual: '', password: '', repassword: '' };
+
+export const TEXTO_CORTA = `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
+export const TEXTO_MISMA = 'La contraseña nueva debe ser distinta de la actual.';
+
+export function validarCambioPassword({ actual, password, repassword }: FormCambioPassword): string | null {
+  if (!actual) return 'Escribe tu contraseña actual.';
+  if (!password || password.length < MIN_PASSWORD) return TEXTO_CORTA;
+  if (password !== repassword) return 'Las contraseñas no coinciden.';
+  if (password === actual) return TEXTO_MISMA;
+  return null;
+}
+
+// nginx limita los intentos (F1.07) y responde 429 sin el JSON de la API.
+export const DEMASIADOS_INTENTOS = 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
+export const CAMBIO_GENERICO = 'No se pudo cambiar la contraseña.';
+
+// Textos para los códigos de la API; los demás errores traen ya un mensaje claro de la API.
+const TEXTOS: Record<string, string> = {
+  CONTRASENA_INCORRECTA: 'La contraseña actual no es correcta.',
+  CONTRASENA_CORTA: TEXTO_CORTA,
+  MISMA_CONTRASENA: TEXTO_MISMA,
+  CAMBIO_SIMULTANEO: 'La contraseña acaba de cambiar en otra sesión. Vuelve a iniciar sesión.',
+};
+
+export function mensajeCambioPassword(error: unknown): string {
+  const e = (error ?? {}) as ErrorConCodigo;
+  if (e.status === 429) return DEMASIADOS_INTENTOS;
+  if (e.code && TEXTOS[e.code]) return TEXTOS[e.code];
+  return typeof e.message === 'string' && e.message ? e.message : CAMBIO_GENERICO;
+}
+
+// 409: otra sesión cambió la contraseña a la vez y el token de esta ya no vale: hay que volver a entrar.
+export const esCambioSimultaneo = (error: unknown): boolean =>
+  (error as ErrorConCodigo | null)?.code === 'CAMBIO_SIMULTANEO';
