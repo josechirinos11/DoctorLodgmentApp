@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios, { AxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
+import { API_URL } from '../config/entorno';
+
 // Sesión segura de la app.
 //
 // - El token vive en expo-secure-store (Keychain en iOS, Keystore en Android), cifrado y
@@ -9,9 +11,9 @@ import * as SecureStore from 'expo-secure-store';
 // - Las peticiones van por un cliente propio (`api`), no por los valores globales de axios:
 //   así el token solo viaja a la API de DoctorLodgment.
 // - Un 401 de sesión inválida en cualquier petición cierra la sesión (avisa al contexto).
+// - La URL de la API sale de `src/config/entorno.ts` (configurable por entorno).
 // - Nada de lo que se registra en logs lleva contraseña, token ni datos personales.
 
-export const API_URL = 'https://api.doctorlodgment.com';
 const CLAVE = 'doctorlodgment.token';
 const CLAVE_ANTIGUA = 'token'; // AsyncStorage, versiones anteriores de la app
 

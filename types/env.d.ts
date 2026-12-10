@@ -1,6 +1,9 @@
-declare module '@env' {
-  export const API_BASE_URL: string;
-  export const API_TIMEOUT: string;
-  export const APP_NAME: string;
-  export const APP_VERSION: string;
+// Variables públicas de Expo (se incrustan en el bundle al compilar). Ver `.env.example`.
+declare namespace NodeJS {
+  interface ProcessEnv {
+    /** desarrollo | pruebas | produccion. Sin valor: desarrollo con `expo start`, produccion en release. */
+    EXPO_PUBLIC_APP_ENV?: string;
+    /** URL base de la API, sin barra final. Ignorada en producción. */
+    EXPO_PUBLIC_API_URL?: string;
+  }
 }

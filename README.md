@@ -14,8 +14,21 @@ Aplicación móvil (Expo / React Native) de DoctorLodgment: la red de médicos p
 
 ```bash
 npm install
+cp .env.example .env    # y ajusta EXPO_PUBLIC_API_URL
 npx expo start          # y abrir en Expo Go, emulador Android o simulador iOS
 ```
+
+### Entornos y URL de la API
+
+La URL de la API sale solo de `src/config/entorno.ts`, que lee dos variables públicas de Expo (en `.env` o en el entorno al compilar):
+
+| Entorno | Cuándo | URL de la API |
+|---|---|---|
+| `desarrollo` | `npx expo start` sin `EXPO_PUBLIC_APP_ENV` | `EXPO_PUBLIC_API_URL`, o `http://10.0.2.2:3000` (Android) / `http://localhost:3000` (iOS y web) |
+| `pruebas` | `EXPO_PUBLIC_APP_ENV=pruebas` | `EXPO_PUBLIC_API_URL` (obligatoria) |
+| `produccion` | `EXPO_PUBLIC_APP_ENV=produccion` o cualquier build de release que no sea de pruebas | siempre `https://api.doctorlodgment.com` |
+
+`.env.example` explica qué URL usar en emulador Android, simulador iOS y móvil físico. Tras cambiar el `.env`, reinicia con `npx expo start --clear`.
 
 La guía completa del entorno local (API, MongoDB, datos de ejemplo) está en `DoctorLodgment_VPS/docs/desarrollo-local/`.
 
@@ -56,7 +69,7 @@ DoctorLodgmentApp/
 │   ├── constants/       # Colores
 │   ├── context/         # AuthContext (sesión)
 │   ├── services/        # Cliente de la API y sesión (sesion.ts)
-│   └── config/          # Configuración antigua de la API (se sustituye en F0.11)
+│   └── config/          # entorno.ts: entorno y URL de la API (única fuente)
 ├── assets/              # Iconos, splash y logos
 └── types/               # Declaraciones de tipos
 ```
