@@ -21,16 +21,11 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
         "backgroundColor": "#121413"
-      },
-      "navigationBar": {
-        "backgroundColor": "#212121",
-        "barStyle": "light-content",
-        "visible": true
-      },
-      "statusBar": {
-        "barStyle": "light-content",
-        "hidden": false
       }
+    },
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "hidden": false
     },
     "web": {
       "bundler": "metro",
@@ -56,7 +51,18 @@
           "cameraPermission": "DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, tus alojamientos o tus mensajes.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-navigation-bar",
+        {
+          "backgroundColor": "#212121",
+          "barStyle": "light",
+          "visibility": "visible"
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

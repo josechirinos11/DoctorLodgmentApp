@@ -16,6 +16,9 @@ web-build/
 expo-env.d.ts
 
 # Native
+# Carpetas nativas generadas con `npx expo prebuild` (Continuous Native Generation): no se suben
+/android
+/ios
 .kotlin/
 *.orig.*
 *.jks

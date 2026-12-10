@@ -15,7 +15,8 @@ Aplicación móvil (Expo / React Native) de DoctorLodgment: la red de médicos p
 ```bash
 npm install
 cp .env.example .env    # y ajusta EXPO_PUBLIC_API_URL
-npx expo start          # y abrir en Expo Go, emulador Android o simulador iOS
+npx expo start          # y abrir en Expo Go, emulador Android o simulador iOS (o en una build de desarrollo, ver «Builds (EAS)»)
+npx expo start --go     # forzar Expo Go (con expo-dev-client instalado, `expo start` abre la build de desarrollo)
 ```
 
 ### Entornos y URL de la API
@@ -73,7 +74,45 @@ Los iconos y el splash solo cambian en una build nativa nueva (en Expo Go se ve 
 
 - **Versión** (`expo.version`, ahora `1.0.0`): la que ve el usuario en la tienda. Formato `MAYOR.MENOR.PARCHE`: se sube el PARCHE en correcciones, el MENOR al añadir funciones y el MAYOR en cambios grandes. Mantener igual `version` de `package.json`.
 - **Número de build** (`ios.buildNumber`, ahora `"1"`, y `android.versionCode`, ahora `1`): número interno que las tiendas exigen que **suba en cada build que se sube**, aunque la versión no cambie. Nunca se reutiliza ni se baja.
-- Cuando se configure EAS Build (F0.16), lo normal es dejar que EAS lleve la cuenta del número de build (`appVersionSource: "remote"` y `autoIncrement` en el perfil de producción); entonces los valores de `app.json` solo sirven para las builds locales.
+- Con EAS Build el número de build lo lleva EAS (`appVersionSource: "remote"` en `eas.json` y `autoIncrement` en el perfil `production`): los valores de `app.json` solo cuentan para las builds locales (`npx expo run:android`). La versión visible sí se sigue cambiando en `app.json`.
+
+## Builds (EAS)
+
+Las builds instalables se generan con [EAS Build](https://docs.expo.dev/build/introduction/) según los perfiles de `eas.json`. Cada perfil fija el entorno y la URL de la API (ver «Entornos y URL de la API»):
+
+| Perfil | Para qué | Instalación | `EXPO_PUBLIC_APP_ENV` | API |
+|---|---|---|---|---|
+| `development` | Desarrollar con *dev client* (lo necesitan push, módulos nativos nuevos…). Carga el JS desde `npx expo start` | APK interno (Android) / iPhone registrado | `desarrollo` | `http://10.0.2.2:3000` (emulador); en un móvil físico, la del `.env` al arrancar Metro |
+| `development-simulator` | Igual, para el simulador de iOS | Simulador iOS | `desarrollo` | `http://localhost:3000` |
+| `preview` | Pruebas internas de una build completa (sin Metro) | APK (Android) / ad hoc en iPhones registrados (iOS) | `pruebas` | `https://api.doctorlodgment.com` (aún no hay servidor de pruebas: **los datos son reales**; cambiar la URL aquí cuando lo haya) |
+| `production` | Tiendas (Google Play / App Store y TestFlight) | AAB / IPA de tienda; número de build automático | `produccion` | `https://api.doctorlodgment.com` |
+
+```bash
+npm run eas:desarrollo:android   # development, Android
+npm run eas:desarrollo:ios       # development-simulator, simulador iOS
+npm run eas:pruebas              # preview, Android e iOS
+npm run eas:produccion           # production, Android e iOS
+```
+
+Los scripts usan `npx eas-cli` (no hace falta instalarlo global). La build se hace en los servidores de Expo y al terminar EAS da un enlace/QR para instalarla. Con una build `development` instalada se arranca Metro con `npx expo start` y la app se conecta a él. El envío a las tiendas (`eas submit`) es F10.04/F10.05.
+
+### Build de desarrollo local (sin EAS)
+
+Con Android Studio (SDK + emulador) se puede compilar en el propio ordenador:
+
+```bash
+npx expo prebuild --platform android   # genera android/ (ignorado por git; se regenera siempre desde app.json)
+npm run android                        # = npx expo run:android: compila, instala en el emulador y arranca Metro
+```
+
+Las carpetas `android/` e `ios/` **no se suben**: se generan desde `app.json` y los plugins (*prebuild*). Cualquier cambio nativo se hace en `app.json` o con un plugin, nunca a mano en `android/`. Si Gradle se queda sin memoria, añadir a `android/gradle.properties` `org.gradle.parallel=false` y `org.gradle.workers.max=2`; para ir más rápido en el emulador, solo su arquitectura: `cd android && ./gradlew assembleDebug -PreactNativeArchitectures=x86_64`.
+
+### Cuentas y credenciales
+
+- **Cuenta de Expo**: la gestiona José. El proyecto se vincula una vez con `npx eas-cli login` y `npx eas-cli init`, que escribe `extra.eas.projectId` (y `owner`) en `app.json`; ese cambio sí se sube.
+- **Firma de Android** (keystore) y **certificados y perfiles de iOS**: los genera y guarda EAS en la cuenta de Expo (`npx eas-cli credentials`). No se guardan en el repo (`.gitignore` excluye `*.jks`, `*.p8`, `*.p12`, `*.key`, `*.mobileprovision`) ni se comparten por chat o correo.
+- **Apple Developer** (iOS en dispositivo, TestFlight, App Store) y **Google Play Console**: cuentas de José. Para builds internas de iOS hay que registrar cada iPhone con `npx eas-cli device:create`.
+- No hay workflow de EAS en GitHub Actions: las builds se lanzan a mano.
 
 ## Estructura
 
