@@ -53,3 +53,35 @@ export function useRecargaTrasAsistencia(recargar: () => void) {
     }, [recargar]),
   );
 }
+
+// ── Proponer eventos (F4.11) ──────────────────────────────────────────────────────────────────
+// Formulario: ruta `app/mis-eventos/[id].tsx` con `nuevo` o el id del evento (deep link
+// doctorlodgment://mis-eventos/nuevo), pantalla `screens/EventFormScreen.tsx`.
+export const rutaFormEvento = (id: string | 'nuevo' = 'nuevo') => `/mis-eventos/${encodeURIComponent(id)}` as const;
+export const abrirFormEvento = (id: string | 'nuevo' = 'nuevo') => router.push(rutaFormEvento(id));
+
+// Propuestas creadas, editadas o retiradas: «Mis propuestas» y el detalle se recargan al volver a
+// tener el foco; con `nueva`, la pestaña Congresos pasa a «Mis propuestas».
+let versionPropuestas = 0;
+let propuestaNueva = false;
+export const avisarCambioPropuestas = (nueva = false) => {
+  versionPropuestas += 1;
+  if (nueva) propuestaNueva = true;
+};
+// ¿Se acaba de enviar una propuesta nueva? (solo responde true una vez).
+export const tomarPropuestaNueva = (): boolean => {
+  const hubo = propuestaNueva;
+  propuestaNueva = false;
+  return hubo;
+};
+
+export function useRecargaTrasPropuestas(recargar: () => void) {
+  const vista = useRef(versionPropuestas);
+  useFocusEffect(
+    useCallback(() => {
+      if (vista.current === versionPropuestas) return;
+      vista.current = versionPropuestas;
+      recargar();
+    }, [recargar]),
+  );
+}

@@ -16,16 +16,18 @@ type Props = {
   zona: Punto | null;
   alCambiar?: (p: Punto) => void;
   fijo?: boolean;
+  // Etiqueta de accesibilidad (por defecto, la del alojamiento; F4.11: la sede de un evento).
+  etiqueta?: string;
 };
 
-const MapaUbicacion = ({ punto, zona, alCambiar, fijo = false }: Props) => {
+const MapaUbicacion = ({ punto, zona, alCambiar, fijo = false, etiqueta: propia }: Props) => {
   const web = useRef<MapaWebRef>(null);
   const [listo, setListo] = useState(false);
   const cb = useRef(alCambiar);
   cb.current = alCambiar;
-  const etiqueta = fijo
+  const etiqueta = propia ?? (fijo
     ? 'Vista previa de la posición exacta del alojamiento'
-    : 'Mapa para marcar la posición exacta del alojamiento: toca el mapa o arrastra la chincheta';
+    : 'Mapa para marcar la posición exacta del alojamiento: toca el mapa o arrastra la chincheta');
 
   const html = useMemo(
     () =>

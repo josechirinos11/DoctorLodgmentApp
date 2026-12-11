@@ -26,7 +26,7 @@ export type EstadoSubida = 'inactivo' | 'preparando' | 'subiendo';
 export type EnviarImagen<T> = (archivo: ArchivoLocal, opciones: OpcionesSubida) => Promise<T>;
 
 const TEXTO_CAMARA = 'DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, '
-  + 'tus alojamientos o tus mensajes.';
+  + 'tus alojamientos, tus mensajes o la portada de un evento que propones.';
 
 // Pregunta de dónde sacar la foto. `null` si el usuario cancela.
 export function preguntarOrigen(titulo = 'Añadir foto'): Promise<OrigenImagen | null> {

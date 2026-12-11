@@ -34,14 +34,14 @@ import {
   lugarAsistente, lugarEvento, MAX_HUESPEDES_CERCA, mensajeErrorAlojamientosEvento, mensajeErrorAsistencia, mensajeErrorAsistentes,
   momentoEvento, motivoSinAsistencia, ORDENES_CERCA, type OrdenCerca, puedeVerAsistentes, puntoSede, RADIOS_KM, TEXTO_MODALIDAD,
   TEXTO_TIPO_EVENTO, textoAlojamientosCerca, textoAsistentes, textoDistanciaSede, textoFechasEvento, textoSede,
-  textoTotalAlojamientos, webDelEvento,
+  textoTotalAlojamientos, webDelEvento, esAutorEvento, explicacionPropuesta, puedeEditarEvento,
 } from '../../../utils/eventos';
 import { miniatura } from '../../../utils/galeria';
 import { puntosDe, textoSinUbicacion } from '../../../utils/mapa';
 import { esUrl, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
 import { idDeRuta } from '../../../utils/perfilPublico';
 import { abrirAnfitrion } from '../../search/navegacion';
-import { abrirAlojamientoDeEvento, avisarCambioAsistencia } from '../navegacion';
+import { abrirAlojamientoDeEvento, abrirFormEvento, avisarCambioAsistencia, useRecargaTrasPropuestas } from '../navegacion';
 
 // Detalle de un evento (F4.10), como /eventos/:id de la web (F4.07, Evento.jsx): portada, datos,
 // web oficial (navegador del sistema), «Voy a asistir» (F4.03), quién va (solo médicos verificados
@@ -452,7 +452,7 @@ const EventDetailScreen: React.FC = () => {
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = idDeRuta(params.id);
-  const { isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const especialidades = useEspecialidades();
   const [carga, setCarga] = useState<Carga>({ estado: 'cargando' });
   const [intento, setIntento] = useState(0);
@@ -504,6 +504,8 @@ const EventDetailScreen: React.FC = () => {
     setVersionAsistentes((v) => v + 1);
   }, []);
   const desfasado = useCallback(() => setIntento((n) => n + 1), []);
+  // Al volver de editar la propuesta (F4.11), se recarga.
+  useRecargaTrasPropuestas(desfasado);
 
   const alCambiarAsistencia = useCallback(({ attending, attendeesCount }: { attending: boolean; attendeesCount: number }) => {
     setCarga((c) => (c.estado === 'listo' ? { estado: 'listo', evento: { ...c.evento, attending, attendeesCount } } : c));
@@ -580,8 +582,17 @@ const EventDetailScreen: React.FC = () => {
               <Text style={styles.aviso}>
                 {evento.status === 'pendiente'
                   ? 'Propuesta pendiente de revisión: solo la veis tú y los administradores hasta que se apruebe.'
-                  : 'Esta propuesta no se ha publicado.'}
+                  : esAutorEvento(evento, user) && evento.status === 'rechazado'
+                    ? explicacionPropuesta(evento)
+                    : 'Esta propuesta no se ha publicado.'}
               </Text>
+            ) : null}
+            {puedeEditarEvento(evento, user) ? (
+              <BotonSecundario
+                texto={evento.status === 'pendiente' ? 'Editar propuesta' : 'Editar evento'}
+                icono="create-outline"
+                onPress={() => abrirFormEvento(evento._id)}
+              />
             ) : null}
           </View>
 

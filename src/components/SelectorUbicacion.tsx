@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
 import { ubicacionActual } from '../hooks/ubicacionActual';
+import type { Lugar } from '../types';
 import { mismoPunto, type Punto, redondearPunto, textoPunto } from '../utils/anfitrion';
 import BuscadorLugar from './BuscadorLugar';
 import MapaUbicacion from './mapa/MapaUbicacion';
@@ -14,12 +15,41 @@ import MapaUbicacion from './mapa/MapaUbicacion';
 // completa (un mapa arrastrable dentro del formulario le robaría el desplazamiento), con el
 // buscador de direcciones (F2.02; si la API no lo tiene configurado, no sale), «Mi ubicación» y la
 // chincheta, que se arrastra o se pone tocando el mapa. Se guarda con «Guardar cambios»/«Publicar».
+// F4.11: la sede de un evento propuesto (pública, sin zona) lo usa con `textos`, `nota` y
+// `alElegirLugar` (el lugar del buscador rellena la sede y el país si están vacíos).
+
+export type TextosUbicacion = {
+  etiqueta: string;
+  info: string; // explicación de quién ve el punto
+  iconoInfo: keyof typeof Ionicons.glyphMap;
+  sinPunto: string;
+  tituloModal: string;
+  placeholder: string;
+  quitar: string;
+  mapa?: { fijo: string; editable: string }; // etiquetas de accesibilidad del mapa
+};
+
+const TEXTOS_ALOJAMIENTO: TextosUbicacion = {
+  etiqueta: 'Ubicación en el mapa',
+  info: 'Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de '
+    + 'unos 600 m); el punto exacto y la dirección solo los ve el huésped con la estancia confirmada.',
+  iconoInfo: 'eye-off-outline',
+  sinPunto: 'Sin ubicación: el alojamiento sale al buscar por ciudad, pero no en el mapa ni al buscar cerca de un sitio.',
+  tituloModal: 'Ubicación exacta',
+  placeholder: 'Busca la dirección o un lugar cercano…',
+  quitar: 'Quitar ubicación',
+};
 
 type Props = {
   valor: Punto | null; // la del formulario
-  guardada: Punto | null; // la que tiene guardada el alojamiento
-  zona: Punto | null; // posición pública (aproximada) guardada
+  guardada: Punto | null; // la que tiene guardada el alojamiento (o el evento)
+  zona: Punto | null; // posición pública (aproximada) guardada; null sin zona (eventos)
   alCambiar: (p: Punto | null) => void;
+  textos?: TextosUbicacion;
+  // Sustituye al texto bajo la vista previa (punto marcado / pendiente de guardar).
+  nota?: string;
+  // Lugar elegido en el buscador, al pulsar «Usar este punto» (si se eligió alguno).
+  alElegirLugar?: (lugar: Lugar) => void;
 };
 
 const TEXTO_SIN_POSICION = {
@@ -28,15 +58,17 @@ const TEXTO_SIN_POSICION = {
   fallo: 'No se pudo saber dónde estás. Inténtalo de nuevo, busca la dirección o toca el mapa.',
 } as const;
 
-const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
+const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_ALOJAMIENTO, nota, alElegirLugar }: Props) => {
   const [abierto, setAbierto] = useState(false);
   const [borrador, setBorrador] = useState<Punto | null>(null);
+  const [lugar, setLugar] = useState<Lugar | null>(null);
   const [localizando, setLocalizando] = useState(false);
   const [aviso, setAviso] = useState('');
   const pendiente = !mismoPunto(valor, guardada);
 
   const abrir = () => {
     setBorrador(valor);
+    setLugar(null);
     setAviso('');
     setAbierto(true);
   };
@@ -62,6 +94,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
   const usar = () => {
     if (!borrador) return;
     alCambiar(borrador);
+    if (lugar) alElegirLugar?.(lugar);
     setAbierto(false);
   };
 
@@ -80,27 +113,22 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
 
   return (
     <View style={styles.bloque}>
-      <Text style={styles.etiqueta}>Ubicación en el mapa</Text>
+      <Text style={styles.etiqueta}>{textos.etiqueta}</Text>
       <View style={styles.info} accessibilityRole="text">
-        <Ionicons name="eye-off-outline" size={20} color={Colors.info} />
-        <Text style={styles.infoTexto}>
-          Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de
-          unos 600 m); el punto exacto y la dirección solo los ve el huésped con la estancia confirmada.
-        </Text>
+        <Ionicons name={textos.iconoInfo} size={20} color={Colors.info} />
+        <Text style={styles.infoTexto}>{textos.info}</Text>
       </View>
 
       {valor ? (
         <View style={styles.vistaPrevia}>
           {/* Se desmonta con el mapa grande abierto: un solo WebView a la vez (memoria). */}
-          {!abierto ? <MapaUbicacion punto={valor} zona={zona} fijo /> : null}
+          {!abierto ? <MapaUbicacion punto={valor} zona={zona} fijo etiqueta={textos.mapa?.fijo} /> : null}
         </View>
       ) : null}
 
       <Text style={styles.ayuda} accessibilityLiveRegion="polite">
-        {valor
-          ? `Punto marcado: ${textoPunto(valor)}.`
-          : 'Sin ubicación: el alojamiento sale al buscar por ciudad, pero no en el mapa ni al buscar cerca de un sitio.'}
-        {!pendiente ? '' : valor
+        {nota ?? (valor ? `Punto marcado: ${textoPunto(valor)}.` : textos.sinPunto)}
+        {nota !== undefined || !pendiente ? '' : valor
           ? ` Guarda los cambios para actualizar la zona pública${zona ? ' (círculo discontinuo)' : ''}.`
           : ' Guarda los cambios para quitarla también de la búsqueda.'}
       </Text>
@@ -112,7 +140,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
         </TouchableOpacity>
         {valor ? (
           <TouchableOpacity style={styles.botonSecundario} onPress={() => alCambiar(null)} accessibilityRole="button">
-            <Text style={styles.botonSecundarioTexto}>Quitar ubicación</Text>
+            <Text style={styles.botonSecundarioTexto}>{textos.quitar}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -123,7 +151,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
             <TouchableOpacity onPress={() => setAbierto(false)} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar sin cambiar">
               <Ionicons name="close" size={26} color={Colors.text} />
             </TouchableOpacity>
-            <Text style={styles.titulo}>Ubicación exacta</Text>
+            <Text style={styles.titulo}>{textos.tituloModal}</Text>
             <View style={styles.icono} />
           </View>
 
@@ -131,8 +159,11 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
             <BuscadorLugar
               texto=""
               soloLugares
-              placeholder="Busca la dirección o un lugar cercano…"
-              alElegir={poner}
+              placeholder={textos.placeholder}
+              alElegir={(l) => {
+                setLugar(l);
+                poner(l);
+              }}
               alBuscarCiudad={() => {}}
               alLimpiar={() => {}}
               accesorio={botonUbicacion}
@@ -141,7 +172,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
           </View>
 
           <View style={styles.mapa}>
-            <MapaUbicacion punto={borrador} zona={zona} alCambiar={poner} />
+            <MapaUbicacion punto={borrador} zona={zona} alCambiar={poner} etiqueta={textos.mapa?.editable} />
           </View>
 
           <View style={styles.pie}>

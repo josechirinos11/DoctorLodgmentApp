@@ -40,6 +40,9 @@ export type Evento = {
   source: OrigenEvento;
   status: EstadoEvento;
   cancellationReason?: string;
+  // F4.02: quién lo dio de alta (id; los importados no tienen) y motivo si se rechazó la propuesta.
+  createdBy?: string | null;
+  rejectionReason?: string;
   createdAt?: string;
   updatedAt?: string;
   // F4.03: asistentes que el usuario puede ver y si él va.
@@ -126,3 +129,32 @@ export type EventoDeEstancia = Pick<
   Evento,
   '_id' | 'title' | 'type' | 'modality' | 'status' | 'startDate' | 'endDate' | 'venue' | 'city' | 'country' | 'location' | 'coverImage'
 > & { attendeesCount?: number; attending?: boolean };
+
+// ── Proponer eventos (F4.11 sobre F4.02, ROUTES_DESCRIPTION.txt sección 24) ──────────────────
+
+// Cuerpo de POST /events y PUT /events/:id. Fechas 'AAAA-MM-DD' (endDate = último día incluido).
+// location: punto de la sede (manda sobre la geocodificación de la API); null la quita; sin él,
+// la API la busca con sede, ciudad y país.
+export type DatosEvento = {
+  title: string;
+  description: string;
+  type: TipoEvento;
+  modality: ModalidadEvento;
+  startDate: string;
+  endDate: string;
+  website: string;
+  organizer: string;
+  specialties: string[];
+  languages: string[];
+  venue: string;
+  address: string;
+  city: string;
+  country: string;
+  location?: { lat: number; lng: number } | null;
+};
+
+// Filtro de «Mis propuestas» (GET /events/mine?status=; los retirados no salen).
+export type EstadoPropuesta = Exclude<EstadoEvento, 'retirado'>;
+
+// GET /events/mine: 20 por página, las más recientes primero, y el máximo de propuestas en 24 h.
+export type PaginaPropuestas = PaginaEventos & { maxPropuestasDia?: number };

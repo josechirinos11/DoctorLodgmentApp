@@ -4,7 +4,8 @@ import { Image, PixelRatio, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import Colors from '../constants/Colors';
 import type { Especialidad, Evento } from '../types';
 import {
-  especialidadesEvento, lugarEvento, momentoEvento, TEXTO_MODALIDAD, TEXTO_TIPO_EVENTO, textoAsistentes, textoFechasEvento,
+  especialidadesEvento, lugarEvento, momentoEvento, TEXTO_ESTADO_EVENTO, TEXTO_MODALIDAD, TEXTO_TIPO_EVENTO, textoAsistentes,
+  textoFechasEvento,
 } from '../utils/eventos';
 import { miniatura } from '../utils/galeria';
 import { esUrl } from '../utils/perfil';
@@ -13,6 +14,8 @@ import { esUrl } from '../utils/perfil';
 // la web: portada (miniatura de Cloudinary, 16:9), tipo, modalidad, «Cancelado»/«En curso»,
 // título, fechas (días UTC), lugar, especialidades (nombres del catálogo) y asistentes (F4.03).
 // Sin precio: el producto no lo tiene. `compacta` = en horizontal, para la tarjeta flotante del mapa.
+// F4.11 («Mis propuestas»): `propuesta` pone el estado (pendiente, publicado, rechazado...) en lugar
+// de los asistentes y `extra` añade contenido debajo (explicación y botones Editar/Retirar).
 
 type Props = {
   evento: Evento;
@@ -20,13 +23,15 @@ type Props = {
   catalogo: Especialidad[] | null;
   alAbrir: (evento: Evento) => void;
   compacta?: boolean;
+  propuesta?: boolean;
+  extra?: React.ReactNode;
 };
 
 const LADO_COMPACTA = 96;
 const PROPORCION = 9 / 16;
 const MAX_CHIPS = 3;
 
-const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false }: Props) => {
+const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false, propuesta = false, extra }: Props) => {
   const [fallo, setFallo] = useState(false);
   const anchoFoto = compacta ? LADO_COMPACTA : ancho;
   const altoFoto = compacta ? LADO_COMPACTA : Math.round(ancho * PROPORCION);
@@ -43,14 +48,15 @@ const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false }
   const lugar = lugarEvento(e);
   const especialidades = especialidadesEvento(e, catalogo);
   const asistentes = textoAsistentes(e.attendeesCount);
+  const estado = propuesta ? TEXTO_ESTADO_EVENTO[e.status] ?? '' : '';
   const etiqueta = [
-    e.title, tipo, modalidad, cancelado ? 'Cancelado' : enCurso ? 'En curso' : '', fechas, lugar,
-    especialidades.length ? `Especialidades: ${especialidades.join(', ')}` : '', asistentes, e.attending ? textoVoy : '',
+    e.title, tipo, modalidad, propuesta ? `Estado: ${estado}` : cancelado ? 'Cancelado' : enCurso ? 'En curso' : '', fechas, lugar,
+    especialidades.length ? `Especialidades: ${especialidades.join(', ')}` : '', propuesta ? '' : asistentes, !propuesta && e.attending ? textoVoy : '',
   ].filter(Boolean).join('. ');
 
-  return (
+  const tarjeta = (
     <TouchableOpacity
-      style={[styles.tarjeta, compacta && styles.tarjetaCompacta, compacta && styles.filaCompacta]}
+      style={[styles.tarjeta, compacta && styles.tarjetaCompacta, compacta && styles.filaCompacta, extra ? styles.sinBorde : null]}
       onPress={() => alAbrir(e)}
       activeOpacity={0.85}
       accessibilityRole="button"
@@ -72,8 +78,9 @@ const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false }
         <View style={styles.chips}>
           <Text style={styles.chip}>{tipo}</Text>
           {modalidad ? <Text style={[styles.chip, styles.chipNeutro]}>{modalidad}</Text> : null}
-          {cancelado ? <Text style={[styles.chip, styles.chipPeligro]}>Cancelado</Text> : null}
-          {enCurso ? <Text style={[styles.chip, styles.chipPronto]}>En curso</Text> : null}
+          {propuesta && estado ? <Text style={[styles.chip, ESTILO_ESTADO[e.status]]}>{estado}</Text> : null}
+          {!propuesta && cancelado ? <Text style={[styles.chip, styles.chipPeligro]}>Cancelado</Text> : null}
+          {!propuesta && enCurso ? <Text style={[styles.chip, styles.chipPronto]}>En curso</Text> : null}
         </View>
         <Text style={styles.titulo} numberOfLines={2}>{e.title}</Text>
         {fechas ? (
@@ -94,7 +101,7 @@ const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false }
             {especialidades.length > MAX_CHIPS ? <Text style={styles.especialidad}>{`+${especialidades.length - MAX_CHIPS}`}</Text> : null}
           </View>
         ) : null}
-        {!compacta ? (
+        {!compacta && !propuesta ? (
           <View style={styles.pie}>
             <Ionicons name="people-outline" size={16} color={Colors.textSecondary} />
             <Text style={styles.tenue} numberOfLines={1}>{asistentes}</Text>
@@ -108,6 +115,14 @@ const TarjetaEvento = ({ evento: e, ancho, catalogo, alAbrir, compacta = false }
         ) : null}
       </View>
     </TouchableOpacity>
+  );
+  if (!extra) return tarjeta;
+  // El contenido extra (con sus botones) va fuera del botón de la tarjeta.
+  return (
+    <View style={styles.conExtra}>
+      {tarjeta}
+      <View style={styles.extra}>{extra}</View>
+    </View>
   );
 };
 
@@ -227,6 +242,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  sinBorde: {
+    borderWidth: 0,
+    borderRadius: 0,
+  },
+  chipPublicado: {
+    color: Colors.textLight,
+    backgroundColor: Colors.primaryDark,
+  },
+  conExtra: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.divider,
+    overflow: 'hidden',
+    backgroundColor: Colors.background,
+  },
+  extra: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    gap: 10,
+  },
 });
+
+const ESTILO_ESTADO: Partial<Record<Evento['status'], object>> = {
+  pendiente: styles.chipPronto,
+  publicado: styles.chipPublicado,
+  rechazado: styles.chipPeligro,
+  cancelado: styles.chipPeligro,
+  retirado: styles.chipNeutro,
+};
 
 export default TarjetaEvento;

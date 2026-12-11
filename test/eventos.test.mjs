@@ -234,3 +234,105 @@ test('mensajes de error del detalle', () => {
   assert.equal(det.esErrorDelEvento({ status: 404, code: 'EVENTO_NO_ENCONTRADO' }), true);
   assert.equal(det.esErrorDelEvento(null), false);
 });
+
+// ── Proponer eventos (F4.11): mismos criterios que la web (F4.08) y la API (F4.02) ──────────────
+
+const formOk = (cambios = {}) => ({
+  ...det.aFormularioEvento(null),
+  title: 'Congreso de Cardiología', startDate: '2027-01-25', endDate: '2027-01-27', city: 'Madrid', country: 'España',
+  ...cambios,
+});
+
+test('aFormularioEvento y datosEvento: ida y vuelta, online sin sede y punto', () => {
+  const evento = {
+    _id: 'e1', title: 'Jornada', description: 'x', type: 'jornada', modality: 'presencial', startDate: '2027-01-25T00:00:00.000Z',
+    endDate: '2027-01-27T00:00:00.000Z', venue: 'IFEMA', address: 'Av. Partenón 5', city: 'Madrid', country: 'España',
+    website: 'https://a.es', organizer: 'SEC', specialties: ['cardiology'], languages: ['es'], location: { type: 'Point', coordinates: [-3.6, 40.4] },
+  };
+  const f = det.aFormularioEvento(evento);
+  assert.equal(f.startDate, '2027-01-25');
+  assert.equal(f.endDate, '2027-01-27');
+  assert.deepEqual(f.location, { lat: 40.4, lng: -3.6 });
+  assert.equal(det.hayCambiosEvento(f, evento), false);
+  assert.equal(det.hayCambiosEvento({ ...f, title: 'Otra' }, evento), true);
+  assert.equal(det.hayCambiosEvento({ ...f, location: null }, evento), true);
+  // Punto quitado de uno guardado → null; nuevo sin punto → sin location.
+  assert.equal(det.datosEvento({ ...f, location: null }, f.location).location, null);
+  assert.equal('location' in det.datosEvento(formOk()), false);
+  assert.deepEqual(det.datosEvento(formOk({ location: { lat: 1, lng: 2 } })).location, { lat: 1, lng: 2 });
+  const online = det.datosEvento({ ...f, modality: 'online' }, f.location);
+  assert.equal(online.city, '');
+  assert.equal(online.venue, '');
+  assert.equal('location' in online, false);
+  assert.equal(det.datosEvento(formOk({ city: '  Las   Palmas ' })).city, 'Las Palmas');
+});
+
+test('validarEvento: reglas de POST/PUT /events', () => {
+  assert.equal(det.validarEvento(formOk(), { hoy: '2026-12-11' }), null);
+  assert.match(det.validarEvento(formOk({ title: 'ab' })), /título/);
+  assert.match(det.validarEvento(formOk({ endDate: '' })), /primer y el último/);
+  assert.match(det.validarEvento(formOk({ endDate: '2027-01-24' })), /anterior/);
+  assert.match(det.validarEvento(formOk({ startDate: '2027-01-01', endDate: '2027-03-02' })), /60 días/);
+  assert.equal(det.validarEvento(formOk({ startDate: '2027-01-01', endDate: '2027-03-01' })), null); // 60 días justos
+  assert.match(det.validarEvento(formOk({ startDate: '2026-12-01', endDate: '2026-12-02' }), { hoy: '2026-12-11' }), /terminado/);
+  // Editando sin cambiar las fechas no se exige que no haya terminado.
+  const pasado = formOk({ startDate: '2026-12-01', endDate: '2026-12-02' });
+  assert.equal(det.validarEvento(pasado, { hoy: '2026-12-11', original: pasado }), null);
+  assert.match(det.validarEvento(formOk({ city: '' })), /ciudad y el país/);
+  assert.equal(det.validarEvento(formOk({ modality: 'online', city: '', country: '' })), null);
+  assert.match(det.validarEvento(formOk({ website: 'http://a.es' })), /https/);
+  assert.match(det.validarEvento(formOk({ website: 'https://' })), /https/);
+  assert.equal(det.validarEvento(formOk({ website: 'https://congreso.es/2027?x=1' })), null);
+  assert.match(det.validarEvento(formOk({ specialties: Array.from({ length: 11 }, (_, i) => 'e' + i) })), /10 especialidades/);
+  assert.match(det.validarEvento(formOk({ languages: ['español'] })), /idioma/);
+  assert.match(det.validarEvento(formOk({ location: { lat: 100, lng: 0 } })), /posición/);
+  assert.match(det.validarEvento(formOk({ venue: 'x'.repeat(201) })), /La sede admite/);
+});
+
+test('fechas del formulario: días incluidos y resumen', () => {
+  assert.equal(det.diasEvento('2027-01-25', '2027-01-25'), 1);
+  assert.equal(det.diasEvento('2027-01-25', '2027-01-27'), 3);
+  assert.equal(det.textoDiasEvento('', ''), '');
+  assert.equal(det.textoDiasEvento('2027-01-25', ''), '25 ene 2027 · 1 día');
+  assert.equal(det.textoDiasEvento('2027-01-25', '2027-01-27'), '25–27 ene 2027 · 3 días');
+});
+
+test('cambiosPorLugar y notaUbicacionEvento', () => {
+  assert.deepEqual(det.cambiosPorLugar({ venue: '', country: '' }, { name: 'Kursaal', country: 'España' }), { venue: 'Kursaal', country: 'España' });
+  assert.deepEqual(det.cambiosPorLugar({ venue: 'Mío', country: 'Francia' }, { name: 'Kursaal', country: 'España' }), {});
+  assert.deepEqual(det.cambiosPorLugar({ venue: '', country: '' }, null), {});
+  assert.match(det.notaUbicacionEvento({ punto: { lat: 1, lng: 1 }, guardada: null, nuevo: true }), /pública/);
+  assert.match(det.notaUbicacionEvento({ punto: null, guardada: null, nuevo: true }), /intentará situar/);
+  assert.match(det.notaUbicacionEvento({ punto: null, guardada: { lat: 1, lng: 1 }, nuevo: false }), /quitado/);
+});
+
+test('permisos: proponer, editar y retirar', () => {
+  const medico = { _id: 'u1', role: 'user', isActive: true, emailVerifiedAt: '2026-01-01' };
+  assert.equal(det.motivoSinProponer(medico), null);
+  assert.match(det.motivoSinProponer({ ...medico, emailVerifiedAt: null }), /email/);
+  assert.match(det.motivoSinProponer({ ...medico, isActive: false }), /título/);
+  assert.equal(det.motivoSinProponer({ role: 'admin', isActive: false }), null);
+  const mio = (status) => ({ createdBy: 'u1', status });
+  assert.equal(det.puedeEditarEvento(mio('pendiente'), medico), true);
+  assert.equal(det.puedeEditarEvento(mio('rechazado'), medico), false);
+  assert.equal(det.puedeEditarEvento({ createdBy: 'otro', status: 'pendiente' }, medico), false);
+  assert.equal(det.puedeRetirarEvento(mio('rechazado'), medico), true);
+  assert.equal(det.puedeRetirarEvento(mio('publicado'), medico), false);
+  assert.equal(det.puedeEditarEvento({ createdBy: 'otro', status: 'publicado' }, { _id: 'a', role: 'admin' }), true);
+  assert.equal(det.puedeEditarEvento({ status: 'retirado' }, { _id: 'a', role: 'admin' }), false);
+});
+
+test('Mis propuestas: explicación, textos y errores', () => {
+  assert.match(det.explicacionPropuesta({ status: 'pendiente' }), /Pendiente de revisión/);
+  assert.equal(det.explicacionPropuesta({ status: 'rechazado', rejectionReason: ' Duplicado ' }), 'No se ha publicado. Motivo: Duplicado');
+  assert.equal(det.explicacionPropuesta({ status: 'cancelado' }), 'Cancelado.');
+  assert.equal(det.textoPropuestas(1), '1 propuesta');
+  assert.equal(det.textoPropuestas(3), '3 propuestas');
+  assert.deepEqual(det.ESTADOS_MIOS.map((e) => e.valor), ['', 'pendiente', 'publicado', 'rechazado', 'cancelado']);
+  assert.match(det.mensajeErrorPropuesta({ code: 'DEMASIADAS_PROPUESTAS' }), /24 horas/);
+  assert.equal(det.mensajeErrorPropuesta({ code: 'EVENTO_INVALIDO', message: 'Falta la ciudad' }), 'Revisa el evento: Falta la ciudad');
+  assert.match(det.mensajeErrorPropuesta({ code: 'EVENTO_NO_EDITABLE' }), /pendientes/);
+  assert.equal(det.mensajeErrorPropuesta({ message: 'Otro' }), 'Otro');
+  assert.equal(det.debeRecargarPropuesta({ status: 409 }), true);
+  assert.equal(det.debeRecargarPropuesta({ status: 400 }), false);
+});

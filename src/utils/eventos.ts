@@ -1,4 +1,6 @@
-import type { Evento, FiltrosEventos, ModalidadEvento, PeriodoAsistencia, TipoEvento } from '../types';
+import type {
+  DatosEvento, EstadoEvento, EstadoPropuesta, Evento, FiltrosEventos, ModalidadEvento, PeriodoAsistencia, TipoEvento,
+} from '../types';
 
 // Congresos y eventos de la app (F4.09) sobre GET /events (F4.01) y GET /events/attending
 // (F4.03): estado de la búsqueda, paso a parámetros de la API, validación y textos. Lógica pura
@@ -478,3 +480,250 @@ export function avisoFechasEvento(
   if (!evento || coincideConEvento(fechas, evento)) return null;
   return `Las fechas no coinciden con «${evento.title || 'el evento'}» (${textoFechasEvento(evento)}): la estancia debe tener algún día en común con el evento, o quita el evento.`;
 }
+
+// ── Proponer eventos (F4.11) ──────────────────────────────────────────────────────────────────
+// Sobre la API de F4.02 (ROUTES_DESCRIPTION.txt sección 24), con los criterios y textos de la web
+// (F4.08: src/logica/eventos.js y validarEvento de validacion.js). Un médico con el email y el
+// título verificados propone un evento: queda «pendiente» hasta que un administrador lo aprueba
+// (publicado) o lo rechaza con motivo. Mientras está pendiente puede editarlo o retirarlo (retirar
+// también si está rechazado). Un administrador lo crea ya publicado y edita cualquiera salvo los
+// retirados (la cola de moderación sigue en la web).
+
+// Límites del modelo Event de la API (event.model.js).
+export const LIMITES_EVENTO = {
+  title: 150, description: 5000, venue: 200, address: 300, city: 80, country: 80, website: 500, organizer: 200,
+} as const;
+type CampoTextoEvento = keyof typeof LIMITES_EVENTO;
+const NOMBRES_CAMPO_EVENTO: Record<CampoTextoEvento, string> = {
+  title: 'El título', description: 'La descripción', venue: 'La sede', address: 'La dirección', city: 'La ciudad',
+  country: 'El país', website: 'La web', organizer: 'El organizador',
+};
+export const MIN_TITULO_EVENTO = 3;
+export const MAX_DIAS_EVENTO = 60; // de inicio a fin, ambos incluidos
+export const MAX_ESPECIALIDADES_EVENTO = 10;
+export const MAX_IDIOMAS_EVENTO = 10;
+const IDIOMA_VALIDO = /^[a-z]{2,3}$/; // ISO 639-1 (como IDIOMA_VALIDO de utils/perfil.ts)
+
+export const TEXTO_ESTADO_EVENTO: Record<EstadoEvento, string> = {
+  pendiente: 'Pendiente', publicado: 'Publicado', rechazado: 'Rechazado', cancelado: 'Cancelado', retirado: 'Retirado',
+};
+// Filtro de «Mis propuestas» (GET /events/mine?status=; los retirados no salen). '' = todas.
+export const ESTADOS_MIOS: { valor: EstadoPropuesta | ''; texto: string }[] = [
+  { valor: '', texto: 'Todas' },
+  { valor: 'pendiente', texto: 'Pendientes' },
+  { valor: 'publicado', texto: 'Publicadas' },
+  { valor: 'rechazado', texto: 'Rechazadas' },
+  { valor: 'cancelado', texto: 'Canceladas' },
+];
+
+export type PuntoEvento = { lat: number; lng: number };
+// Estado del formulario: como el cuerpo de la API, con la posición como punto o null.
+export type FormEvento = Omit<DatosEvento, 'location'> & { location: PuntoEvento | null };
+
+export const EVENTO_NUEVO: Readonly<FormEvento> = Object.freeze({
+  title: '', description: '', type: 'congreso', modality: 'presencial', startDate: '', endDate: '',
+  specialties: [], languages: [], venue: '', address: '', city: '', country: '', website: '', organizer: '', location: null,
+});
+
+const textoDe = (v: unknown): string => (typeof v === 'string' ? v : '');
+const listaDe = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : []);
+const TIPOS = Object.keys(TEXTO_TIPO_EVENTO) as TipoEvento[];
+const MODALIDADES = Object.keys(TEXTO_MODALIDAD) as ModalidadEvento[];
+const puntoValido = (p: unknown): p is PuntoEvento =>
+  Boolean(p) && enRango((p as PuntoEvento).lat, 90) && enRango((p as PuntoEvento).lng, 180);
+
+// Evento de la API → formulario (fechas 'AAAA-MM-DD', posición { lat, lng } o null).
+export function aFormularioEvento(evento: Partial<Evento> | null | undefined): FormEvento {
+  if (!evento) return { ...EVENTO_NUEVO, specialties: [], languages: [] };
+  return {
+    title: textoDe(evento.title),
+    description: textoDe(evento.description),
+    type: TIPOS.includes(evento.type as TipoEvento) ? (evento.type as TipoEvento) : EVENTO_NUEVO.type,
+    modality: MODALIDADES.includes(evento.modality as ModalidadEvento) ? (evento.modality as ModalidadEvento) : EVENTO_NUEVO.modality,
+    startDate: diaDe(evento.startDate),
+    endDate: diaDe(evento.endDate),
+    website: textoDe(evento.website),
+    organizer: textoDe(evento.organizer),
+    specialties: listaDe(evento.specialties),
+    languages: listaDe(evento.languages),
+    venue: textoDe(evento.venue),
+    address: textoDe(evento.address),
+    city: textoDe(evento.city),
+    country: textoDe(evento.country),
+    location: puntoSede({ modality: evento.modality ?? 'presencial', location: evento.location }),
+  };
+}
+
+// Formulario → cuerpo de POST /events o PUT /events/:id. `guardada` es la posición que tiene el
+// evento en la API (null en uno nuevo). Online: sin sede ni posición (se envían vacías para que no
+// queden restos que cuenten en los filtros por ciudad). Con punto marcado se envía siempre (manda
+// sobre la geocodificación de la API); sin punto, en uno nuevo se omite (la API lo busca con la sede,
+// la ciudad y el país) y, si se quitó uno guardado, se envía null.
+export function datosEvento(form: Partial<FormEvento> | null | undefined, guardada: PuntoEvento | null = null): DatosEvento {
+  const online = form?.modality === 'online';
+  const sede = (k: 'venue' | 'address' | 'city' | 'country') => (online ? '' : textoDe(form?.[k]).trim().replace(/\s+/g, ' '));
+  const datos: DatosEvento = {
+    title: textoDe(form?.title).trim(),
+    description: textoDe(form?.description).trim(),
+    type: (form?.type ?? EVENTO_NUEVO.type) as TipoEvento,
+    modality: (form?.modality ?? EVENTO_NUEVO.modality) as ModalidadEvento,
+    startDate: textoDe(form?.startDate).trim(),
+    endDate: textoDe(form?.endDate).trim(),
+    website: textoDe(form?.website).trim(),
+    organizer: textoDe(form?.organizer).trim(),
+    specialties: listaDe(form?.specialties),
+    languages: listaDe(form?.languages),
+    venue: sede('venue'),
+    address: sede('address'),
+    city: sede('city'),
+    country: sede('country'),
+  };
+  if (!online) {
+    if (form?.location) datos.location = { lat: form.location.lat, lng: form.location.lng };
+    else if (guardada) datos.location = null;
+  }
+  return datos;
+}
+
+const mismoPuntoEvento = (a: PuntoEvento | null, b: PuntoEvento | null) =>
+  (!a && !b) || (Boolean(a) && Boolean(b) && a?.lat === b?.lat && a?.lng === b?.lng);
+
+// ¿Ha cambiado algo respecto al evento guardado? (sin evento: ¿se ha escrito algo?)
+export function hayCambiosEvento(form: FormEvento, evento: Partial<Evento> | null | undefined): boolean {
+  const base = aFormularioEvento(evento);
+  if (!mismoPuntoEvento(form.location ?? null, base.location)) return true;
+  const sinPunto = (d: DatosEvento) => JSON.stringify({ ...d, location: undefined });
+  return sinPunto(datosEvento(form)) !== sinPunto(datosEvento(base));
+}
+
+// ¿Es una web https completa? (sin `new URL`: Hermes no lo tiene completo).
+export const esWebHttps = (web: string): boolean => /^https:\/\/[^\s/?#]+([/?#]\S*)?$/i.test(web);
+
+// Días del evento, ambos incluidos (1 si empieza y acaba el mismo día).
+export const diasEvento = (inicio: string, fin: string): number =>
+  (esDia(inicio) && esDia(fin) ? nochesEntre(inicio, fin) + 1 : 0);
+
+// Mismas reglas que POST/PUT /events. `original` (al editar): si las fechas no han cambiado, no se
+// exige que el evento no haya terminado (la API solo lo comprueba si cambian). Devuelve el texto
+// del problema o null.
+export function validarEvento(
+  d: FormEvento,
+  { hoy, original }: { hoy?: string; original?: Pick<FormEvento, 'startDate' | 'endDate'> | null } = {},
+): string | null {
+  const titulo = textoDe(d.title).trim();
+  if (titulo.length < MIN_TITULO_EVENTO) return `Escribe un título de al menos ${MIN_TITULO_EVENTO} caracteres.`;
+  if (!TIPOS.includes(d.type)) return 'Elige el tipo de evento.';
+  if (!MODALIDADES.includes(d.modality)) return 'Elige la modalidad.';
+  if (!d.startDate || !d.endDate) return 'Indica el primer y el último día del evento.';
+  if (!esDia(d.startDate) || !esDia(d.endDate)) return 'Las fechas no son válidas.';
+  if (d.endDate < d.startDate) return 'El último día no puede ser anterior al primero.';
+  if (diasEvento(d.startDate, d.endDate) > MAX_DIAS_EVENTO) return `Un evento puede durar como mucho ${MAX_DIAS_EVENTO} días.`;
+  const cambianFechas = !original || original.startDate !== d.startDate || original.endDate !== d.endDate;
+  if (hoy && cambianFechas && d.endDate < hoy) return 'El evento ya ha terminado: revisa las fechas.';
+  if (d.modality !== 'online' && (!textoDe(d.city).trim() || !textoDe(d.country).trim())) {
+    return 'Indica la ciudad y el país (un evento presencial o híbrido los necesita).';
+  }
+  for (const k of Object.keys(LIMITES_EVENTO) as CampoTextoEvento[]) {
+    if (textoDe(d[k]).trim().length > LIMITES_EVENTO[k]) return `${NOMBRES_CAMPO_EVENTO[k]} admite como máximo ${LIMITES_EVENTO[k]} caracteres.`;
+  }
+  const web = textoDe(d.website).trim();
+  if (web && !esWebHttps(web)) return 'La web debe ser una dirección completa que empiece por https://';
+  if (d.specialties.length > MAX_ESPECIALIDADES_EVENTO) return `Elige como mucho ${MAX_ESPECIALIDADES_EVENTO} especialidades.`;
+  if (d.languages.length > MAX_IDIOMAS_EVENTO) return `Elige como mucho ${MAX_IDIOMAS_EVENTO} idiomas.`;
+  if (d.languages.some((c) => !IDIOMA_VALIDO.test(c))) return 'Hay un idioma no válido.';
+  if (d.modality !== 'online' && d.location && !puntoValido(d.location)) return 'La posición del mapa no es válida: vuelve a marcarla.';
+  return null;
+}
+
+// Resumen del calendario de fechas del formulario: '' | «5 dic 2026 · 1 día» | «5–7 dic 2026 · 3 días».
+// Con solo el primero elegido, se entiende que dura ese día.
+export function textoDiasEvento(inicio: string, fin: string): string {
+  if (!esDia(inicio)) return '';
+  const ultimo = esDia(fin) ? fin : inicio;
+  const n = diasEvento(inicio, ultimo);
+  return `${textoFechasEvento({ startDate: inicio, endDate: ultimo })} · ${n === 1 ? '1 día' : `${n} días`}`;
+}
+
+// Texto bajo el mapa de la sede según haya o no punto marcado.
+export function notaUbicacionEvento({ punto, guardada, nuevo }: { punto: PuntoEvento | null; guardada: PuntoEvento | null; nuevo: boolean }): string {
+  if (punto) return 'La sede es pública: este punto se verá en el mapa del evento y en la búsqueda por cercanía.';
+  if (nuevo || !guardada) return 'Sin punto marcado: al guardar se intentará situar con la sede, la ciudad y el país. Puedes marcarlo tú para que sea exacto.';
+  return 'Has quitado el punto: al guardar, el evento dejará de salir en el mapa y en la búsqueda por cercanía.';
+}
+
+// Lugar elegido en el buscador (GET /geo/search) → cambios del formulario: si están vacíos, la sede
+// (nombre del lugar) y el país. El punto lo pone el mapa. La ciudad no viene suelta en el resultado.
+export function cambiosPorLugar(
+  form: Pick<FormEvento, 'venue' | 'country'>,
+  lugar: { name?: string; country?: string } | null | undefined,
+): Partial<Pick<FormEvento, 'venue' | 'country'>> {
+  const cambios: Partial<Pick<FormEvento, 'venue' | 'country'>> = {};
+  if (!lugar) return cambios;
+  if (!textoDe(form.venue).trim() && textoDe(lugar.name).trim()) cambios.venue = textoDe(lugar.name).trim().slice(0, LIMITES_EVENTO.venue);
+  if (!textoDe(form.country).trim() && textoDe(lugar.country).trim()) cambios.country = textoDe(lugar.country).trim().slice(0, LIMITES_EVENTO.country);
+  return cambios;
+}
+
+type UsuarioPropone = { _id?: string; role?: string; isActive?: boolean; emailVerifiedAt?: string | null } | null | undefined;
+
+// ¿Puede proponer eventos? Los administradores siempre; un médico, con email y título verificados.
+export const esAdminEventos = (usuario: UsuarioPropone): boolean => usuario?.role === 'admin';
+export function motivoSinProponer(usuario: UsuarioPropone): string | null {
+  if (esAdminEventos(usuario)) return null;
+  if (usuario?.emailVerifiedAt === null) return 'Confirma tu email para proponer eventos.';
+  if (!usuario?.isActive) return 'Para proponer eventos necesitas tener tu título de medicina verificado.';
+  return null;
+}
+
+const idDe = (v: unknown): string => String((v && typeof v === 'object' ? (v as { _id?: unknown })._id : v) ?? '');
+export const esAutorEvento = (evento: Pick<Evento, 'createdBy'> | null | undefined, usuario: UsuarioPropone): boolean =>
+  Boolean(usuario?._id) && idDe(evento?.createdBy) === String(usuario?._id);
+
+// Edición: el autor, solo pendiente; un administrador, cualquiera salvo retirado.
+export function puedeEditarEvento(evento: Pick<Evento, 'createdBy' | 'status'> | null | undefined, usuario: UsuarioPropone): boolean {
+  if (esAdminEventos(usuario)) return Boolean(evento?.status) && evento?.status !== 'retirado';
+  return esAutorEvento(evento, usuario) && evento?.status === 'pendiente';
+}
+// Retirar: solo el autor, pendiente o rechazado.
+export const puedeRetirarEvento = (evento: Pick<Evento, 'createdBy' | 'status'> | null | undefined, usuario: UsuarioPropone): boolean =>
+  esAutorEvento(evento, usuario) && (evento?.status === 'pendiente' || evento?.status === 'rechazado');
+
+// Explicación del estado para «Mis propuestas» (y el detalle, al autor).
+export function explicacionPropuesta(evento: Pick<Evento, 'status' | 'rejectionReason' | 'cancellationReason'> | null | undefined): string {
+  const rechazo = limpio(evento?.rejectionReason);
+  const cancelacion = limpio(evento?.cancellationReason);
+  switch (evento?.status) {
+    case 'pendiente': return 'Pendiente de revisión: un administrador la revisará pronto. Puedes editarla o retirarla mientras tanto.';
+    case 'publicado': return 'Publicado: ya aparece en la lista de eventos.';
+    case 'rechazado': return rechazo ? `No se ha publicado. Motivo: ${rechazo}` : 'No se ha publicado.';
+    case 'cancelado': return cancelacion ? `Cancelado. Motivo: ${cancelacion}` : 'Cancelado.';
+    default: return '';
+  }
+}
+
+export const textoPropuestas = (n: number): string => (n === 1 ? '1 propuesta' : `${n} propuestas`);
+
+// Errores de proponer/editar/retirar/portada (F4.02). EVENTO_INVALIDO y FECHAS_INVALIDAS llevan un
+// mensaje de la API que dice qué campo falla: se muestra ese.
+const textosPropuesta = mensajePor({
+  DEMASIADAS_PROPUESTAS: 'Has alcanzado el máximo de propuestas de eventos en 24 horas. Inténtalo mañana.',
+  NO_VERIFICADO: 'Para proponer eventos necesitas tener tu título de medicina verificado.',
+  EMAIL_NO_VERIFICADO: 'Confirma tu email para proponer eventos.',
+  NO_ES_TU_EVENTO: 'Solo quien propuso el evento puede cambiarlo.',
+  EVENTO_NO_EDITABLE: 'Este evento ya no se puede cambiar: solo se editan las propuestas pendientes de revisión.',
+  EVENTO_CAMBIADO: 'El evento ha cambiado de estado mientras tanto (un administrador lo ha revisado). Vuelve a cargarlo.',
+}, 'No se pudo guardar el evento.');
+export function mensajeErrorPropuesta(error: unknown): string {
+  if (!error) return '';
+  const e = error as { code?: unknown; message?: unknown };
+  if ((e.code === 'EVENTO_INVALIDO' || e.code === 'FECHAS_INVALIDAS') && typeof e.message === 'string' && e.message) {
+    return `Revisa el evento: ${e.message}`;
+  }
+  return textosPropuesta(error);
+}
+
+// Tras estos errores lo que se ve está desfasado (otro estado, ya no es suyo...): hay que recargar.
+export const debeRecargarPropuesta = (error: unknown): boolean => {
+  const status = (error as { status?: unknown } | null)?.status;
+  return status === 409 || status === 404;
+};

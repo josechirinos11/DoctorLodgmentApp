@@ -1,7 +1,8 @@
 import type {
-  AlojamientosEvento, Evento, FiltrosAlojamientosEvento, FiltrosEventos, PaginaAsistentes, PaginaEventos, PeriodoAsistencia, RespuestaAsistencia,
+  AlojamientosEvento, DatosEvento, EstadoPropuesta, Evento, FiltrosAlojamientosEvento, FiltrosEventos, PaginaAsistentes, PaginaEventos,
+  PaginaPropuestas, PeriodoAsistencia, RespuestaAsistencia,
 } from '../types';
-import { pedir, sinVacios } from './peticion';
+import { type ArchivoLocal, configSubida, formularioConArchivo, type OpcionesSubida, pedir, sinVacios } from './peticion';
 import { api } from './sesion';
 
 // Congresos y eventos (/events, F4.01, F4.03 y F4.04).
@@ -34,4 +35,25 @@ export const eventosService = {
   // EVENTO_TERMINADO o EVENTO_SIN_UBICACION.
   alojamientos: (id: string, filtros: FiltrosAlojamientosEvento = {}, signal?: AbortSignal) =>
     pedir(api.get<AlojamientosEvento>(`/events/${encodeURIComponent(id)}/listings`, { params: sinVacios(filtros), signal })),
+
+  // ── Proponer (F4.11 sobre F4.02) ──
+  // Un médico necesita email y título verificados (403 EMAIL_NO_VERIFICADO / NO_VERIFICADO) y como
+  // mucho N propuestas en 24 h (429 DEMASIADAS_PROPUESTAS): queda «pendiente». Un administrador lo
+  // crea ya publicado. 400 EVENTO_INVALIDO / FECHAS_INVALIDAS con el campo en el mensaje.
+  proponer: (datos: DatosEvento) => pedir(api.post<Evento>('/events', datos)),
+
+  // Parcial. El autor, solo mientras está pendiente (409 EVENTO_NO_EDITABLE / EVENTO_CAMBIADO).
+  editar: (id: string, datos: Partial<DatosEvento>) => pedir(api.put<Evento>(`/events/${encodeURIComponent(id)}`, datos)),
+
+  // Retirar la propuesta (pendiente o rechazada): pasa a «retirado» y deja de verse. 204.
+  retirar: (id: string) => pedir(api.delete<void>(`/events/${encodeURIComponent(id)}`)),
+
+  // Portada (perfil de imagen «evento»): mismos permisos que editar. Devuelven el evento.
+  subirPortada: (id: string, archivo: ArchivoLocal, opciones?: OpcionesSubida) =>
+    pedir(api.post<Evento>(`/events/${encodeURIComponent(id)}/cover`, formularioConArchivo(archivo), configSubida(opciones))),
+  quitarPortada: (id: string) => pedir(api.delete<Evento>(`/events/${encodeURIComponent(id)}/cover`)),
+
+  // «Mis propuestas»: lo que dio de alta el usuario (sin los retirados), 20 por página.
+  mias: (status: EstadoPropuesta | '' = '', page = 1, signal?: AbortSignal) =>
+    pedir(api.get<PaginaPropuestas>('/events/mine', { params: sinVacios({ status, page: page > 1 ? page : undefined }), signal })),
 };

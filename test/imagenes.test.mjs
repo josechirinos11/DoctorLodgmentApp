@@ -9,7 +9,7 @@ import {
 } from '../src/utils/imagenes.ts';
 
 test('mismos lados que la web (DoctorLodgmentFrontend, src/logica/imagenes.js)', () => {
-  assert.deepEqual({ ...LADOS }, { avatar: 1024, documento: 2600, alojamiento: 1920, galeria: 1600, chat: 1280 });
+  assert.deepEqual({ ...LADOS }, { avatar: 1024, documento: 2600, alojamiento: 1920, galeria: 1600, chat: 1280, evento: 1600 });
 });
 
 test('reduce solo el lado mayor y nunca amplía', () => {

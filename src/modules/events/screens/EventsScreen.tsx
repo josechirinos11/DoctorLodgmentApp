@@ -1,32 +1,57 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
 import BuscarEventos from '../components/BuscarEventos';
 import { MARGEN } from '../components/comunes';
 import EventosQueVoy from '../components/EventosQueVoy';
+import MisPropuestas from '../components/MisPropuestas';
+import { abrirFormEvento, tomarPropuestaNueva } from '../navegacion';
 
 // Pestaña Congresos (F4.09): eventos reales de la API (F4.01) con dos vistas, como la web (F4.06):
 // «Todos» (buscar con filtros, lista o mapa) y «A los que voy» (F4.03). El detalle del evento es
-// F4.10: ver `../navegacion.ts`. Proponer eventos desde la app es F4.11.
+// F4.10: ver `../navegacion.ts`. F4.11: «Proponer» (formulario en `screens/EventFormScreen.tsx`) y
+// la vista «Mis propuestas» (como `?vista=mias` de la web); tras enviar una propuesta se abre esa vista.
 
-type Vista = 'todos' | 'voy';
+type Vista = 'todos' | 'voy' | 'mias';
 
 const VISTAS: { vista: Vista; texto: string }[] = [
   { vista: 'todos', texto: 'Todos' },
   { vista: 'voy', texto: 'A los que voy' },
+  { vista: 'mias', texto: 'Mis propuestas' },
 ];
 
 const EventsScreen = () => {
   const insets = useSafeAreaInsets();
   const [vista, setVista] = useState<Vista>('todos');
 
+  // Al volver del formulario tras enviar una propuesta nueva, se muestra en «Mis propuestas».
+  useFocusEffect(
+    useCallback(() => {
+      if (tomarPropuestaNueva()) setVista('mias');
+    }, []),
+  );
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle} accessibilityRole="header">Congresos</Text>
+        <View style={styles.titulo}>
+          <Text style={styles.headerTitle} accessibilityRole="header">Congresos</Text>
+          <TouchableOpacity
+            style={styles.proponer}
+            onPress={() => abrirFormEvento()}
+            accessibilityRole="button"
+            accessibilityLabel="Proponer un evento"
+            accessibilityHint="Un administrador lo revisará antes de publicarlo"
+          >
+            <Ionicons name="add" size={20} color={Colors.textLight} />
+            <Text style={styles.proponerTexto}>Proponer</Text>
+          </TouchableOpacity>
+        </View>
         <View style={styles.pestanas} accessibilityRole="tablist">
           {VISTAS.map((v) => (
             <TouchableOpacity
@@ -47,6 +72,7 @@ const EventsScreen = () => {
         <BuscarEventos />
       </View>
       {vista === 'voy' ? <EventosQueVoy alVerTodos={() => setVista('todos')} /> : null}
+      {vista === 'mias' ? <MisPropuestas /> : null}
     </View>
   );
 };
@@ -61,6 +87,27 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 4,
     gap: 10,
+  },
+  titulo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  proponer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 10,
+    paddingRight: 14,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primaryDark,
+  },
+  proponerTexto: {
+    color: Colors.textLight,
+    fontSize: 15,
+    fontWeight: '600',
   },
   headerTitle: {
     color: Colors.text,
@@ -89,7 +136,7 @@ const styles = StyleSheet.create({
   },
   pestanaTexto: {
     color: Colors.textSecondary,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
   pestanaTextoActiva: {

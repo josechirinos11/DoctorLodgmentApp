@@ -21,6 +21,7 @@ import {
 // 24 meses vista) con `titulo`, `maxNoches`, `mesesVista` y los textos de ayuda.
 // F4.09: el filtro de fechas de los eventos lo usa con `elegir`/`resumir` propios (rango con los
 // dos días incluidos), `admiteSoloInicio` («desde» sin «hasta») y `nombresDia`.
+// F4.11: fechas de un evento propuesto (primer y último día, máx. 60 días) con `textoDemasiadas`.
 
 type Rango = { from: string; to: string };
 
@@ -42,12 +43,14 @@ type Props = {
   admiteSoloInicio?: boolean;
   // Cómo se lee cada extremo para el lector de pantalla.
   nombresDia?: [string, string];
+  // Aviso al pasarse de maxNoches (por defecto, el de una estancia). F4.11: duración de un evento.
+  textoDemasiadas?: string;
 };
 
 const SelectorFechas = ({
   visible, valor, hoy, alCerrar, alAplicar, titulo = 'Fechas', maxNoches = MAX_NOCHES, mesesVista: MESES_VISTA = 12,
   textoInicio = 'Elige el día de llegada', textoFin = 'Ahora elige el día de salida.',
-  elegir = elegirDia, resumir = textoFechas, admiteSoloInicio = false, nombresDia = ['llegada', 'salida'],
+  elegir = elegirDia, resumir = textoFechas, admiteSoloInicio = false, nombresDia = ['llegada', 'salida'], textoDemasiadas,
 }: Props) => {
   const [rango, setRango] = useState<Rango>(valor);
   const [mes, setMes] = useState(0); // desplazamiento desde el mes de hoy
@@ -73,7 +76,7 @@ const SelectorFechas = ({
   const incompleto = Boolean(rango.from) !== Boolean(rango.to) && !(admiteSoloInicio && rango.from);
   const resumen = resumir(rango.from, rango.to) || textoInicio;
   const ayuda = demasiadas
-    ? `Una estancia puede durar como mucho ${maxNoches} noches.`
+    ? textoDemasiadas ?? `Una estancia puede durar como mucho ${maxNoches} noches.`
     : rango.from && !rango.to
       ? textoFin
       : '';
