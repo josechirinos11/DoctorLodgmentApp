@@ -1,8 +1,8 @@
 import * as Location from 'expo-location';
 
 // «Cerca de mí» (F2.09): la ubicación del usuario SOLO cuando la pide con el botón (el permiso se
-// pregunta en ese momento, nunca al abrir la app). Precisión media: basta para buscar en un radio
-// de kilómetros. No se guarda en ningún sitio: se usa para la consulta y se olvida.
+// pregunta en ese momento, nunca al abrir la app). No se guarda en ningún sitio: se usa para la
+// consulta y se olvida.
 
 export type Ubicacion =
   | { ok: true; lat: number; lng: number }
@@ -23,8 +23,14 @@ export async function ubicacionActual(): Promise<Ubicacion> {
     if ((await conLimite(Location.hasServicesEnabledAsync(), 5000).catch(() => true)) === false) {
       return { ok: false, motivo: 'servicio', puedePreguntar: true };
     }
-    const actual = await conLimite(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), ESPERA_MS)
-      .catch(() => null);
+    // Alta precisión: el proveedor «equilibrado» de Android no usa el GPS, y sin la ubicación por
+    // red (Wi-Fi/antenas desactivada, o el emulador) no llega nunca ninguna posición. Sin el
+    // diálogo de Google «Precisión de la ubicación»: dejaba la petición esperando detrás del
+    // diálogo y el límite de tiempo saltaba mientras el usuario lo leía.
+    const actual = await conLimite(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }),
+      ESPERA_MS,
+    ).catch(() => null);
     const pos = actual ?? (await conLimite(Location.getLastKnownPositionAsync({ maxAge: 10 * 60000 }), 3000).catch(() => null));
     if (!pos) return { ok: false, motivo: 'fallo', puedePreguntar: true };
     return { ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude };
