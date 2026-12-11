@@ -1,4 +1,4 @@
-import type { AlojamientoConAnfitrion, Norma } from '../types';
+import type { AlojamientoConAnfitrion, MotivoEstancia, Norma, SolicitudEstancia } from '../types';
 
 // Detalle de un alojamiento (F2.10): textos y comprobaciones sin dependencias de React Native, con
 // los mismos criterios que la web (DoctorLodgmentFrontend: Alojamiento.jsx y logica/alojamiento.js
@@ -115,3 +115,154 @@ export function mesVisible(hoy: string, desplazamiento: number): { anio: number;
   const total = Number(hoy.slice(0, 4)) * 12 + Number(hoy.slice(5, 7)) - 1 + desplazamiento;
   return { anio: Math.floor(total / 12), mes: ((total % 12) + 12) % 12 };
 }
+
+// ---- Solicitar una estancia (F3.08) ----
+// Mismos criterios que la web (logica/alojamiento.js y validacion.js tras F2.08): ocupan las
+// NOCHES [llegada, salida), así que la salida puede ser un día no disponible si la noche anterior
+// está libre. Días 'AAAA-MM-DD'.
+
+export type FechasEstancia = { checkIn: string; checkOut: string };
+export const SIN_FECHAS: FechasEstancia = { checkIn: '', checkOut: '' };
+
+const sumarDia = (dia: string, n: number) => diaDeUtc(msDia(dia) + n * 86400000);
+export const nochesEntre = (checkIn: string, checkOut: string): number => Math.round((msDia(checkOut) - msDia(checkIn)) / 86400000);
+
+// Noches de [llegada, salida) que caen en días no disponibles.
+export function nochesOcupadas(checkIn: string, checkOut: string, noDisponibles: ReadonlySet<string> = new Set()): string[] {
+  const ocupadas: string[] = [];
+  if (!checkIn || !checkOut || checkOut <= checkIn) return ocupadas;
+  for (let d = checkIn; d < checkOut; d = sumarDia(d, 1)) if (noDisponibles.has(d)) ocupadas.push(d);
+  return ocupadas;
+}
+
+// ¿Se puede tocar este día? Libre: siempre (llegada o salida). No disponible: solo como salida,
+// con la llegada ya elegida y todas las noches de en medio libres. Los pasados, nunca.
+export function diaElegible(dia: string, { hoy, checkIn, checkOut, noDisponibles }: {
+  hoy: string;
+  checkIn: string;
+  checkOut: string;
+  noDisponibles: ReadonlySet<string>;
+}): boolean {
+  if (dia < hoy) return false;
+  if (!noDisponibles.has(dia)) return true;
+  return Boolean(checkIn) && !checkOut && dia > checkIn && nochesOcupadas(checkIn, dia, noDisponibles).length === 0;
+}
+
+// Toque en el calendario: el primero fija la llegada y el segundo la salida (si es el mismo día o
+// anterior, la llegada vuelve a empezar desde ahí; con las dos elegidas, empieza de nuevo).
+export function elegirEstancia({ checkIn, checkOut }: FechasEstancia, dia: string): FechasEstancia {
+  if (!checkIn || checkOut || dia <= checkIn) return { checkIn: dia, checkOut: '' };
+  return { checkIn, checkOut: dia };
+}
+
+export const textoNumNoches = (n: number): string => (n === 1 ? '1 noche' : `${n} noches`);
+
+// Texto de ayuda bajo el calendario (como la web).
+export function ayudaCalendario({ checkIn, checkOut }: FechasEstancia, seleccionable: boolean): string {
+  if (!seleccionable) return 'Los días marcados como ocupados no se pueden reservar como día de llegada.';
+  if (!checkIn) return 'Toca el día de llegada y después el de salida.';
+  if (!checkOut) return `Llegada el ${fecha(checkIn)}. Ahora toca el día de salida (puede ser un día ocupado si la noche anterior está libre).`;
+  return `Llegada el ${fecha(checkIn)} y salida el ${fecha(checkOut)}: ${textoNumNoches(nochesEntre(checkIn, checkOut))}.`;
+}
+
+// «12 dic 2026 → 15 dic 2026 · 3 noches» (pie del detalle y formulario); '' sin fechas completas.
+export function resumenFechas({ checkIn, checkOut }: FechasEstancia): string {
+  if (!checkIn || !checkOut || checkOut <= checkIn) return '';
+  return `${fecha(checkIn)} → ${fecha(checkOut)} · ${textoNumNoches(nochesEntre(checkIn, checkOut))}`;
+}
+
+export type ContextoFechas = {
+  hoy: string;
+  availableFrom?: string | null;
+  availableTo?: string | null;
+  minNights?: number;
+  maxNights?: number;
+  noDisponibles?: ReadonlySet<string> | null;
+};
+
+// Fechas de la solicitud: pasado, orden, máximo de la API (30), noches del anuncio (minNights/
+// maxNights; la API daría ESTANCIA_CORTA/ESTANCIA_LARGA), fechas ofrecidas y noches ocupadas del
+// calendario. Devuelve el texto del problema o null. Sirve también para avisar mientras se eligen.
+export function validarFechas({ checkIn, checkOut }: FechasEstancia, contexto: ContextoFechas): string | null {
+  const { hoy, availableFrom, availableTo, minNights = 1, maxNights = MAX_NOCHES, noDisponibles } = contexto;
+  if (!checkIn || !checkOut) return 'Elige las fechas de llegada y salida.';
+  if (checkIn < hoy) return 'La llegada no puede ser en el pasado.';
+  if (checkOut <= checkIn) return 'La salida debe ser posterior a la llegada.';
+  const n = nochesEntre(checkIn, checkOut);
+  if (n > MAX_NOCHES) return `Como máximo ${MAX_NOCHES} noches por estancia.`;
+  if (n < minNights) return `Este alojamiento pide como mínimo ${minNights} noches.`;
+  if (n > maxNights) return `Este alojamiento admite como máximo ${textoNumNoches(maxNights)}.`;
+  if (availableFrom && checkIn < availableFrom.slice(0, 10)) return 'Fuera de las fechas disponibles.';
+  if (availableTo && checkOut > availableTo.slice(0, 10)) return 'Fuera de las fechas disponibles.';
+  const ocupadas = nochesOcupadas(checkIn, checkOut, noDisponibles ?? new Set());
+  if (ocupadas.length) {
+    const cuales = ocupadas.length === 1 ? `la noche del ${fecha(ocupadas[0])}` : `${ocupadas.length} noches (desde el ${fecha(ocupadas[0])})`;
+    return `Las fechas incluyen días ocupados: ${cuales}. Elige otras.`;
+  }
+  return null;
+}
+
+// Motivos de POST /stays (MOTIVOS de stay.model.js), en el orden del selector.
+export const MOTIVOS: MotivoEstancia[] = ['congreso', 'rotacion', 'guardia', 'curso', 'otro'];
+export const TEXTO_MOTIVO: Record<MotivoEstancia, string> = {
+  congreso: 'Congreso',
+  rotacion: 'Rotación',
+  guardia: 'Guardia',
+  curso: 'Curso',
+  otro: 'Otro',
+};
+// Como maxlength de `message` en stay.model.js.
+export const MAX_MENSAJE_SOLICITUD = 1000;
+
+export type FormSolicitud = { guests: number; reason: MotivoEstancia; message: string };
+export const FORM_SOLICITUD_INICIAL: FormSolicitud = { guests: 1, reason: 'congreso', message: '' };
+
+// Toda la solicitud antes de enviarla (como validarSolicitud de la web).
+export function validarSolicitud(
+  fechas: FechasEstancia,
+  form: Pick<FormSolicitud, 'guests' | 'message'>,
+  contexto: ContextoFechas & { maxGuests?: number },
+): string | null {
+  const fallo = validarFechas(fechas, contexto);
+  if (fallo) return fallo;
+  const maxGuests = contexto.maxGuests ?? 10;
+  if (!Number.isInteger(form.guests) || form.guests < 1) return 'Indica cuántos huéspedes sois.';
+  if (form.guests > maxGuests) return `Este alojamiento admite hasta ${maxGuests} huéspedes.`;
+  if (form.message.trim().length > MAX_MENSAJE_SOLICITUD) return `El mensaje admite como máximo ${MAX_MENSAJE_SOLICITUD} caracteres.`;
+  return null;
+}
+
+// Cuerpo de POST /stays (el mensaje recortado; vacío no se envía).
+export function datosSolicitud(listing: string, { checkIn, checkOut }: FechasEstancia, form: FormSolicitud): SolicitudEstancia {
+  const message = form.message.trim();
+  return { listing, checkIn, checkOut, guests: form.guests, reason: form.reason, ...(message ? { message } : {}) };
+}
+
+type ErrorConCodigo = { status?: number; code?: string; message?: string };
+const comoError = (e: unknown): ErrorConCodigo => (e && typeof e === 'object' ? (e as ErrorConCodigo) : {});
+
+// Qué hay que recargar tras un error al solicitar: el calendario (409 FECHAS_NO_DISPONIBLES: alguien
+// ha ocupado esas fechas), el perfil (403 NO_VERIFICADO / EMAIL_NO_VERIFICADO: el perfil cargado
+// estaba desfasado y así aparece el aviso) o el anuncio (ESTANCIA_CORTA/LARGA: el anfitrión ha
+// cambiado las noches; 404: ya no acepta solicitudes).
+export function recargasTrasError(e: unknown): { calendario: boolean; perfil: boolean; alojamiento: boolean } {
+  const { status, code } = comoError(e);
+  return {
+    calendario: code === 'FECHAS_NO_DISPONIBLES',
+    perfil: code === 'NO_VERIFICADO' || code === 'EMAIL_NO_VERIFICADO',
+    alojamiento: code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA' || status === 404,
+  };
+}
+
+// Texto propio para algunos errores de POST /stays; null = usar el de la API (mensajeDeError).
+export function mensajeErrorSolicitud(e: unknown): string | null {
+  const { status, code, message } = comoError(e);
+  if (code === 'FECHAS_NO_DISPONIBLES') return 'Esas fechas acaban de ocuparse. Hemos actualizado el calendario: elige otras.';
+  if (code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA') {
+    return `${message || 'Las noches no encajan con el anuncio'}. El anfitrión ha cambiado las normas: revisa las fechas.`;
+  }
+  if (status === 404) return 'Este alojamiento ya no acepta solicitudes.';
+  return null;
+}
+
+export const AVISO_SOLICITUD_ENVIADA = 'Solicitud enviada. Te avisaremos cuando el anfitrión responda.';

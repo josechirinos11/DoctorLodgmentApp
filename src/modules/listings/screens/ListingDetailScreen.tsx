@@ -24,6 +24,7 @@ import AvatarUsuario from '../../../components/AvatarUsuario';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
 import CalendarioDisponibilidad from '../../../components/CalendarioDisponibilidad';
 import MapaZona from '../../../components/mapa/MapaZona';
+import SolicitudEstancia from '../../../components/SolicitudEstancia';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
@@ -31,20 +32,26 @@ import { mensajeDeError } from '../../../services/errores';
 import type { DetalleAlojamiento } from '../../../types';
 import {
   ALOJAMIENTO_NO_DISPONIBLE,
+  AVISO_SOLICITUD_ENVIADA,
   esAlojamientoNoDisponible,
+  type FechasEstancia,
   fotosDe,
   normasDelAnuncio,
   rangoCalendario,
+  resumenFechas,
+  SIN_FECHAS,
   TEXTO_ALOJAMIENTO_NO_DISPONIBLE,
   TEXTO_NORMA,
   textoFechasOfrecidas,
   textoNoches,
+  validarFechas,
 } from '../../../utils/alojamiento';
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
 import { miniatura } from '../../../utils/galeria';
 import { posicion } from '../../../utils/mapa';
 import { estadoVerificacion, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
 import { idDeRuta, lugarDe, textoHuespedes, textoReferencias, textoTipoAlojamiento } from '../../../utils/perfilPublico';
+import { abrirMisEstancias } from '../../stays/navegacion';
 
 // Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
 // F2.06 y F2.08): fotos (carrusel y visor), tipo, capacidad, descripción, servicios, normas y
@@ -55,10 +62,12 @@ import { idDeRuta, lugarDe, textoHuespedes, textoReferencias, textoTipoAlojamien
 // Desde cualquier listado: abrirAlojamiento() de src/modules/search/navegacion.ts. Si la API
 // responde 404 (no existe o su anfitrión está fuera del ámbito demo) o 400: «no disponible».
 
-// Acciones preparadas hasta que exista su función: solicitar la estancia (F3.08: elegir fechas en
-// el calendario con los criterios de F2.08, huéspedes, motivo y mensaje) y escribir al anfitrión
-// (F6.09). Con la cuenta sin verificar, «Solicitar estancia» sale desactivado con la explicación.
-const SOLICITAR_DISPONIBLE = false;
+// Solicitar la estancia (F3.08): las fechas se eligen en el calendario de «Disponibilidad» (criterios
+// de F2.08) o en el del formulario (components/SolicitudEstancia.tsx: huéspedes, motivo y mensaje);
+// los dos comparten las fechas. Tras enviarla, «Mis estancias» (F3.09, modules/stays/navegacion.ts).
+// Con la cuenta sin verificar o el anuncio inactivo, el botón sale desactivado con la explicación.
+// Escribir al anfitrión queda preparado hasta el chat (F6.09).
+const SOLICITAR_DISPONIBLE = true;
 const ESCRIBIR_DISPONIBLE = false;
 
 const PROPORCION_FOTO = 0.66;
@@ -239,6 +248,8 @@ const ListingDetailScreen: React.FC = () => {
   const [intentoCal, setIntentoCal] = useState(0);
   const [recargando, setRecargando] = useState(false);
   const [visor, setVisor] = useState<number | null>(null);
+  const [fechas, setFechas] = useState<FechasEstancia>(SIN_FECHAS);
+  const [solicitando, setSolicitando] = useState(false);
   const hoy = useMemo(() => hoyLocal(), []);
 
   // Abierta por deep link sin sesión: al login.
@@ -317,6 +328,15 @@ const ListingDetailScreen: React.FC = () => {
     setIntento((n) => n + 1);
   }, []);
 
+  // Solicitud enviada (F3.08): se cierra el formulario y se va a «Mis estancias» (F3.09).
+  const alEnviada = useCallback(() => {
+    setSolicitando(false);
+    setFechas(SIN_FECHAS);
+    abrirMisEstancias({ rol: 'guest', aviso: AVISO_SOLICITUD_ENVIADA });
+  }, []);
+  // El anfitrión ha cambiado las noches o lo ha desactivado: se recarga sin quitar lo que se ve.
+  const alAnuncioCambiado = useCallback(() => setIntento((n) => n + 1), []);
+
   if (carga.estado !== 'listo') {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -354,6 +374,15 @@ const ListingDetailScreen: React.FC = () => {
     : !verificado
       ? 'Necesitas tu colegiación verificada para solicitar estancias.'
       : 'Muy pronto podrás solicitar la estancia desde la app.';
+  // Fechas elegidas (F3.08), con los criterios de la web: noches del anuncio, fechas ofrecidas y
+  // noches ocupadas del calendario.
+  const noDisponibles = calendario.estado === 'listo' ? calendario.noDisponibles : null;
+  const contextoFechas = {
+    hoy, availableFrom: a.availableFrom, availableTo: a.availableTo, minNights: normas.minNights, maxNights: normas.maxNights,
+  };
+  const elegir = puedeSolicitar && !propio;
+  const avisoFechas = elegir && fechas.checkIn && fechas.checkOut ? validarFechas(fechas, { ...contextoFechas, noDisponibles }) : null;
+  const resumen = elegir ? resumenFechas(fechas) : '';
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -430,9 +459,12 @@ const ListingDetailScreen: React.FC = () => {
           <Seccion titulo="Disponibilidad">
             <CalendarioDisponibilidad
               hoy={hoy}
-              noDisponibles={calendario.estado === 'listo' ? calendario.noDisponibles : null}
+              noDisponibles={noDisponibles}
               error={calendario.estado === 'error' ? calendario.mensaje : null}
               reintentar={reintentarCalendario}
+              fechas={elegir ? fechas : SIN_FECHAS}
+              alElegir={elegir ? setFechas : null}
+              aviso={avisoFechas}
             />
           </Seccion>
 
@@ -486,6 +518,7 @@ const ListingDetailScreen: React.FC = () => {
       {!propio ? (
         <View style={[styles.pie, { paddingBottom: insets.bottom + 12 }]}>
           {!puedeSolicitar ? <Text style={styles.pieTexto}>{explicacion}</Text> : null}
+          {resumen ? <Text style={[styles.pieTexto, styles.pieFechas]}>{resumen}</Text> : null}
           <View style={styles.pieBotones}>
             {ESCRIBIR_DISPONIBLE && host ? (
               <TouchableOpacity style={styles.botonSecundario} accessibilityRole="button">
@@ -496,6 +529,7 @@ const ListingDetailScreen: React.FC = () => {
             <TouchableOpacity
               style={[styles.botonPrincipal, !puedeSolicitar && styles.inactivo]}
               disabled={!puedeSolicitar}
+              onPress={() => setSolicitando(true)}
               accessibilityRole="button"
               accessibilityState={{ disabled: !puedeSolicitar }}
               accessibilityHint={puedeSolicitar ? undefined : explicacion}
@@ -518,6 +552,23 @@ const ListingDetailScreen: React.FC = () => {
       )}
 
       <Visor fotos={fotos} inicio={visor} titulo={titulo} cerrar={() => setVisor(null)} />
+      {elegir ? (
+        <SolicitudEstancia
+          visible={solicitando}
+          alCerrar={() => setSolicitando(false)}
+          alojamiento={a}
+          hoy={hoy}
+          contexto={contextoFechas}
+          noDisponibles={noDisponibles}
+          errorCalendario={calendario.estado === 'error' ? calendario.mensaje : null}
+          reintentarCalendario={reintentarCalendario}
+          fechas={fechas}
+          setFechas={setFechas}
+          alFechasOcupadas={reintentarCalendario}
+          alAnuncioCambiado={alAnuncioCambiado}
+          alEnviada={alEnviada}
+        />
+      ) : null}
     </View>
   );
 };
@@ -740,6 +791,10 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 13,
     textAlign: 'center',
+  },
+  pieFechas: {
+    color: Colors.text,
+    fontWeight: '600',
   },
   pieBotones: {
     flexDirection: 'row',

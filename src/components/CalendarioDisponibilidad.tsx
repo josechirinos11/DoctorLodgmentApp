@@ -2,14 +2,24 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
-import { estadoDia, MESES_DISPONIBILIDAD, mesVisible, TEXTO_ESTADO_DIA } from '../utils/alojamiento';
+import {
+  ayudaCalendario,
+  diaElegible,
+  elegirEstancia,
+  estadoDia,
+  type FechasEstancia,
+  MESES_DISPONIBILIDAD,
+  mesVisible,
+  SIN_FECHAS,
+  TEXTO_ESTADO_DIA,
+} from '../utils/alojamiento';
 import { DIAS_SEMANA, diaCorto, MESES, semanasDelMes } from '../utils/busqueda';
 
 // Calendario de disponibilidad del detalle del alojamiento (F2.10, como CalendarioDisponibilidad
 // de la web tras F2.08): 12 meses desde hoy con los días libres y ocupados de
-// GET /listings/:id/calendar. Aquí es SOLO de lectura: elegir llegada y salida para solicitar la
-// estancia es F3.08 (mismos criterios que la web: un día ocupado no vale como llegada, pero sí
-// como salida si la noche anterior está libre).
+// GET /listings/:id/calendar. Sin `alElegir` es solo de lectura; con él (F3.08) el huésped elige la
+// llegada y la salida con dos toques, con los criterios de la web: un día ocupado no vale como
+// llegada, pero sí como salida si la noche anterior está libre (ocupan las noches).
 
 type Props = {
   hoy: string; // 'AAAA-MM-DD'
@@ -17,10 +27,20 @@ type Props = {
   noDisponibles: ReadonlySet<string> | null;
   error: string | null;
   reintentar: () => void;
+  // Elegir fechas (F3.08): las elegidas, quién las recibe y el problema que tienen (validarFechas).
+  fechas?: FechasEstancia;
+  alElegir?: ((fechas: FechasEstancia) => void) | null;
+  aviso?: string | null;
 };
 
-const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar }: Props) => {
-  const [desplazamiento, setDesplazamiento] = useState(0);
+// Meses desde el de hoy hasta el de `dia` (para abrir el calendario donde está la llegada).
+const mesesHasta = (hoy: string, dia: string) =>
+  dia ? Math.max(0, Math.min(MESES_DISPONIBILIDAD - 1, (Number(dia.slice(0, 4)) - Number(hoy.slice(0, 4))) * 12 + Number(dia.slice(5, 7)) - Number(hoy.slice(5, 7)))) : 0;
+
+const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fechas = SIN_FECHAS, alElegir = null, aviso = null }: Props) => {
+  const [desplazamiento, setDesplazamiento] = useState(() => mesesHasta(hoy, fechas.checkIn));
+  const { checkIn, checkOut } = fechas;
+  const enRango = (dia: string) => Boolean(checkIn) && dia >= checkIn && dia <= (checkOut || checkIn);
   const { anio, mes } = mesVisible(hoy, desplazamiento);
   const semanas = useMemo(() => semanasDelMes(anio, mes), [anio, mes]);
   const titulo = `${MESES[mes]} ${anio}`;
@@ -68,19 +88,54 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar }: Pro
               {semana.map((dia, j) => {
                 if (!dia) return <View key={j} style={styles.celda} />;
                 const estado = estadoDia(dia, hoy, noDisponibles);
-                return (
+                const elegible = Boolean(alElegir) && diaElegible(dia, { hoy, checkIn, checkOut, noDisponibles });
+                const extremo = dia === checkIn || dia === checkOut;
+                const dentro = enRango(dia);
+                const marca = dia === checkIn ? ', llegada' : dia === checkOut ? ', salida' : '';
+                const salidaOcupada = elegible && estado === 'no_disponible' ? ', puedes salir este día' : '';
+                const etiqueta = `${diaCorto(dia)}: ${TEXTO_ESTADO_DIA[estado]}${salidaOcupada}${marca}`;
+                const circulo = (
                   <View
+                    style={[
+                      styles.circulo,
+                      estado === 'libre' && styles.libre,
+                      estado === 'no_disponible' && styles.ocupado,
+                      dentro && styles.enRango,
+                      extremo && styles.extremo,
+                      dia === hoy && styles.hoy,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dia,
+                        estado === 'pasado' && styles.diaPasado,
+                        estado === 'no_disponible' && !extremo && styles.diaOcupado,
+                        extremo && styles.diaExtremo,
+                      ]}
+                    >
+                      {Number(dia.slice(8, 10))}
+                    </Text>
+                  </View>
+                );
+                if (!alElegir) {
+                  return (
+                    <View key={dia} style={styles.celda} accessible accessibilityLabel={etiqueta}>
+                      {circulo}
+                    </View>
+                  );
+                }
+                return (
+                  <TouchableOpacity
                     key={dia}
                     style={styles.celda}
-                    accessible
-                    accessibilityLabel={`${diaCorto(dia)}: ${TEXTO_ESTADO_DIA[estado]}`}
+                    disabled={!elegible}
+                    onPress={() => alElegir(elegirEstancia(fechas, dia))}
+                    accessibilityRole="button"
+                    accessibilityLabel={etiqueta}
+                    accessibilityState={{ disabled: !elegible, selected: dentro }}
                   >
-                    <View style={[styles.circulo, estado === 'libre' && styles.libre, estado === 'no_disponible' && styles.ocupado, dia === hoy && styles.hoy]}>
-                      <Text style={[styles.dia, estado === 'pasado' && styles.diaPasado, estado === 'no_disponible' && styles.diaOcupado]}>
-                        {Number(dia.slice(8, 10))}
-                      </Text>
-                    </View>
-                  </View>
+                    {circulo}
+                  </TouchableOpacity>
                 );
               })}
             </View>
@@ -97,8 +152,20 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar }: Pro
           <View style={[styles.muestra, styles.ocupado]} />
           <Text style={styles.leyendaTexto}>Ocupado</Text>
         </View>
+        {alElegir ? (
+          <View style={styles.leyendaItem}>
+            <View style={[styles.muestra, styles.extremo]} />
+            <Text style={styles.leyendaTexto}>Tus fechas</Text>
+          </View>
+        ) : null}
       </View>
-      <Text style={styles.ayuda}>Los días marcados como ocupados no se pueden reservar como día de llegada.</Text>
+      <Text style={styles.ayuda} accessibilityLiveRegion="polite">{ayudaCalendario(fechas, Boolean(alElegir))}</Text>
+      {alElegir && (checkIn || checkOut) ? (
+        <TouchableOpacity onPress={() => alElegir(SIN_FECHAS)} accessibilityRole="button" hitSlop={8} style={styles.borrar}>
+          <Text style={styles.enlace}>Borrar fechas</Text>
+        </TouchableOpacity>
+      ) : null}
+      {aviso ? <Text style={styles.avisoFechas} accessibilityLiveRegion="polite">{aviso}</Text> : null}
     </View>
   );
 };
@@ -159,6 +226,24 @@ const styles = StyleSheet.create({
   },
   ocupado: {
     backgroundColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  enRango: {
+    backgroundColor: 'rgba(104, 159, 56, 0.35)',
+  },
+  extremo: {
+    backgroundColor: Colors.primaryDark,
+  },
+  diaExtremo: {
+    color: Colors.textLight,
+    fontWeight: '700',
+  },
+  borrar: {
+    alignSelf: 'flex-start',
+  },
+  avisoFechas: {
+    color: Colors.error,
+    fontSize: 14,
+    lineHeight: 20,
   },
   hoy: {
     borderWidth: 2,
