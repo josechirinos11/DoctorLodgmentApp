@@ -7,6 +7,7 @@ import { jsonEnScript, paginaMapa } from '../src/components/mapa/paginaMapa.ts';
 import {
   ATRIBUCION_OSM, bboxDeLimites, bboxDeLugar, bboxDeZona, configTeselas, consultaLugar, geocodificacionNoDisponible, leerBbox,
   leerMensajeMapa, mensajeErrorLugar, posicion, puntosDe, RADIO_ZONA_M, TESELAS_OSM, textoSinUbicacion, VISTA_INICIAL, ZOOM_ZONAS,
+  ZOOM_CHINCHETA,
 } from '../src/utils/mapa.ts';
 
 const SEPARADOR = String.fromCharCode(0x2028);
@@ -132,4 +133,24 @@ test('paginaMapa: modo fijo y etiqueta escapada', () => {
   const scripts = [...fijo.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.doesNotThrow(() => new Function(scripts[1]));
   assert.ok(paginaMapa(opciones()).includes('"estatico":false'));
+});
+
+test('leerMensajeMapa: punto de la chincheta (F2.12) solo con coordenadas válidas', () => {
+  assert.deepEqual(leerMensajeMapa('{"tipo":"punto","lat":37.1,"lng":-5.9}'), { tipo: 'punto', lat: 37.1, lng: -5.9 });
+  assert.equal(leerMensajeMapa('{"tipo":"punto","lat":95,"lng":0}'), null);
+  assert.equal(leerMensajeMapa('{"tipo":"punto","lat":"37","lng":0}'), null);
+  assert.equal(leerMensajeMapa('{"tipo":"punto","lat":37}'), null);
+});
+
+test('paginaMapa: modo chincheta (F2.12) con su estilo y script válido', () => {
+  const html = paginaMapa(opciones({ chincheta: true, zoomChincheta: ZOOM_CHINCHETA }));
+  assert.ok(html.includes('"chincheta":true'));
+  assert.ok(html.includes(`"zoomChincheta":${ZOOM_CHINCHETA}`));
+  assert.ok(html.includes('.dl-chincheta span'));
+  assert.ok(html.includes('background: #8BC34A'));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.doesNotThrow(() => new Function(scripts[1]));
+  assert.ok(paginaMapa(opciones()).includes('"chincheta":false'));
+  // Un color raro no entra en el CSS.
+  assert.ok(paginaMapa(opciones({ colores: { relleno: 'red;}</style>', borde: '#000', bordeActivo: '#000', tu: '#000' } })).includes('background: #8BC34A'));
 });

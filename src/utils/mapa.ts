@@ -15,6 +15,8 @@ export const RADIO_ZONA_M = 650;
 export const ZOOM_ZONAS = 13;
 // Vista inicial sin resultados con ubicación (península ibérica).
 export const VISTA_INICIAL = { centro: [40.2, -3.7] as [number, number], zoom: 5 };
+// Zoom al que se acerca el mapa del anfitrión al poner la chincheta (F2.12): se ve la calle.
+export const ZOOM_CHINCHETA = 16;
 
 // Teselas: OpenStreetMap por defecto (sin clave). Su política de uso pide atribución visible,
 // identificar la app y no hacer un uso intensivo: si el tráfico crece se cambia de proveedor con
@@ -139,13 +141,17 @@ export function mensajeErrorLugar(error: unknown, porDefecto = 'No se pudo busca
 // Mensajes entre la app y la página del mapa (WebView). La página solo recibe datos, nunca HTML.
 export type MensajeAlMapa =
   | { tipo: 'zonas'; puntos: PuntoMapa[]; encuadre: string | null; cerca: Punto | null; encuadrar: boolean }
-  | { tipo: 'seleccion'; id: string | null };
+  | { tipo: 'seleccion'; id: string | null }
+  // Mapa del anfitrión (F2.12): su posición exacta (chincheta) y la zona pública guardada.
+  | { tipo: 'ubicacion'; punto: Punto | null; zona: Punto | null };
 
 export type MensajeDelMapa =
   | { tipo: 'listo' }
   | { tipo: 'movido'; bbox: string }
   | { tipo: 'seleccion'; id: string | null }
   | { tipo: 'enlace'; url: string }
+  // El anfitrión ha soltado la chincheta o ha tocado el mapa (F2.12).
+  | { tipo: 'punto'; lat: number; lng: number }
   | { tipo: 'error'; mensaje: string };
 
 // Lee un mensaje de la página del mapa; descarta lo que no tenga la forma esperada.
@@ -164,6 +170,8 @@ export function leerMensajeMapa(datos: unknown): MensajeDelMapa | null {
       return typeof o.bbox === 'string' && leerBbox(o.bbox) ? { tipo: 'movido', bbox: o.bbox } : null;
     case 'seleccion':
       return o.id === null || typeof o.id === 'string' ? { tipo: 'seleccion', id: o.id } : null;
+    case 'punto':
+      return enRango(o.lat, 90) && enRango(o.lng, 180) ? { tipo: 'punto', lat: o.lat, lng: o.lng } : null;
     case 'enlace':
       return typeof o.url === 'string' && /^https:\/\//.test(o.url) ? { tipo: 'enlace', url: o.url } : null;
     case 'error':

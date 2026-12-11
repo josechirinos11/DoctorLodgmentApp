@@ -1,0 +1,304 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Colors from '../constants/Colors';
+import { ubicacionActual } from '../hooks/ubicacionActual';
+import { mismoPunto, type Punto, redondearPunto, textoPunto } from '../utils/anfitrion';
+import BuscadorLugar from './BuscadorLugar';
+import MapaUbicacion from './mapa/MapaUbicacion';
+
+// Posición exacta del alojamiento en el formulario del anfitrión (F2.12, como SelectorUbicacion de
+// la web en F2.07). Solo la ve él; los demás ven una zona aproximada que la API calcula al guardar
+// (F2.01). En el formulario hay una vista previa fija; para marcarla se abre el mapa a pantalla
+// completa (un mapa arrastrable dentro del formulario le robaría el desplazamiento), con el
+// buscador de direcciones (F2.02; si la API no lo tiene configurado, no sale), «Mi ubicación» y la
+// chincheta, que se arrastra o se pone tocando el mapa. Se guarda con «Guardar cambios»/«Publicar».
+
+type Props = {
+  valor: Punto | null; // la del formulario
+  guardada: Punto | null; // la que tiene guardada el alojamiento
+  zona: Punto | null; // posición pública (aproximada) guardada
+  alCambiar: (p: Punto | null) => void;
+};
+
+const TEXTO_SIN_POSICION = {
+  permiso: 'Para usar tu ubicación, permite que DoctorLodgment acceda a ella. También puedes buscar la dirección o tocar el mapa.',
+  servicio: 'La ubicación del teléfono está desactivada. Actívala, busca la dirección o toca el mapa.',
+  fallo: 'No se pudo saber dónde estás. Inténtalo de nuevo, busca la dirección o toca el mapa.',
+} as const;
+
+const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
+  const [abierto, setAbierto] = useState(false);
+  const [borrador, setBorrador] = useState<Punto | null>(null);
+  const [localizando, setLocalizando] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const pendiente = !mismoPunto(valor, guardada);
+
+  const abrir = () => {
+    setBorrador(valor);
+    setAviso('');
+    setAbierto(true);
+  };
+
+  const poner = (p: { lat: number; lng: number } | null | undefined) => {
+    const punto = redondearPunto(p);
+    if (punto) {
+      setBorrador(punto);
+      setAviso('');
+    }
+  };
+
+  const miUbicacion = async () => {
+    if (localizando) return;
+    setLocalizando(true);
+    setAviso('');
+    const r = await ubicacionActual();
+    setLocalizando(false);
+    if (r.ok) poner(r);
+    else setAviso(TEXTO_SIN_POSICION[r.motivo]);
+  };
+
+  const usar = () => {
+    if (!borrador) return;
+    alCambiar(borrador);
+    setAbierto(false);
+  };
+
+  const botonUbicacion = (
+    <TouchableOpacity
+      style={styles.botonUbicacion}
+      onPress={miUbicacion}
+      disabled={localizando}
+      accessibilityRole="button"
+      accessibilityLabel="Usar mi ubicación actual"
+    >
+      {localizando ? <ActivityIndicator size="small" color={Colors.primaryDark} /> : <Ionicons name="locate" size={20} color={Colors.primaryDark} />}
+      <Text style={styles.botonUbicacionTexto}>Mi ubicación</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.bloque}>
+      <Text style={styles.etiqueta}>Ubicación en el mapa</Text>
+      <View style={styles.info} accessibilityRole="text">
+        <Ionicons name="eye-off-outline" size={20} color={Colors.info} />
+        <Text style={styles.infoTexto}>
+          Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de
+          unos 600 m); la dirección se comparte al aceptar una estancia.
+        </Text>
+      </View>
+
+      {valor ? (
+        <View style={styles.vistaPrevia}>
+          {/* Se desmonta con el mapa grande abierto: un solo WebView a la vez (memoria). */}
+          {!abierto ? <MapaUbicacion punto={valor} zona={zona} fijo /> : null}
+        </View>
+      ) : null}
+
+      <Text style={styles.ayuda} accessibilityLiveRegion="polite">
+        {valor
+          ? `Punto marcado: ${textoPunto(valor)}.`
+          : 'Sin ubicación: el alojamiento sale al buscar por ciudad, pero no en el mapa ni al buscar cerca de un sitio.'}
+        {!pendiente ? '' : valor
+          ? ` Guarda los cambios para actualizar la zona pública${zona ? ' (círculo discontinuo)' : ''}.`
+          : ' Guarda los cambios para quitarla también de la búsqueda.'}
+      </Text>
+
+      <View style={styles.botones}>
+        <TouchableOpacity style={styles.botonPrincipal} onPress={abrir} accessibilityRole="button">
+          <Ionicons name="location-outline" size={18} color={Colors.textLight} />
+          <Text style={styles.botonPrincipalTexto}>{valor ? 'Cambiar en el mapa' : 'Marcar en el mapa'}</Text>
+        </TouchableOpacity>
+        {valor ? (
+          <TouchableOpacity style={styles.botonSecundario} onPress={() => alCambiar(null)} accessibilityRole="button">
+            <Text style={styles.botonSecundarioTexto}>Quitar ubicación</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      <Modal visible={abierto} animationType="slide" onRequestClose={() => setAbierto(false)}>
+        <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
+          <View style={styles.cabecera}>
+            <TouchableOpacity onPress={() => setAbierto(false)} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar sin cambiar">
+              <Ionicons name="close" size={26} color={Colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.titulo}>Ubicación exacta</Text>
+            <View style={styles.icono} />
+          </View>
+
+          <View style={styles.buscador}>
+            <BuscadorLugar
+              texto=""
+              soloLugares
+              placeholder="Busca la dirección o un lugar cercano…"
+              alElegir={poner}
+              alBuscarCiudad={() => {}}
+              alLimpiar={() => {}}
+              accesorio={botonUbicacion}
+            />
+            {aviso ? <Text style={styles.error} accessibilityLiveRegion="polite">{aviso}</Text> : null}
+          </View>
+
+          <View style={styles.mapa}>
+            <MapaUbicacion punto={borrador} zona={zona} alCambiar={poner} />
+          </View>
+
+          <View style={styles.pie}>
+            <Text style={styles.ayuda} accessibilityLiveRegion="polite">
+              {borrador
+                ? `Punto: ${textoPunto(borrador)}. Arrastra la chincheta o toca el mapa para ajustarlo.`
+                : 'Busca la dirección, usa tu ubicación o toca el mapa para poner la chincheta.'}
+            </Text>
+            <View style={styles.botones}>
+              <TouchableOpacity style={styles.botonSecundario} onPress={() => setAbierto(false)} accessibilityRole="button">
+                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.botonPrincipal, !borrador && styles.inactivo]}
+                onPress={usar}
+                disabled={!borrador}
+                accessibilityRole="button"
+              >
+                <Text style={styles.botonPrincipalTexto}>Usar este punto</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </SafeAreaView>
+      </Modal>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  bloque: {
+    marginTop: 18,
+    gap: 8,
+  },
+  etiqueta: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.text,
+  },
+  info: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(33, 150, 243, 0.08)',
+  },
+  infoTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  vistaPrevia: {
+    height: 190,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#E8EBE4',
+  },
+  ayuda: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  error: {
+    color: Colors.error,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  botones: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  botonPrincipal: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    gap: 6,
+    minHeight: 46,
+    paddingHorizontal: 18,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primaryDark,
+  },
+  botonPrincipalTexto: {
+    color: Colors.textLight,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  botonSecundario: {
+    minHeight: 46,
+    paddingHorizontal: 18,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.primaryDark,
+  },
+  botonSecundarioTexto: {
+    color: Colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  inactivo: {
+    opacity: 0.45,
+  },
+  pantalla: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.divider,
+  },
+  titulo: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  icono: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buscador: {
+    padding: 12,
+    gap: 6,
+  },
+  botonUbicacion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 23,
+    borderWidth: 1,
+    borderColor: Colors.primaryDark,
+  },
+  botonUbicacionTexto: {
+    color: Colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  mapa: {
+    flex: 1,
+  },
+  pie: {
+    padding: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.divider,
+  },
+});
+
+export default SelectorUbicacion;

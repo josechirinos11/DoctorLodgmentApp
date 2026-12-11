@@ -18,9 +18,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
+import CalendarioAnfitrion from '../../../components/CalendarioAnfitrion';
 import FotosAlojamiento from '../../../components/FotosAlojamiento';
 import SelectorFechas from '../../../components/SelectorFechas';
 import SelectorLista from '../../../components/SelectorLista';
+import SelectorUbicacion from '../../../components/SelectorUbicacion';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
@@ -29,7 +31,7 @@ import { NORMAS, SERVICIOS, TIPOS_ALOJAMIENTO, type AlojamientoPropio, type Norm
 import { TEXTO_NORMA, textoFechasOfrecidas } from '../../../utils/alojamiento';
 import {
   aFormulario, alternar, datosAlojamiento, esNoVerificado, FORM_NUEVO, type FormAlojamiento, hayCambios, LIMITES, MAX_HUESPEDES,
-  MAX_IDIOMAS, MAX_NOCHES, normalizarHora, type Paso, PASOS, validarAlojamiento, validarPaso,
+  MAX_IDIOMAS, MAX_NOCHES, normalizarHora, type Paso, PASOS, validarAlojamiento, validarPaso, zonaPublica,
 } from '../../../utils/anfitrion';
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
 import { estadoVerificacion, nombreIdioma, opcionesIdioma } from '../../../utils/perfil';
@@ -44,12 +46,13 @@ import { rutaAlojamiento } from '../../search/navegacion';
 // - Edición (`/mis-alojamientos/<id>`): los pasos se recorren libremente y «Guardar cambios»
 //   guarda todo el formulario (PUT /listings/:id); si algo no vale, salta al paso del error.
 // - Las fotos se guardan al momento (FotosAlojamiento). Salir con cambios sin guardar pregunta.
-// - Ubicación en el mapa y calendario/bloqueos llegan en F2.12: sus bloques están preparados con
-//   UBICACION_DISPONIBLE / CALENDARIO_DISPONIBLE. Este formulario nunca envía `exactLocation`.
+// - Ubicación en el mapa (F2.12, SelectorUbicacion): la posición exacta va con el resto del
+//   formulario (`exactLocation`; null la quita). Los bloqueos del calendario (F2.12,
+//   CalendarioAnfitrion) se guardan al momento, como las fotos, y solo con el alojamiento ya publicado.
 // Los campos están definidos fuera de la pantalla (dentro, el teclado se cierra en cada tecla).
 
-const UBICACION_DISPONIBLE = false; // F2.12: marcar la posición en el mapa (chincheta)
-const CALENDARIO_DISPONIBLE = false; // F2.12: bloquear fechas
+const UBICACION_DISPONIBLE = true; // F2.12: marcar la posición en el mapa (chincheta)
+const CALENDARIO_DISPONIBLE = true; // F2.12: bloquear fechas
 
 const TIPOS = TIPOS_ALOJAMIENTO.map((t) => ({ valor: t, texto: TEXTO_TIPO_ALOJAMIENTO[t] }));
 
@@ -392,7 +395,14 @@ const ListingFormScreen: React.FC = () => {
               ayuda="No escribas la dirección exacta: la compartirás por chat cuando aceptes una estancia."
               autoComplete="off"
             />
-            {!UBICACION_DISPONIBLE ? (
+            {UBICACION_DISPONIBLE ? (
+              <SelectorUbicacion
+                valor={form.exactLocation}
+                guardada={actual?.exactLocation ?? null}
+                zona={zonaPublica(actual)}
+                alCambiar={(p) => cambiar('exactLocation', p)}
+              />
+            ) : (
               <Proximamente
                 icono="map-outline"
                 titulo="Ubicación en el mapa"
@@ -400,7 +410,7 @@ const ListingFormScreen: React.FC = () => {
                   ? 'Ya tiene la ubicación marcada. Muy pronto podrás cambiarla desde aquí; mientras tanto, puedes hacerlo desde la web. Los demás solo ven una zona aproximada.'
                   : 'Muy pronto podrás marcarla aquí; mientras tanto, puedes hacerlo desde la web. Sin ubicación, el alojamiento sale al buscar por ciudad, pero no en el mapa. Los demás solo verán una zona aproximada.'}
               />
-            ) : null}
+            )}
           </>
         );
       case 'normas':
@@ -509,7 +519,15 @@ const ListingFormScreen: React.FC = () => {
                 titulo="Calendario y días bloqueados"
                 texto="Muy pronto podrás bloquear aquí los días en que no puedes recibir a nadie. Mientras tanto, puedes hacerlo desde la web."
               />
-            ) : null}
+            ) : actual ? (
+              <CalendarioAnfitrion hoy={hoy} alojamiento={actual} alCambiar={setActual} />
+            ) : (
+              <Proximamente
+                icono="calendar-clear-outline"
+                titulo="Calendario y días bloqueados"
+                texto="Cuando publiques el alojamiento podrás bloquear aquí los días en que no puedes recibir a nadie."
+              />
+            )}
           </>
         );
       case 'fotos':

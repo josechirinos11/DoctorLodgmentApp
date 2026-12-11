@@ -1,4 +1,6 @@
-import type { AlojamientoPropio, DatosAlojamiento, Norma, Servicio, TipoAlojamiento } from '../types';
+import type {
+  AlojamientoPropio, BloqueoCalendario, DatosAlojamiento, EstanciaConDatos, Norma, Servicio, TipoAlojamiento, UsuarioPublico,
+} from '../types';
 
 // «Mis alojamientos» (F2.11): formulario del anfitrión, validación por pasos, fotos y errores.
 // Lógica pura (se prueba con `npm test`), con los mismos criterios que la página «Anfitrión» de la
@@ -48,13 +50,18 @@ export type FormAlojamiento = {
   maxNights: string;
   availableFrom: string; // 'AAAA-MM-DD' o ''
   availableTo: string;
+  // Posición EXACTA (F2.12): solo la ve el anfitrión; null = sin ubicación (o quitarla).
+  exactLocation: Punto | null;
 };
+
+export type Punto = { lat: number; lng: number };
 
 export const FORM_NUEVO: FormAlojamiento = {
   title: '', type: 'habitacion_privada', maxGuests: '1', description: '',
   city: '', country: '', zone: '', nearby: '',
   amenities: [], quickRules: [], houseRules: '', checkInTime: '', checkOutTime: '', languages: [],
   minNights: '1', maxNights: String(MAX_NOCHES), availableFrom: '', availableTo: '',
+  exactLocation: null,
 };
 
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter((x) => typeof x === 'string') as T[]) : []);
@@ -84,11 +91,12 @@ export function aFormulario(a: Partial<AlojamientoPropio> | null | undefined): F
     maxNights: numero(a.maxNights, MAX_NOCHES),
     availableFrom: dia(a.availableFrom),
     availableTo: dia(a.availableTo),
+    exactLocation: puntoValido(a.exactLocation) ? { lat: a.exactLocation.lat, lng: a.exactLocation.lng } : null,
   };
 }
 
-// Estado del formulario → cuerpo de POST/PUT /listings. Las fechas vacías se quitan con null.
-// No lleva `exactLocation`: la posición se marca en F2.12 (o en la web) y así no se pierde.
+// Estado del formulario → cuerpo de POST/PUT /listings. Las fechas vacías se quitan con null y
+// `exactLocation: null` quita la posición (la API recalcula la zona pública al guardar).
 export function datosAlojamiento(f: FormAlojamiento): DatosAlojamiento {
   return {
     title: f.title.trim(),
@@ -109,12 +117,44 @@ export function datosAlojamiento(f: FormAlojamiento): DatosAlojamiento {
     maxNights: Number(f.maxNights),
     availableFrom: f.availableFrom || null,
     availableTo: f.availableTo || null,
+    exactLocation: f.exactLocation ? { lat: f.exactLocation.lat, lng: f.exactLocation.lng } : null,
   };
 }
 
 // ¿Hay algo que guardar respecto al alojamiento guardado (o al formulario vacío si es nuevo)?
 export function hayCambios(f: FormAlojamiento, a: Partial<AlojamientoPropio> | null | undefined): boolean {
   return JSON.stringify(datosAlojamiento(f)) !== JSON.stringify(datosAlojamiento(aFormulario(a)));
+}
+
+// ---- Ubicación en el mapa (F2.12) ----
+
+export function puntoValido(p: unknown): p is Punto {
+  const o = p as { lat?: unknown; lng?: unknown } | null | undefined;
+  return typeof o?.lat === 'number' && typeof o?.lng === 'number' && Number.isFinite(o.lat) && Number.isFinite(o.lng)
+    && Math.abs(o.lat) <= 90 && Math.abs(o.lng) <= 180;
+}
+
+// Punto del mapa o del buscador → { lat, lng } con 6 decimales (~10 cm) y la longitud en ±180.
+export function redondearPunto(p: { lat: number; lng: number } | null | undefined): Punto | null {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return null;
+  const lng = ((((p.lng + 180) % 360) + 360) % 360) - 180;
+  const punto = { lat: Number(p.lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+  return puntoValido(punto) ? punto : null;
+}
+
+export const textoPunto = (p: Punto | null | undefined): string =>
+  (puntoValido(p) ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : '');
+
+// ¿Es la misma posición que la guardada? (si no, la zona pública cambiará al guardar).
+export const mismoPunto = (a: Punto | null | undefined, b: Punto | null | undefined): boolean =>
+  (!a && !b) || (Boolean(a) && Boolean(b) && a?.lat === b?.lat && a?.lng === b?.lng);
+
+// Posición pública (aproximada) guardada: `location` GeoJSON [lng, lat].
+export function zonaPublica(a: { location?: { coordinates?: unknown } | null } | null | undefined): Punto | null {
+  const c = a?.location?.coordinates;
+  if (!Array.isArray(c) || c.length !== 2) return null;
+  const p = { lat: c[1], lng: c[0] };
+  return puntoValido(p) ? p : null;
 }
 
 // Alterna un valor de una lista (servicios, normas).
@@ -237,6 +277,99 @@ export function avisoLoteFotos(subidas: number, total: number, sobran: number): 
   if (total > 1 && subidas < total) partes.push(`Se han añadido ${subidas} de ${total} fotos.`);
   if (sobran) partes.push(avisoSobranFotos(sobran));
   return partes.join(' ');
+}
+
+// ---- Calendario del anfitrión (F2.12, como CalendarioAnfitrion de la web en F2.07) ----
+// Los bloqueos son rangos [start, end) de días 'AAAA-MM-DD' (end = primer día libre, F2.04). En la
+// app se eligen «del día X al Y, ambos incluidos» y a la API se manda end = Y + 1.
+
+export const MAX_NOTA_BLOQUEO = 200;
+export const MAX_DIAS_BLOQUEO = 366;
+export const MESES_CALENDARIO_ANFITRION = 12;
+export const DIAS_CALENDARIO_ANFITRION = 366;
+
+const msDia = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+export const sumarDiasDia = (d: string, n: number): string => new Date(msDia(d) + n * 86400000).toISOString().slice(0, 10);
+export const ultimoDia = (end: string): string => sumarDiasDia(end, -1);
+const diasEntre = (desde: string, hasta: string) => Math.round((msDia(hasta) - msDia(desde)) / 86400000);
+
+export type EleccionBloqueo = { desde: string; hasta: string };
+
+// Toque en el calendario: el primero fija el primer día; el segundo, el último (el mismo día vale:
+// un solo día). Un día anterior al primero, o un toque con los dos ya elegidos, empieza de nuevo.
+export function elegirDiaBloqueo(r: EleccionBloqueo, d: string): EleccionBloqueo {
+  if (!r.desde || r.hasta || d < r.desde) return { desde: d, hasta: '' };
+  return { desde: r.desde, hasta: d };
+}
+
+// Con solo el primer día elegido se bloquea ese día.
+const hastaDe = (r: EleccionBloqueo) => r.hasta || r.desde;
+
+export function validarBloqueo(r: EleccionBloqueo & { nota?: string }, hoy: string): string | null {
+  if (!DIA.test(r.desde ?? '')) return 'Toca en el calendario el primer y el último día que quieres bloquear.';
+  const hasta = hastaDe(r);
+  if (r.desde < hoy) return 'No se pueden bloquear días pasados.';
+  if (hasta < r.desde) return 'El último día no puede ser anterior al primero.';
+  if (diasEntre(r.desde, hasta) + 1 > MAX_DIAS_BLOQUEO) return `Un bloqueo puede durar como mucho ${MAX_DIAS_BLOQUEO} días.`;
+  if ((r.nota ?? '').trim().length > MAX_NOTA_BLOQUEO) return `La nota admite como máximo ${MAX_NOTA_BLOQUEO} caracteres.`;
+  return null;
+}
+
+// Cuerpo de POST /listings/:id/blocks.
+export const bloqueoParaApi = (r: EleccionBloqueo & { nota?: string }): { start: string; end: string; note: string } =>
+  ({ start: r.desde, end: sumarDiasDia(hastaDe(r), 1), note: (r.nota ?? '').trim() });
+
+// Bloqueos que aún no han terminado, por fecha.
+export const bloqueosVigentes = (bloqueos: BloqueoCalendario[] | null | undefined, hoy: string): BloqueoCalendario[] =>
+  (Array.isArray(bloqueos) ? bloqueos : []).filter((b) => b.end > hoy).sort((a, b) => (a.start < b.start ? -1 : 1));
+
+export type EstanciaCalendario = { _id: string; start: string; end: string; guest: UsuarioPublico | null };
+
+// Estancias aceptadas de este alojamiento que aún no han terminado (de GET /stays?role=host).
+// Si la API añade otro estado que ocupe (ESTADOS_OCUPAN, F3.x), añadirlo aquí.
+export function estanciasAceptadas(estancias: EstanciaConDatos[] | null | undefined, listingId: string, hoy: string): EstanciaCalendario[] {
+  return (Array.isArray(estancias) ? estancias : [])
+    .filter((s) => s.status === 'aceptada' && s.listing?._id === listingId && typeof s.checkIn === 'string' && typeof s.checkOut === 'string')
+    .map((s) => ({ _id: s._id, start: s.checkIn.slice(0, 10), end: s.checkOut.slice(0, 10), guest: s.guest ?? null }))
+    .filter((s) => s.end > hoy)
+    .sort((a, b) => (a.start < b.start ? -1 : 1));
+}
+
+export type EstadoDiaAnfitrion = 'pasado' | 'bloqueado' | 'estancia' | 'no_disponible' | 'libre';
+export const TEXTO_ESTADO_ANFITRION: Record<EstadoDiaAnfitrion, string> = {
+  pasado: 'pasado', libre: 'libre', bloqueado: 'bloqueado por ti', estancia: 'estancia aceptada', no_disponible: 'no disponible',
+};
+
+const dentro = (d: string, r: { start: string; end: string }) => r.start <= d && d < r.end;
+
+// Qué pasa un día: 'no_disponible' = fuera de las fechas en que se ofrece o desactivado (de
+// GET /listings/:id/calendar, que también marca bloqueos y estancias: esos se distinguen antes).
+export function estadoDiaAnfitrion(d: string, c: {
+  hoy: string;
+  bloqueos?: BloqueoCalendario[];
+  estancias?: EstanciaCalendario[];
+  noDisponibles?: ReadonlySet<string> | null;
+}): EstadoDiaAnfitrion {
+  if (d < c.hoy) return 'pasado';
+  if ((c.bloqueos ?? []).some((b) => dentro(d, b))) return 'bloqueado';
+  if ((c.estancias ?? []).some((s) => dentro(d, s))) return 'estancia';
+  if (c.noDisponibles?.has(d)) return 'no_disponible';
+  return 'libre';
+}
+
+// «del 3 mar 2027 al 7 mar 2027» / «el 3 mar 2027» (días incluidos). Meses fijos: Hermes no
+// tiene Intl completo.
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const fechaCorta = (d: string) => `${Number(d.slice(8, 10))} ${MESES_CORTOS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+export function textoDias(desde: string, hasta: string): string {
+  if (!DIA.test(desde) || !DIA.test(hasta)) return '';
+  if (desde === hasta) return `el ${fechaCorta(desde)}`;
+  return `del ${fechaCorta(desde)} al ${fechaCorta(hasta)}`;
+}
+
+export function textoNumeroDias(desde: string, hasta: string): string {
+  const n = diasEntre(desde, hasta) + 1;
+  return n === 1 ? '1 día' : `${n} días`;
 }
 
 // ---- Errores de la API ----

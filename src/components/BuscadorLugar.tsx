@@ -20,9 +20,13 @@ type Props = {
   alLimpiar: () => void;
   // Botón a la derecha del campo (p. ej. «Cerca de mí»).
   accesorio?: React.ReactNode;
+  // Solo lugares (formulario del anfitrión, F2.12): sin geocodificación en la API, el campo se
+  // oculta (no hay búsqueda por ciudad) y queda solo el accesorio.
+  soloLugares?: boolean;
+  placeholder?: string;
 };
 
-const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio }: Props) => {
+const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio, soloLugares = false, placeholder }: Props) => {
   const [hay, setHay] = useState<boolean | null>(null); // null = sin saber todavía
   const [valor, setValor] = useState(texto);
   const [lugares, setLugares] = useState<Lugar[] | null>(null); // null = sin lista
@@ -133,6 +137,8 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio }
     alLimpiar();
   };
 
+  if (soloLugares && hay === false) return accesorio ? <View style={styles.fila}>{accesorio}</View> : null;
+
   return (
     <View style={styles.bloque}>
       <View style={styles.fila}>
@@ -152,7 +158,7 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio }
               if (!lugares?.length) setEditando(false);
             }}
             onSubmitEditing={enviar}
-            placeholder={hay === false ? 'Ciudad (p. ej. Madrid)' : '¿Dónde? Ciudad, hospital, barrio…'}
+            placeholder={hay === false ? 'Ciudad (p. ej. Madrid)' : placeholder ?? '¿Dónde? Ciudad, hospital, barrio…'}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             autoCorrect={false}

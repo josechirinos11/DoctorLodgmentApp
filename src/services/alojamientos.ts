@@ -39,6 +39,14 @@ export const alojamientosService = {
   ordenarFotos: (id: string, photos: string[]) =>
     pedir(api.put<AlojamientoPropio>(`/listings/${id}/photos/order`, { photos })),
 
+  // Bloqueo de fechas (F2.04): [start, end), end = primer día libre. Devuelve el alojamiento con
+  // sus bloqueos. 409 BLOQUEO_SOLAPADO, FECHAS_OCUPADAS, DEMASIADOS_BLOQUEOS o CALENDARIO_OCUPADO.
+  bloquear: (id: string, bloqueo: { start: string; end: string; note?: string }) =>
+    pedir(api.post<AlojamientoPropio>(`/listings/${id}/blocks`, bloqueo)),
+
+  desbloquear: (id: string, blockId: string) =>
+    pedir(api.delete<AlojamientoPropio>(`/listings/${id}/blocks/${blockId}`)),
+
   // 404 si la foto ya no es del alojamiento.
   quitarFoto: (id: string, url: string) =>
     pedir(api.delete<AlojamientoPropio>(`/listings/${id}/photos`, { data: { url } })),

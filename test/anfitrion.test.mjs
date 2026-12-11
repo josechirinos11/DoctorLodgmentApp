@@ -7,6 +7,8 @@ import {
   FORM_NUEVO, MAX_FOTOS, MENSAJE_FOTOS_LLENAS, PASOS, aFormulario, alternar, avisoLoteFotos, avisoSobranFotos, datosAlojamiento,
   esBorradoBloqueado, esFotosLlenas, esNoVerificado, esOrdenInvalido, fotosValidas, hacerPortada, hayCambios, huecosFotos,
   mensajeErrorFoto, moverFoto, normalizarHora, textoEstado, textoFotos, validarAlojamiento, validarPaso,
+  bloqueoParaApi, bloqueosVigentes, elegirDiaBloqueo, estadoDiaAnfitrion, estanciasAceptadas, MAX_DIAS_BLOQUEO, mismoPunto,
+  puntoValido, redondearPunto, textoDias, textoNumeroDias, textoPunto, ultimoDia, validarBloqueo, zonaPublica,
 } from '../src/utils/anfitrion.ts';
 
 const valido = { ...FORM_NUEVO, title: 'Habitación cerca del hospital', city: 'Sevilla', country: 'España' };
@@ -32,7 +34,9 @@ test('aFormulario pasa la respuesta de la API al formulario', () => {
   assert.equal(f.availableFrom, '2027-01-01');
   assert.equal(f.availableTo, '2027-06-30');
   assert.deepEqual(f.languages, ['es', 'en']);
-  assert.ok(!('exactLocation' in f));
+  assert.deepEqual(f.exactLocation, { lat: 36.5, lng: -6.3 });
+  assert.equal(aFormulario({ ...guardado, exactLocation: null }).exactLocation, null);
+  assert.equal(aFormulario({ ...guardado, exactLocation: { lat: 95, lng: 0 } }).exactLocation, null);
 });
 
 test('aFormulario de un anuncio antiguo (sin campos de F2.03) usa los valores por defecto', () => {
@@ -46,7 +50,7 @@ test('aFormulario de un anuncio antiguo (sin campos de F2.03) usa los valores po
   assert.equal(aFormulario({ type: 'castillo' }).type, 'habitacion_privada');
 });
 
-test('datosAlojamiento: números, textos recortados, fechas vacías a null y sin exactLocation', () => {
+test('datosAlojamiento: números, textos recortados, fechas vacías a null y exactLocation (null la quita)', () => {
   const d = datosAlojamiento({ ...valido, title: '  Hola  ', maxGuests: '2', minNights: '3', maxNights: '10', availableFrom: '' });
   assert.equal(d.title, 'Hola');
   assert.equal(d.maxGuests, 2);
@@ -54,8 +58,9 @@ test('datosAlojamiento: números, textos recortados, fechas vacías a null y sin
   assert.equal(d.maxNights, 10);
   assert.equal(d.availableFrom, null);
   assert.equal(d.availableTo, null);
-  assert.ok(!('exactLocation' in d));
+  assert.equal(d.exactLocation, null);
   assert.ok(!('isActive' in d));
+  assert.deepEqual(datosAlojamiento({ ...valido, exactLocation: { lat: 37.38, lng: -5.99 } }).exactLocation, { lat: 37.38, lng: -5.99 });
 });
 
 test('hayCambios compara con lo guardado', () => {
@@ -63,6 +68,8 @@ test('hayCambios compara con lo guardado', () => {
   assert.equal(hayCambios(f, guardado), false);
   assert.equal(hayCambios({ ...f, title: 'Otro' }, guardado), true);
   assert.equal(hayCambios({ ...f, title: 'Piso luminoso  ' }, guardado), false);
+  assert.equal(hayCambios({ ...f, exactLocation: { lat: 36.51, lng: -6.3 } }, guardado), true);
+  assert.equal(hayCambios({ ...f, exactLocation: null }, guardado), true);
   assert.equal(hayCambios(FORM_NUEVO, null), false);
   assert.equal(hayCambios({ ...FORM_NUEVO, city: 'Lugo' }, null), true);
 });
@@ -170,4 +177,91 @@ test('textos de la lista', () => {
   assert.equal(textoFotos(0), 'Sin fotos');
   assert.equal(textoFotos(1), '1 foto');
   assert.equal(textoFotos(4), '4 fotos');
+});
+
+// ---- F2.12: ubicación y calendario del anfitrión ----
+
+test('ubicación: redondeo, validez, texto, comparación y zona pública [lng, lat]', () => {
+  assert.deepEqual(redondearPunto({ lat: 37.123456789, lng: -5.987654321 }), { lat: 37.123457, lng: -5.987654 });
+  // Longitudes de Leaflet tras dar la vuelta al mundo.
+  assert.deepEqual(redondearPunto({ lat: 10, lng: 362 }), { lat: 10, lng: 2 });
+  assert.equal(redondearPunto({ lat: 91, lng: 0 }), null);
+  assert.equal(redondearPunto(null), null);
+  assert.equal(redondearPunto({ lat: Number.NaN, lng: 1 }), null);
+  assert.equal(puntoValido({ lat: '1', lng: 2 }), false);
+  assert.equal(textoPunto({ lat: 37.1, lng: -5.9 }), '37.10000, -5.90000');
+  assert.equal(textoPunto(null), '');
+  assert.equal(mismoPunto(null, null), true);
+  assert.equal(mismoPunto({ lat: 1, lng: 2 }, { lat: 1, lng: 2 }), true);
+  assert.equal(mismoPunto({ lat: 1, lng: 2 }, null), false);
+  assert.equal(mismoPunto({ lat: 1, lng: 2 }, { lat: 1, lng: 2.000001 }), false);
+  assert.deepEqual(zonaPublica({ location: { type: 'Point', coordinates: [-6.3, 36.5] } }), { lat: 36.5, lng: -6.3 });
+  assert.equal(zonaPublica({ location: null }), null);
+  assert.equal(zonaPublica(null), null);
+});
+
+test('bloqueos: elegir días, validar y cuerpo para la API (end = primer día libre)', () => {
+  const hoy = '2027-03-10';
+  let r = elegirDiaBloqueo({ desde: '', hasta: '' }, '2027-03-15');
+  assert.deepEqual(r, { desde: '2027-03-15', hasta: '' });
+  assert.deepEqual(elegirDiaBloqueo(r, '2027-03-15'), { desde: '2027-03-15', hasta: '2027-03-15' });
+  assert.deepEqual(elegirDiaBloqueo(r, '2027-03-12'), { desde: '2027-03-12', hasta: '' });
+  r = elegirDiaBloqueo(r, '2027-03-20');
+  assert.deepEqual(r, { desde: '2027-03-15', hasta: '2027-03-20' });
+  assert.deepEqual(elegirDiaBloqueo(r, '2027-03-25'), { desde: '2027-03-25', hasta: '' });
+
+  assert.equal(validarBloqueo(r, hoy), null);
+  assert.equal(validarBloqueo({ desde: '2027-03-15', hasta: '' }, hoy), null);
+  assert.match(validarBloqueo({ desde: '', hasta: '' }, hoy), /primer y el último día/);
+  assert.match(validarBloqueo({ desde: '2027-03-01', hasta: '2027-03-12' }, hoy), /pasados/);
+  assert.match(validarBloqueo({ desde: '2027-03-15', hasta: '2027-03-14' }, hoy), /anterior/);
+  assert.match(validarBloqueo({ desde: '2027-03-15', hasta: '2028-03-15' }, hoy), new RegExp(`${MAX_DIAS_BLOQUEO} días`));
+  assert.match(validarBloqueo({ ...r, nota: 'x'.repeat(201) }, hoy), /200 caracteres/);
+
+  assert.deepEqual(bloqueoParaApi({ ...r, nota: '  Vacaciones ' }), { start: '2027-03-15', end: '2027-03-21', note: 'Vacaciones' });
+  // Un solo día; fin de mes y de año.
+  assert.deepEqual(bloqueoParaApi({ desde: '2027-12-31', hasta: '' }), { start: '2027-12-31', end: '2028-01-01', note: '' });
+  assert.equal(ultimoDia('2027-03-01'), '2027-02-28');
+});
+
+test('calendario del anfitrión: bloqueos vigentes, estancias aceptadas y estado de cada día', () => {
+  const hoy = '2027-03-10';
+  const bloqueos = bloqueosVigentes([
+    { _id: 'b2', start: '2027-04-01', end: '2027-04-05', note: '' },
+    { _id: 'b0', start: '2027-02-01', end: '2027-03-10', note: 'pasado' },
+    { _id: 'b1', start: '2027-03-09', end: '2027-03-12', note: '' },
+  ], hoy);
+  assert.deepEqual(bloqueos.map((b) => b._id), ['b1', 'b2']);
+  assert.deepEqual(bloqueosVigentes(undefined, hoy), []);
+
+  const s = (id, listing, status, checkIn, checkOut) => ({
+    _id: id, listing: listing && { _id: listing }, status, checkIn: `${checkIn}T00:00:00.000Z`, checkOut: `${checkOut}T00:00:00.000Z`,
+    guest: { _id: 'g', name: 'Ana', lastName: 'Ruiz' },
+  });
+  const estancias = estanciasAceptadas([
+    s('e3', 'a1', 'aceptada', '2027-05-01', '2027-05-04'),
+    s('e1', 'a1', 'aceptada', '2027-03-20', '2027-03-22'),
+    s('e2', 'a1', 'pendiente', '2027-03-25', '2027-03-27'),
+    s('e4', 'otro', 'aceptada', '2027-03-25', '2027-03-27'),
+    s('e5', 'a1', 'aceptada', '2027-03-01', '2027-03-10'),
+    s('e6', null, 'aceptada', '2027-03-25', '2027-03-27'),
+  ], 'a1', hoy);
+  assert.deepEqual(estancias.map((e) => [e._id, e.start, e.end]), [['e1', '2027-03-20', '2027-03-22'], ['e3', '2027-05-01', '2027-05-04']]);
+
+  const c = { hoy, bloqueos, estancias, noDisponibles: new Set(['2027-03-11', '2027-03-20', '2027-06-01']) };
+  assert.equal(estadoDiaAnfitrion('2027-03-09', c), 'pasado');
+  assert.equal(estadoDiaAnfitrion('2027-03-11', c), 'bloqueado');
+  assert.equal(estadoDiaAnfitrion('2027-03-12', c), 'libre');
+  assert.equal(estadoDiaAnfitrion('2027-03-20', c), 'estancia');
+  assert.equal(estadoDiaAnfitrion('2027-03-22', c), 'libre');
+  assert.equal(estadoDiaAnfitrion('2027-06-01', c), 'no_disponible');
+  assert.equal(estadoDiaAnfitrion('2027-06-02', { hoy }), 'libre');
+});
+
+test('textos de días del calendario del anfitrión', () => {
+  assert.equal(textoDias('2027-03-15', '2027-03-20'), 'del 15 mar 2027 al 20 mar 2027');
+  assert.equal(textoDias('2027-03-15', '2027-03-15'), 'el 15 mar 2027');
+  assert.equal(textoDias('', '2027-03-15'), '');
+  assert.equal(textoNumeroDias('2027-03-15', '2027-03-15'), '1 día');
+  assert.equal(textoNumeroDias('2027-02-27', '2027-03-02'), '4 días');
 });

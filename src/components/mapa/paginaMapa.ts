@@ -7,8 +7,12 @@ import type { ConfigTeselas } from '../../utils/mapa';
 // Mensajes (JSON):
 //   app → página  window.dl.recibir({ tipo: 'zonas', puntos, encuadre, cerca, encuadrar })
 //                 window.dl.recibir({ tipo: 'seleccion', id })
+//                 window.dl.recibir({ tipo: 'ubicacion', punto, zona })   (modo chincheta, F2.12)
 //   página → app  { tipo: 'listo' } · { tipo: 'movido', bbox } (solo movimientos del usuario)
 //                 { tipo: 'seleccion', id | null } · { tipo: 'enlace', url } · { tipo: 'error', mensaje }
+//                 { tipo: 'punto', lat, lng }   (modo chincheta: chincheta soltada o toque en el mapa)
+// Modo chincheta (F2.12, «Mis alojamientos»): la posición EXACTA del alojamiento, que solo ve su
+// anfitrión, con una chincheta arrastrable, y la zona pública guardada como círculo discontinuo.
 // Los textos de los anuncios no se pintan en la página (la tarjeta del seleccionado la dibuja la
 // app), así que nunca entra HTML con datos de usuarios.
 //
@@ -27,6 +31,9 @@ export type OpcionesPagina = {
   estatico?: boolean;
   // Descripción del mapa para lectores de pantalla.
   etiqueta?: string;
+  // Modo chincheta (F2.12): mensajes 'ubicacion' y 'punto' en vez de zonas y selección.
+  chincheta?: boolean;
+  zoomChincheta?: number;
 };
 
 // JSON seguro dentro de <script>: sin «<» (evita un </script> en la atribución) ni los separadores
@@ -54,6 +61,9 @@ const SCRIPT = `
   }, true);
 
   var fijo = Boolean(C.estatico);
+  var conChincheta = Boolean(C.chincheta);
+  function normLng(x) { return ((((x + 180) % 360) + 360) % 360) - 180; }
+  function r6(x) { return Number(x.toFixed(6)); }
   var mapa = L.map('mapa', {
     zoomControl: false,
     worldCopyJump: true,
@@ -83,9 +93,8 @@ const SCRIPT = `
     var b = mapa.getBounds();
     var o = b.getWest(), s = b.getSouth(), e = b.getEast(), n = b.getNorth();
     if (!(n > s)) return null;
-    var norm = function (x) { return ((((x + 180) % 360) + 360) % 360) - 180; };
     var r = function (x) { return Number(x.toFixed(5)); };
-    if (e - o >= 360) { o = -180; e = 180; } else { o = norm(o); e = norm(e); if (e === -180) e = 180; }
+    if (e - o >= 360) { o = -180; e = 180; } else { o = normLng(o); e = normLng(e); if (e === -180) e = 180; }
     if (o === e) return null;
     return [r(o), r(Math.max(-90, s)), r(e), r(Math.min(90, n))].join(',');
   }
@@ -94,11 +103,78 @@ const SCRIPT = `
     visto = bbox || '';
     if (!programado && bbox) enviar({ tipo: 'movido', bbox: bbox });
   });
-  mapa.on('click', function () { if (!fijo) seleccionar(null, true); });
-  window.addEventListener('resize', function () {
-    porCodigo(function () { mapa.invalidateSize({ pan: false }); });
-    if (pendiente) encuadrar(ultimo, true);
+  mapa.on('click', function (e) {
+    if (fijo) return;
+    if (conChincheta) enviarPunto(e.latlng);
+    else seleccionar(null, true);
   });
+  window.addEventListener('resize', function () {
+    // Con la chincheta se mantiene el centro (el teclado del buscador encoge y estira el mapa).
+    porCodigo(function () { mapa.invalidateSize({ pan: conChincheta, animate: false }); });
+    if (pendiente) encuadrar(ultimo, true);
+    if (ubicacionPendiente) centrarUbicacion(true);
+  });
+
+  // ---- Modo chincheta (F2.12) ----
+  // La chincheta no se mueve sola: la página avisa del punto y la app lo devuelve en 'ubicacion'.
+  // Si el punto que llega es el que mandó la página (arrastre o toque), el mapa no se mueve; si
+  // llega de fuera (buscador, «mi ubicación»), se centra y se acerca.
+  var marca = null;
+  var zonaPublica = null;
+  var enviado = null;
+  var ubicacion = null;
+  var ubicacionPendiente = false;
+  var primeraUbicacion = true;
+  function enviarPunto(ll) {
+    enviado = { lat: r6(ll.lat), lng: r6(normLng(ll.lng)) };
+    enviar({ tipo: 'punto', lat: enviado.lat, lng: enviado.lng });
+  }
+  function centrarUbicacion(forzar) {
+    var tam = mapa.getSize();
+    if (!tam.x || !tam.y) { ubicacionPendiente = true; return; }
+    ubicacionPendiente = false;
+    var m = ubicacion;
+    if (!m) return;
+    var p = m.punto || m.zona;
+    if (!p) {
+      if (forzar) porCodigo(function () { mapa.setView(C.vista.centro, C.vista.zoom, { animate: false }); });
+      return;
+    }
+    if (!forzar && !m.punto) return;
+    porCodigo(function () {
+      mapa.setView([p.lat, p.lng], m.punto ? Math.max(mapa.getZoom(), C.zoomChincheta) : 14, { animate: false });
+    });
+  }
+  function ponerUbicacion(m) {
+    var p = m.punto || null;
+    var propio = Boolean(p && enviado && Math.abs(enviado.lat - p.lat) < 1e-6 && Math.abs(enviado.lng - p.lng) < 1e-6);
+    enviado = null;
+    if (!p) {
+      if (marca) { marca.remove(); marca = null; }
+    } else if (!marca) {
+      marca = L.marker([p.lat, p.lng], {
+        draggable: !fijo, autoPan: true, keyboard: false, interactive: !fijo,
+        title: 'Posición exacta (solo la ves tú)', alt: 'Posición exacta del alojamiento',
+        icon: L.divIcon({ className: 'dl-chincheta', html: '<span></span>', iconSize: [30, 42], iconAnchor: [15, 40] })
+      });
+      marca.on('dragend', function () { enviarPunto(marca.getLatLng()); });
+      marca.addTo(mapa);
+    } else {
+      marca.setLatLng([p.lat, p.lng]);
+    }
+    if (zonaPublica) { zonaPublica.remove(); zonaPublica = null; }
+    if (m.zona) {
+      zonaPublica = L.circle([m.zona.lat, m.zona.lng], {
+        radius: C.radioZonaM, color: C.colores.borde, weight: 2, dashArray: '6 6',
+        fillColor: C.colores.relleno, fillOpacity: 0.2, interactive: false
+      }).addTo(mapa);
+    }
+    ubicacion = { punto: p, zona: m.zona || null };
+    var primera = primeraUbicacion;
+    primeraUbicacion = false;
+    if (primera) centrarUbicacion(true);
+    else if (p && !propio) centrarUbicacion(false);
+  }
 
   var capa = L.layerGroup().addTo(mapa);
   var tu = null;
@@ -193,12 +269,17 @@ const SCRIPT = `
         pintar(true);
       } else if (m.tipo === 'seleccion') {
         seleccionar(m.id || null, false);
+      } else if (m.tipo === 'ubicacion' && conChincheta) {
+        ponerUbicacion(m);
       }
     }
   };
   enviar({ tipo: 'listo' });
 })();
 `;
+
+// Color para el CSS de la página (solo #RRGGBB o #RGB; si no, el verde de la marca).
+const colorCss = (c: string): string => (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c) ? c : '#8BC34A');
 
 export function paginaMapa(o: OpcionesPagina): string {
   const config = {
@@ -208,6 +289,8 @@ export function paginaMapa(o: OpcionesPagina): string {
     vista: o.vistaInicial,
     colores: o.colores,
     estatico: Boolean(o.estatico),
+    chincheta: Boolean(o.chincheta),
+    zoomChincheta: o.zoomChincheta ?? 16,
   };
   const etiqueta = (o.etiqueta || 'Mapa de los alojamientos encontrados (zonas aproximadas)')
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -221,6 +304,12 @@ export function paginaMapa(o: OpcionesPagina): string {
 html, body, #mapa { margin: 0; padding: 0; width: 100%; height: 100%; background: #E8EBE4; }
 .leaflet-control-attribution { font-size: 11px; }
 .leaflet-touch .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; }
+.dl-chincheta { background: none; border: 0; }
+.dl-chincheta span {
+  position: relative; display: block; width: 30px; height: 30px; margin: 0 auto; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); background: ${colorCss(o.colores.relleno)}; border: 3px solid #FFFFFF; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+}
+.dl-chincheta span::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #FFFFFF; }
 </style>
 </head>
 <body>
