@@ -68,9 +68,12 @@ export type BloqueoCalendario = { _id: string; start: FechaDia; end: FechaDia; n
 
 // Lo que recibe el anfitrión de SUS alojamientos (paraDueno de la API: GET /listings/mine,
 // POST/PUT /listings y fotos): además, su posición real (null si no la ha marcado) y sus bloqueos.
+// Y los datos de llegada (F3.03), que solo ve el huésped con la estancia confirmada.
 export type AlojamientoPropio = Alojamiento & {
   exactLocation: { lat: number; lng: number } | null;
   blockedPeriods: BloqueoCalendario[];
+  address?: string;
+  arrivalInstructions?: string;
 };
 // GET /listings (búsqueda) y GET /listings/:id.
 export type AlojamientoConAnfitrion = AlojamientoDe<UsuarioPublico>;
@@ -151,4 +154,7 @@ export type DatosAlojamiento = {
   maxNights?: number | null;
   // F2.01 (F2.12): posición real; null la quita. Si no se envía, no cambia.
   exactLocation?: { lat: number; lng: number } | null;
+  // F3.03: dirección (300) e instrucciones de llegada (2000), privadas; null o '' las vacían.
+  address?: string | null;
+  arrivalInstructions?: string | null;
 };

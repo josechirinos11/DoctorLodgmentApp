@@ -85,7 +85,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar }: Props) => {
         <Ionicons name="eye-off-outline" size={20} color={Colors.info} />
         <Text style={styles.infoTexto}>
           Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de
-          unos 600 m); la dirección se comparte al aceptar una estancia.
+          unos 600 m); el punto exacto y la dirección solo los ve el huésped con la estancia confirmada.
         </Text>
       </View>
 

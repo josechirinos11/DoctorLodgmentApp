@@ -34,11 +34,13 @@ import {
 // Se editan en «Editar perfil» (EditProfileScreen); la tarjeta de verificación lleva a la pantalla
 // de verificación (VerificationScreen, F1.14). «Ver mi perfil público» abre /medico/<mi id> (F1.17).
 // «Mis alojamientos» (F2.11) abre /mis-alojamientos: lista, alta y edición de los alojamientos propios.
+// «Mis estancias» (F3.09) abre /estancias: las que pido y las que recibo como anfitrión.
 
 type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; ruta: string };
 
 const OPCIONES: Opcion[] = [
   { id: 'edit-profile', title: 'Editar perfil', subtitle: 'Foto, datos personales y perfil profesional', icon: 'person-outline', ruta: '/edit-profile' },
+  { id: 'my-stays', title: 'Mis estancias', subtitle: 'Tus viajes y las solicitudes que recibes', icon: 'calendar-outline', ruta: '/estancias' },
   { id: 'my-listings', title: 'Mis alojamientos', subtitle: 'Publica y edita los alojamientos que ofreces', icon: 'home-outline', ruta: '/mis-alojamientos' },
   { id: 'my-photos', title: 'Mis fotos', subtitle: 'Las fotos de tu perfil público', icon: 'camera-outline', ruta: '/my-photos' },
   { id: 'public-profile', title: 'Ver mi perfil público', subtitle: 'Cómo te ven los demás médicos', icon: 'eye-outline', ruta: '/medico/[id]' }, // con mi id al pulsar

@@ -25,6 +25,7 @@ export default function RootLayout() {
         <Stack.Screen name="alojamiento/[id]" />
         <Stack.Screen name="mis-alojamientos/index" />
         <Stack.Screen name="mis-alojamientos/[id]" />
+        <Stack.Screen name="estancias" />
       </Stack>
     </AuthProvider>
   );

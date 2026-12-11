@@ -13,12 +13,13 @@ import {
   textoDias, textoNumeroDias, ultimoDia, validarBloqueo,
 } from '../utils/anfitrion';
 import { DIAS_SEMANA, diaCorto, MESES, noches, semanasDelMes } from '../utils/busqueda';
+import { TEXTO_ESTADO } from '../utils/estancias';
 import { nombreCompleto } from '../utils/perfil';
 
 // Calendario del anfitrión (F2.12, como CalendarioAnfitrion de la web en F2.07): sus bloqueos
-// (crear y borrar, se guardan al momento) y las estancias aceptadas. Los días «no disponibles»
+// (crear y borrar, se guardan al momento) y las estancias que ocupan (aceptadas, confirmadas o en curso). Los días «no disponibles»
 // (fuera de las fechas en que se ofrece, o desactivado) salen de GET /listings/:id/calendar; las
-// estancias aceptadas, de GET /stays?role=host. Se tocan el primer y el último día (ambos
+// estancias, de GET /stays?role=host. Se tocan el primer y el último día (ambos
 // incluidos; uno solo bloquea ese día) y a la API se manda end = último + 1.
 
 type Props = {
@@ -290,7 +291,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
         );
       })}
 
-      <Text style={styles.subtitulo}>Estancias aceptadas</Text>
+      <Text style={styles.subtitulo}>Estancias próximas</Text>
       {errorEstancias ? (
         <View style={styles.filaError}>
           <Text style={[styles.error, styles.flex]}>{errorEstancias}</Text>
@@ -301,14 +302,14 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
       ) : !estancias ? (
         <ActivityIndicator color={Colors.primary} accessibilityLabel="Cargando las estancias" />
       ) : aceptadas.length === 0 ? (
-        <Text style={styles.ayuda}>No hay estancias aceptadas próximas.</Text>
+        <Text style={styles.ayuda}>No hay estancias próximas aceptadas ni confirmadas.</Text>
       ) : aceptadas.map((s) => (
         <View key={s._id} style={styles.fila}>
           <Ionicons name="person-outline" size={20} color={Colors.primaryDark} />
           <View style={styles.flex}>
             <Text style={styles.filaTitulo}>{`${diaCorto(s.start)} → ${diaCorto(s.end)}`}</Text>
             <Text style={styles.ayuda}>
-              {[s.guest ? nombreCompleto(s.guest) : '', textoNoches(s.start, s.end)].filter(Boolean).join(' · ')}
+              {[s.guest ? nombreCompleto(s.guest) : '', textoNoches(s.start, s.end), TEXTO_ESTADO[s.status]?.toLowerCase()].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </View>

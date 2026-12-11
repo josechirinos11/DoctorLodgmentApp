@@ -11,7 +11,10 @@ export const MAX_FOTOS = 10;
 export const MAX_NOCHES = 30;
 export const MAX_HUESPEDES = 10;
 export const MAX_IDIOMAS = 10;
-export const LIMITES = { title: 80, description: 2000, city: 80, country: 80, zone: 80, nearby: 200, houseRules: 1000 } as const;
+export const LIMITES = {
+  title: 80, description: 2000, city: 80, country: 80, zone: 80, nearby: 200, houseRules: 1000,
+  address: 300, arrivalInstructions: 2000, // F3.03
+} as const;
 export const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const IDIOMA_VALIDO = /^[a-z]{2,3}$/;
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,6 +55,9 @@ export type FormAlojamiento = {
   availableTo: string;
   // Posición EXACTA (F2.12): solo la ve el anfitrión; null = sin ubicación (o quitarla).
   exactLocation: Punto | null;
+  // Datos de llegada (F3.03): privados, solo los ve el huésped con la estancia confirmada.
+  address: string;
+  arrivalInstructions: string;
 };
 
 export type Punto = { lat: number; lng: number };
@@ -62,6 +68,7 @@ export const FORM_NUEVO: FormAlojamiento = {
   amenities: [], quickRules: [], houseRules: '', checkInTime: '', checkOutTime: '', languages: [],
   minNights: '1', maxNights: String(MAX_NOCHES), availableFrom: '', availableTo: '',
   exactLocation: null,
+  address: '', arrivalInstructions: '',
 };
 
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter((x) => typeof x === 'string') as T[]) : []);
@@ -92,6 +99,8 @@ export function aFormulario(a: Partial<AlojamientoPropio> | null | undefined): F
     availableFrom: dia(a.availableFrom),
     availableTo: dia(a.availableTo),
     exactLocation: puntoValido(a.exactLocation) ? { lat: a.exactLocation.lat, lng: a.exactLocation.lng } : null,
+    address: texto(a.address),
+    arrivalInstructions: texto(a.arrivalInstructions),
   };
 }
 
@@ -118,6 +127,8 @@ export function datosAlojamiento(f: FormAlojamiento): DatosAlojamiento {
     availableFrom: f.availableFrom || null,
     availableTo: f.availableTo || null,
     exactLocation: f.exactLocation ? { lat: f.exactLocation.lat, lng: f.exactLocation.lng } : null,
+    address: f.address.trim(),
+    arrivalInstructions: f.arrivalInstructions.trim(),
   };
 }
 
@@ -196,6 +207,10 @@ function validarLugar(f: FormAlojamiento): string | null {
   if (largo(f.country, LIMITES.country)) return `El país admite como máximo ${LIMITES.country} caracteres.`;
   if (largo(f.zone, LIMITES.zone)) return `La zona admite como máximo ${LIMITES.zone} caracteres.`;
   if (largo(f.nearby, LIMITES.nearby)) return `«Cerca de» admite como máximo ${LIMITES.nearby} caracteres.`;
+  if (largo(f.address, LIMITES.address)) return `La dirección admite como máximo ${LIMITES.address} caracteres.`;
+  if (largo(f.arrivalInstructions, LIMITES.arrivalInstructions)) {
+    return `Las instrucciones de llegada admiten como máximo ${LIMITES.arrivalInstructions} caracteres.`;
+  }
   return null;
 }
 
@@ -323,21 +338,26 @@ export const bloqueoParaApi = (r: EleccionBloqueo & { nota?: string }): { start:
 export const bloqueosVigentes = (bloqueos: BloqueoCalendario[] | null | undefined, hoy: string): BloqueoCalendario[] =>
   (Array.isArray(bloqueos) ? bloqueos : []).filter((b) => b.end > hoy).sort((a, b) => (a.start < b.start ? -1 : 1));
 
-export type EstanciaCalendario = { _id: string; start: string; end: string; guest: UsuarioPublico | null };
+export type EstanciaCalendario = {
+  _id: string; start: string; end: string; guest: UsuarioPublico | null; status: EstanciaConDatos['status'];
+};
 
-// Estancias aceptadas de este alojamiento que aún no han terminado (de GET /stays?role=host).
-// Si la API añade otro estado que ocupe (ESTADOS_OCUPAN, F3.x), añadirlo aquí.
+// Estados que ocupan las fechas (ESTADOS_OCUPAN de la API, stay.model.js; copia: aquí no se
+// importan valores de otros archivos).
+const ESTADOS_OCUPAN: readonly string[] = ['aceptada', 'confirmada', 'en_curso'];
+
+// Estancias de este alojamiento que ocupan fechas y aún no han terminado (de GET /stays?role=host).
 export function estanciasAceptadas(estancias: EstanciaConDatos[] | null | undefined, listingId: string, hoy: string): EstanciaCalendario[] {
   return (Array.isArray(estancias) ? estancias : [])
-    .filter((s) => s.status === 'aceptada' && s.listing?._id === listingId && typeof s.checkIn === 'string' && typeof s.checkOut === 'string')
-    .map((s) => ({ _id: s._id, start: s.checkIn.slice(0, 10), end: s.checkOut.slice(0, 10), guest: s.guest ?? null }))
+    .filter((s) => ESTADOS_OCUPAN.includes(s.status) && s.listing?._id === listingId && typeof s.checkIn === 'string' && typeof s.checkOut === 'string')
+    .map((s) => ({ _id: s._id, start: s.checkIn.slice(0, 10), end: s.checkOut.slice(0, 10), guest: s.guest ?? null, status: s.status }))
     .filter((s) => s.end > hoy)
     .sort((a, b) => (a.start < b.start ? -1 : 1));
 }
 
 export type EstadoDiaAnfitrion = 'pasado' | 'bloqueado' | 'estancia' | 'no_disponible' | 'libre';
 export const TEXTO_ESTADO_ANFITRION: Record<EstadoDiaAnfitrion, string> = {
-  pasado: 'pasado', libre: 'libre', bloqueado: 'bloqueado por ti', estancia: 'estancia aceptada', no_disponible: 'no disponible',
+  pasado: 'pasado', libre: 'libre', bloqueado: 'bloqueado por ti', estancia: 'estancia', no_disponible: 'no disponible',
 };
 
 const dentro = (d: string, r: { start: string; end: string }) => r.start <= d && d < r.end;

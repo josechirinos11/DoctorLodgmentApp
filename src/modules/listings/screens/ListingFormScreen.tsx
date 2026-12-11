@@ -392,8 +392,27 @@ const ListingFormScreen: React.FC = () => {
               onChangeText={texto('nearby')}
               maxLength={LIMITES.nearby}
               placeholder="Hospitales, recintos de congresos…"
-              ayuda="No escribas la dirección exacta: la compartirás por chat cuando aceptes una estancia."
+              ayuda="Lo ve todo el mundo: no escribas aquí la dirección exacta (va más abajo)."
               autoComplete="off"
+            />
+            <Campo
+              etiqueta="Dirección exacta (opcional)"
+              value={form.address}
+              onChangeText={texto('address')}
+              maxLength={LIMITES.address}
+              placeholder="Calle, número, piso y puerta"
+              ayuda="Privada: solo la verá el huésped cuando confirme su estancia."
+              autoComplete="street-address"
+            />
+            <Campo
+              etiqueta="Instrucciones de llegada (opcional)"
+              value={form.arrivalInstructions}
+              onChangeText={texto('arrivalInstructions')}
+              maxLength={LIMITES.arrivalInstructions}
+              contador={LIMITES.arrivalInstructions}
+              placeholder="Dónde recoger las llaves, cómo entrar, aparcamiento…"
+              ayuda="También privadas: solo las ve el huésped con la estancia confirmada o en curso."
+              multiline
             />
             {UBICACION_DISPONIBLE ? (
               <SelectorUbicacion

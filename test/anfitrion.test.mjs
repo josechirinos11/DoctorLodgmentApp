@@ -37,6 +37,23 @@ test('aFormulario pasa la respuesta de la API al formulario', () => {
   assert.deepEqual(f.exactLocation, { lat: 36.5, lng: -6.3 });
   assert.equal(aFormulario({ ...guardado, exactLocation: null }).exactLocation, null);
   assert.equal(aFormulario({ ...guardado, exactLocation: { lat: 95, lng: 0 } }).exactLocation, null);
+  assert.equal(f.address, '');
+  const conLlegada = aFormulario({ ...guardado, address: 'Calle Ancha 3', arrivalInstructions: 'Llaves en el bar' });
+  assert.equal(conLlegada.address, 'Calle Ancha 3');
+  assert.equal(conLlegada.arrivalInstructions, 'Llaves en el bar');
+});
+
+test('dirección e instrucciones de llegada (F3.03): se recortan, se envían siempre y se validan en «Dónde»', () => {
+  const d = datosAlojamiento({ ...valido, address: '  Calle Ancha 3 ', arrivalInstructions: ' Llaves en el bar ' });
+  assert.equal(d.address, 'Calle Ancha 3');
+  assert.equal(d.arrivalInstructions, 'Llaves en el bar');
+  assert.equal(datosAlojamiento(valido).address, '');
+  assert.equal(validarPaso({ ...valido, address: 'x'.repeat(301) }, 'lugar'), 'La dirección admite como máximo 300 caracteres.');
+  assert.match(validarPaso({ ...valido, arrivalInstructions: 'x'.repeat(2001) }, 'lugar'), /instrucciones de llegada/);
+  assert.equal(validarPaso({ ...valido, address: 'x'.repeat(300), arrivalInstructions: 'y'.repeat(2000) }, 'lugar'), null);
+  const f = aFormulario({ ...guardado, address: 'A' });
+  assert.equal(hayCambios({ ...f, address: 'B' }, { ...guardado, address: 'A' }), true);
+  assert.equal(hayCambios(f, { ...guardado, address: 'A' }), false);
 });
 
 test('aFormulario de un anuncio antiguo (sin campos de F2.03) usa los valores por defecto', () => {
@@ -253,8 +270,16 @@ test('calendario del anfitrión: bloqueos vigentes, estancias aceptadas y estado
     s('e4', 'otro', 'aceptada', '2027-03-25', '2027-03-27'),
     s('e5', 'a1', 'aceptada', '2027-03-01', '2027-03-10'),
     s('e6', null, 'aceptada', '2027-03-25', '2027-03-27'),
+    s('e7', 'a1', 'confirmada', '2027-04-01', '2027-04-03'),
+    s('e8', 'a1', 'en_curso', '2027-03-16', '2027-03-19'),
+    s('e9', 'a1', 'cancelada', '2027-04-10', '2027-04-12'),
+    s('e10', 'a1', 'finalizada', '2027-03-11', '2027-03-13'),
   ], 'a1', hoy);
-  assert.deepEqual(estancias.map((e) => [e._id, e.start, e.end]), [['e1', '2027-03-20', '2027-03-22'], ['e3', '2027-05-01', '2027-05-04']]);
+  // Las que ocupan (aceptada, confirmada, en curso) y no han terminado.
+  assert.deepEqual(estancias.map((e) => [e._id, e.start, e.end, e.status]), [
+    ['e8', '2027-03-16', '2027-03-19', 'en_curso'], ['e1', '2027-03-20', '2027-03-22', 'aceptada'],
+    ['e7', '2027-04-01', '2027-04-03', 'confirmada'], ['e3', '2027-05-01', '2027-05-04', 'aceptada'],
+  ]);
 
   const c = { hoy, bloqueos, estancias, noDisponibles: new Set(['2027-03-11', '2027-03-20', '2027-06-01']) };
   assert.equal(estadoDiaAnfitrion('2027-03-09', c), 'pasado');
