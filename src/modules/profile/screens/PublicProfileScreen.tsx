@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import { LineaValoracion, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
@@ -25,6 +26,7 @@ import { mensajeDeError } from '../../../services/errores';
 import { perfilesService } from '../../../services/perfiles';
 import { referenciasService } from '../../../services/referencias';
 import type { AlojamientoPerfil, PerfilPublico, ReferenciaConAutor, ReferenciasRecibidas } from '../../../types';
+import { conRespuesta, mediasAlojamiento, puedeResponder, resumenPerfil, textoNumValoraciones } from '../../../utils/valoraciones';
 import { miniatura } from '../../../utils/galeria';
 import { esUrl, nombreCompleto, nombreEspecialidad, nombreIdioma } from '../../../utils/perfil';
 import {
@@ -34,11 +36,9 @@ import {
   idDeRuta,
   lugarDe,
   PERFIL_NO_DISPONIBLE,
-  TEXTO_EXPERIENCIA,
   TEXTO_NO_DISPONIBLE,
   textoHuespedes,
   textoReferencias,
-  textoRolAutor,
   textoTipoAlojamiento,
 } from '../../../utils/perfilPublico';
 
@@ -160,13 +160,14 @@ const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil })
   const ladoPx = PixelRatio.getPixelSizeForLayoutSize(ANCHO_FOTO_ALOJAMIENTO);
   const detalles = [textoTipoAlojamiento(alojamiento.type), textoHuespedes(alojamiento.maxGuests)].filter(Boolean).join(' · ');
   const lugar = lugarDe(alojamiento);
+  const medias = mediasAlojamiento(alojamiento.rating);
   return (
     <TouchableOpacity
       style={styles.alojamiento}
       onPress={() => router.push(rutaAlojamiento(alojamiento._id))}
       activeOpacity={0.85}
       accessibilityRole="button"
-      accessibilityLabel={[alojamiento.title, lugar, detalles].filter(Boolean).join('. ')}
+      accessibilityLabel={[alojamiento.title, lugar, detalles, medias && `Valoración ${medias.texto}`].filter(Boolean).join('. ')}
       accessibilityHint="Abre el alojamiento"
     >
       {foto ? (
@@ -180,35 +181,10 @@ const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil })
         <Text style={styles.alojamientoTitulo} numberOfLines={2}>{alojamiento.title}</Text>
         {lugar ? <Text style={styles.textoTenue} numberOfLines={1}>{lugar}</Text> : null}
         {detalles ? <Text style={styles.textoTenue}>{detalles}</Text> : null}
+        {medias ? <LineaValoracion media={medias.media} texto={medias.texto} /> : null}
       </View>
       <Ionicons name="chevron-forward" size={20} color={Colors.accent} style={styles.alojamientoFlecha} />
     </TouchableOpacity>
-  );
-};
-
-const ESTILO_EXPERIENCIA = {
-  positiva: { fondo: 'rgba(139, 195, 74, 0.2)', color: Colors.primaryDark },
-  neutral: { fondo: Colors.surfaceGray, color: Colors.textSecondary },
-  negativa: { fondo: 'rgba(244, 67, 54, 0.12)', color: Colors.error },
-} as const;
-
-const TarjetaReferencia = ({ referencia }: { referencia: ReferenciaConAutor }) => {
-  const autor = nombreCompleto(referencia.author) || 'Médico sin nombre';
-  const exp = ESTILO_EXPERIENCIA[referencia.experience] ?? ESTILO_EXPERIENCIA.neutral;
-  return (
-    <View style={styles.referencia}>
-      <View style={styles.referenciaCabecera}>
-        <AvatarUsuario usuario={referencia.author} tamano={36} />
-        <View style={styles.referenciaAutor}>
-          <Text style={styles.referenciaNombre} numberOfLines={1}>{autor}</Text>
-          <Text style={styles.textoPequeno}>{`${textoRolAutor(referencia.authorRole)} · ${fechaCorta(referencia.createdAt)}`}</Text>
-        </View>
-        <Text style={[styles.chip, { backgroundColor: exp.fondo, color: exp.color }]}>
-          {TEXTO_EXPERIENCIA[referencia.experience] ?? referencia.experience}
-        </Text>
-      </View>
-      <Text style={styles.referenciaTexto}>{referencia.text}</Text>
-    </View>
   );
 };
 
@@ -300,6 +276,12 @@ const PublicProfileScreen: React.FC = () => {
   const lado = Math.floor((width - MARGEN * 2 - HUECO * (COLUMNAS - 1)) / COLUMNAS);
   const ladoPx = PixelRatio.getPixelSizeForLayoutSize(lado);
   const listaRefs = refs.estado === 'listo' ? refs.datos.referencias : [];
+  // El resumen de /references/user/:id es el más reciente; si no ha llegado, el del perfil.
+  const resumenRefs = refs.estado === 'listo' ? refs.datos.resumen : resumen;
+  const medias = resumenPerfil(resumenRefs);
+  const alResponder = (nueva: ReferenciaConAutor | null) => {
+    setRefs((r) => (r.estado === 'listo' ? { estado: 'listo', datos: { ...r.datos, referencias: conRespuesta(r.datos.referencias, nueva) } } : r));
+  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -352,7 +334,7 @@ const PublicProfileScreen: React.FC = () => {
           {centro ? <Dato icono="medkit-outline" texto={centro} etiqueta="Centro de trabajo" /> : null}
           {lugar ? <Dato icono="location-outline" texto={lugar} etiqueta="Ciudad" /> : null}
           {idiomas.length > 0 ? <Dato icono="chatbubbles-outline" texto={idiomas.join(', ')} etiqueta="Idiomas" /> : null}
-          <Dato icono="star-outline" texto={textoReferencias(resumen)} />
+          <Dato icono="star-outline" texto={medias.texto ? `${medias.texto} · ${textoReferencias(resumenRefs)}` : textoReferencias(resumenRefs)} />
           {u.createdAt ? <Text style={styles.textoPequeno}>{`Miembro desde ${fechaCorta(u.createdAt)}`}</Text> : null}
         </View>
 
@@ -387,13 +369,36 @@ const PublicProfileScreen: React.FC = () => {
           </Seccion>
         ) : null}
 
-        <Seccion titulo="Referencias">
+        <Seccion titulo="Valoraciones">
+          {medias.media !== null ? (
+            <View style={styles.resumenValoraciones}>
+              <MediaValoracion media={medias.media} texto={textoNumValoraciones(medias.puntuadas)} />
+              {medias.papeles.map((p) => (
+                <View key={p.papel} style={styles.papel}>
+                  <Text style={styles.papelNombre}>{p.papel}</Text>
+                  <Text style={styles.textoTenue}>{p.texto}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {refs.estado === 'cargando' ? <ActivityIndicator color={Colors.primary} /> : null}
           {refs.estado === 'error' ? <Text style={styles.errorTexto}>{refs.mensaje}</Text> : null}
           {refs.estado === 'listo' && listaRefs.length === 0 ? (
-            <Text style={styles.textoTenue}>Todavía no ha recibido referencias.</Text>
+            <Text style={styles.textoTenue}>Todavía no ha recibido valoraciones.</Text>
           ) : null}
-          {listaRefs.map((r) => <TarjetaReferencia key={r._id} referencia={r} />)}
+          {esPropio && listaRefs.length > 0 ? (
+            <Text style={styles.textoTenue}>Puedes responder una vez a cada valoración que recibes. Tu respuesta es pública.</Text>
+          ) : null}
+          {listaRefs.map((r) => (
+            <TarjetaValoracion
+              key={r._id}
+              referencia={r}
+              conAlojamiento
+              nombreValorado={nombre}
+              puedeResponder={puedeResponder(r, esPropio)}
+              alResponder={alResponder}
+            />
+          ))}
         </Seccion>
       </ScrollView>
 
@@ -620,37 +625,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  referencia: {
+  resumenValoraciones: {
+    gap: 8,
     padding: 12,
     borderRadius: 12,
     backgroundColor: Colors.surface,
-    gap: 8,
   },
-  referenciaCabecera: {
+  papel: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    gap: 6,
   },
-  referenciaAutor: {
-    flex: 1,
-  },
-  referenciaNombre: {
+  papelNombre: {
     color: Colors.text,
     fontSize: 14,
     fontWeight: '600',
-  },
-  referenciaTexto: {
-    color: Colors.text,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  chip: {
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    overflow: 'hidden',
   },
   visor: {
     flex: 1,

@@ -1,4 +1,4 @@
-import type { ResumenReferencias } from './referencia';
+import type { ResumenReferencias, ValoracionAlojamiento } from './referencia';
 import type { UsuarioPublico } from './usuario';
 
 // Alojamientos tal como los devuelve la API (models/listing.model.js). Sin dirección exacta
@@ -56,6 +56,8 @@ export type AlojamientoDe<H> = {
   availableFrom?: string;
   availableTo?: string;
   isActive: boolean;
+  // Medias de las valoraciones visibles de los huéspedes (F3.04; los anteriores pueden no traerla).
+  rating?: ValoracionAlojamiento | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -79,7 +81,7 @@ export type AlojamientoPropio = Alojamiento & {
 export type AlojamientoConAnfitrion = AlojamientoDe<UsuarioPublico>;
 
 // Versión corta en el perfil público (GET /profiles/:id).
-export type AlojamientoPerfil = Pick<Alojamiento, '_id' | 'title' | 'city' | 'country' | 'zone' | 'photos' | 'type' | 'maxGuests'>;
+export type AlojamientoPerfil = Pick<Alojamiento, '_id' | 'title' | 'city' | 'country' | 'zone' | 'photos' | 'type' | 'maxGuests' | 'rating'>;
 // Versión corta dentro de una estancia (GET /stays).
 export type AlojamientoResumen = Pick<Alojamiento, '_id' | 'title' | 'city' | 'country' | 'zone' | 'photos' | 'type'>;
 
@@ -104,6 +106,8 @@ export type FiltrosBusqueda = {
   languages?: string;
   // 'distancia' solo con lat/lng (y es lo que se usa por defecto con ellos).
   sort?: 'distancia' | 'recientes';
+  // Valoración media mínima (1-5, F3.04): los que no tienen valoraciones no salen.
+  minRating?: number;
   page?: number;
 };
 

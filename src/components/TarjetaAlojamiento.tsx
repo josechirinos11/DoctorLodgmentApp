@@ -7,10 +7,12 @@ import { textoDistancia } from '../utils/busqueda';
 import { miniatura } from '../utils/galeria';
 import { esUrl, nombreCompleto } from '../utils/perfil';
 import { lugarDe, textoHuespedes, textoTipoAlojamiento } from '../utils/perfilPublico';
+import { mediasAlojamiento } from '../utils/valoraciones';
 import AvatarUsuario from './AvatarUsuario';
+import { LineaValoracion } from './Valoraciones';
 
 // Tarjeta de un alojamiento en la búsqueda (F2.09): foto de portada (photos[0], miniatura de
-// Cloudinary), tipo, título, zona, huéspedes, distancia («cerca de mí») y anfitrión. `compacta`
+// Cloudinary), tipo, título, valoración media (F3.10), zona, huéspedes, distancia («cerca de mí») y anfitrión. `compacta`
 // = en horizontal, para la tarjeta flotante del mapa. Reutilizable en otros listados (F2.x).
 
 type Props = {
@@ -37,7 +39,8 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
   const host = typeof a.host === 'object' && a.host ? a.host : null;
   const anfitrion = host ? nombreCompleto(host) || 'Médico sin nombre' : '';
 
-  const etiqueta = [a.title, tipo, lugar, detalles, anfitrion && `Anfitrión: ${anfitrion}`].filter(Boolean).join('. ');
+  const medias = mediasAlojamiento(a.rating);
+  const etiqueta = [a.title, tipo, medias && `Valoración ${medias.texto}`, lugar, detalles, anfitrion && `Anfitrión: ${anfitrion}`].filter(Boolean).join('. ');
 
   return (
     <View style={[styles.tarjeta, compacta && styles.tarjetaCompacta]}>
@@ -59,6 +62,7 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
         <View style={[styles.cuerpo, compacta && styles.cuerpoCompacta]}>
           {tipo ? <Text style={styles.chip}>{tipo}</Text> : null}
           <Text style={styles.titulo} numberOfLines={2}>{a.title}</Text>
+          {medias ? <LineaValoracion media={medias.media} texto={medias.texto} /> : null}
           {lugar ? (
             <View style={styles.linea}>
               <Ionicons name="location-outline" size={15} color={Colors.textSecondary} />

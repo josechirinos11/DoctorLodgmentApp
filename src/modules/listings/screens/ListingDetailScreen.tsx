@@ -25,11 +25,13 @@ import AvisoVerificacion from '../../../components/AvisoVerificacion';
 import CalendarioDisponibilidad from '../../../components/CalendarioDisponibilidad';
 import MapaZona from '../../../components/mapa/MapaZona';
 import SolicitudEstancia from '../../../components/SolicitudEstancia';
+import { BarrasSubpuntuaciones, Estrellas, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
 import { mensajeDeError } from '../../../services/errores';
-import type { DetalleAlojamiento } from '../../../types';
+import { referenciasService } from '../../../services/referencias';
+import type { DetalleAlojamiento, ReferenciaConAutor } from '../../../types';
 import {
   ALOJAMIENTO_NO_DISPONIBLE,
   AVISO_SOLICITUD_ENVIADA,
@@ -51,6 +53,10 @@ import { miniatura } from '../../../utils/galeria';
 import { posicion } from '../../../utils/mapa';
 import { estadoVerificacion, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
 import { idDeRuta, lugarDe, textoHuespedes, textoReferencias, textoTipoAlojamiento } from '../../../utils/perfilPublico';
+import {
+  conRespuesta, formatoMedia, type MediasAlojamiento, mediasAlojamiento, puedeResponder, resumenPerfil, textoEstrellas,
+  textoNumValoraciones,
+} from '../../../utils/valoraciones';
 import { abrirMisEstancias } from '../../stays/navegacion';
 
 // Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
@@ -114,6 +120,62 @@ const Dato = ({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: 
     <Text style={styles.datoTexto}>{texto}</Text>
   </View>
 );
+
+// Valoraciones del alojamiento (F3.10, como la web F3.07): medias (Listing.rating) y las que
+// dejaron los huéspedes, ya publicadas (doble ciego). El anfitrión puede responder una vez a cada una.
+const Valoraciones = ({ listingId, medias, propio, nombreAnfitrion, intento }: {
+  listingId: string;
+  medias: MediasAlojamiento | null;
+  propio: boolean;
+  nombreAnfitrion: string;
+  intento: number;
+}) => {
+  const [lista, setLista] = useState<ReferenciaConAutor[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const control = new AbortController();
+    let vivo = true;
+    referenciasService
+      .deAlojamiento(listingId, control.signal)
+      .then((d) => {
+        if (!vivo) return;
+        setLista(d.referencias);
+        setError(null);
+      })
+      .catch((e) => vivo && setError(mensajeDeError(e, 'No se pudieron cargar las valoraciones.')));
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [listingId, intento]);
+  const alResponder = (nueva: ReferenciaConAutor | null) => setLista((l) => (l ? conRespuesta(l, nueva) : l));
+  return (
+    <Seccion titulo="Valoraciones">
+      {medias ? (
+        <View style={styles.bloque}>
+          <MediaValoracion media={medias.media} texto={textoNumValoraciones(medias.total)} />
+          <BarrasSubpuntuaciones subpuntuaciones={medias.subpuntuaciones} />
+        </View>
+      ) : (
+        <Text style={styles.textoTenue}>Todavía no tiene valoraciones con puntuación.</Text>
+      )}
+      {lista === null && !error ? <ActivityIndicator color={Colors.primary} /> : null}
+      {error && lista === null ? <Text style={styles.textoTenue}>{error}</Text> : null}
+      {propio && lista && lista.length > 0 ? (
+        <Text style={styles.textoTenue}>Puedes responder una vez a cada valoración. Tu respuesta es pública.</Text>
+      ) : null}
+      {(lista ?? []).map((r) => (
+        <TarjetaValoracion
+          key={r._id}
+          referencia={r}
+          nombreValorado={nombreAnfitrion}
+          puedeResponder={puedeResponder(r, propio)}
+          alResponder={alResponder}
+        />
+      ))}
+    </Seccion>
+  );
+};
 
 const Estado = ({ icono, titulo, texto, reintentar }: {
   icono: keyof typeof Ionicons.glyphMap;
@@ -365,6 +427,9 @@ const ListingDetailScreen: React.FC = () => {
   const normas = normasDelAnuncio(a);
   const fechasOfrecidas = textoFechasOfrecidas(a);
   const punto = posicion(a);
+  const medias = mediasAlojamiento(a.rating);
+  const comoAnfitrion = resumenPerfil(referenciasAnfitrion).papeles.find((p) => p.papel === 'Como anfitrión');
+  const textoAnfitrion = [comoAnfitrion && `${comoAnfitrion.texto} como anfitrión`, textoReferencias(referenciasAnfitrion)].filter(Boolean).join(' · ');
   const descripcion = (a.description ?? '').trim();
   const cerca = (a.nearby ?? '').trim();
   const verificado = estadoVerificacion(user) === 'verificado';
@@ -401,6 +466,12 @@ const ListingDetailScreen: React.FC = () => {
             {lugar ? <Text style={styles.textoTenue}>{lugar}</Text> : null}
             <View style={styles.chips}>
               {textoTipoAlojamiento(a.type) ? <Text style={[styles.chip, styles.chipLima]}>{textoTipoAlojamiento(a.type)}</Text> : null}
+              {medias ? (
+                <View style={[styles.chip, styles.chipValoracion]} accessible accessibilityLabel={`Valoración: ${textoEstrellas(medias.media)}, ${textoNumValoraciones(medias.total)}`}>
+                  <Estrellas valor={medias.media} tamano={12} />
+                  <Text style={styles.chipTexto}>{`${formatoMedia(medias.media)} · ${textoNumValoraciones(medias.total)}`}</Text>
+                </View>
+              ) : null}
               {textoHuespedes(a.maxGuests) ? <Text style={styles.chip}>{`Hasta ${textoHuespedes(a.maxGuests)}`}</Text> : null}
               {fechasOfrecidas ? <Text style={styles.chip}>{fechasOfrecidas}</Text> : null}
             </View>
@@ -482,6 +553,8 @@ const ListingDetailScreen: React.FC = () => {
             </Seccion>
           ) : null}
 
+          <Valoraciones listingId={a._id} medias={medias} propio={propio} nombreAnfitrion={nombreAnfitrion} intento={intento} />
+
           {host ? (
             <Seccion titulo="Anfitrión">
               <TouchableOpacity
@@ -489,7 +562,7 @@ const ListingDetailScreen: React.FC = () => {
                 onPress={() => router.push(`/medico/${host._id}`)}
                 activeOpacity={0.85}
                 accessibilityRole="button"
-                accessibilityLabel={`Anfitrión: ${nombreAnfitrion}. ${textoReferencias(referenciasAnfitrion)}`}
+                accessibilityLabel={`Anfitrión: ${nombreAnfitrion}. ${textoAnfitrion}`}
                 accessibilityHint="Abre su perfil"
               >
                 <AvatarUsuario usuario={host} tamano={52} />
@@ -503,7 +576,7 @@ const ListingDetailScreen: React.FC = () => {
                     />
                     <Text style={styles.textoPequeno}>{host.isActive ? 'Título verificado' : 'Título sin verificar'}</Text>
                   </View>
-                  <Text style={styles.textoTenue}>{textoReferencias(referenciasAnfitrion)}</Text>
+                  <Text style={styles.textoTenue}>{textoAnfitrion}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={Colors.accent} />
               </TouchableOpacity>
@@ -672,6 +745,15 @@ const styles = StyleSheet.create({
   },
   chipLima: {
     backgroundColor: 'rgba(139, 195, 74, 0.25)',
+  },
+  chipValoracion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  chipTexto: {
+    color: Colors.text,
+    fontSize: 13,
   },
   avisoInactivo: {
     color: Colors.text,

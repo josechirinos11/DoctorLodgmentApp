@@ -12,6 +12,8 @@ const b = (cambios = {}) => ({ ...BUSQUEDA_INICIAL, ...cambios });
 
 test('consulta: sin filtros no envía nada', () => {
   assert.deepEqual(consulta(BUSQUEDA_INICIAL), {});
+  assert.deepEqual(consulta(b({ valoracion: 4 })), { minRating: 4 });
+  assert.deepEqual(consulta(b({ valoracion: 7 })), {});
 });
 
 test('consulta: listas como "a,b", huéspedes, fechas y página', () => {
@@ -95,6 +97,7 @@ test('textos y utilidades', () => {
   assert.deepEqual(alternar(['a'], 'b'), ['a', 'b']);
   assert.deepEqual(alternar(['a', 'b'], 'a'), ['b']);
   assert.equal(cuantosFiltros(b({ tipos: ['sofa'], servicios: ['wifi', 'cocina'] })), 3);
+  assert.equal(cuantosFiltros(b({ tipos: ['sofa'], valoracion: 4 })), 2);
   assert.deepEqual(unirPaginas([{ _id: '1' }, { _id: '2' }], [{ _id: '2' }, { _id: '3' }]).map((a) => a._id), ['1', '2', '3']);
   assert.match(textoVacio(b()), /Todavía no hay/);
   assert.match(textoVacio(b({ donde: { modo: 'zona', bbox: 'x', etiqueta: 'y' } })), /mover el mapa/);

@@ -23,6 +23,7 @@ export type Busqueda = {
   guests: number; // 0 = sin indicar
   tipos: TipoAlojamiento[];
   servicios: Servicio[];
+  valoracion: number; // valoración media mínima (minRating 1-5), 0 = cualquiera
   radio: number; // km, solo con «cerca de mí»
   orden: Orden; // solo con «cerca de mí»
 };
@@ -39,6 +40,7 @@ export const BUSQUEDA_INICIAL: Busqueda = {
   guests: 0,
   tipos: [],
   servicios: [],
+  valoracion: 0,
   radio: RADIO_POR_DEFECTO,
   orden: 'distancia',
 };
@@ -109,6 +111,7 @@ export function consulta(b: Busqueda, pagina = 1): FiltrosBusqueda {
   if (b.guests > 0) f.guests = b.guests;
   if (b.tipos.length) f.type = b.tipos.join(',');
   if (b.servicios.length) f.amenities = b.servicios.join(',');
+  if (Number.isInteger(b.valoracion) && b.valoracion >= 1 && b.valoracion <= 5) f.minRating = b.valoracion;
   if (pagina > 1) f.page = pagina;
   return f;
 }
@@ -116,8 +119,9 @@ export function consulta(b: Busqueda, pagina = 1): FiltrosBusqueda {
 export const alternar = <T>(lista: readonly T[], valor: T): T[] =>
   lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor];
 
-// Número de filtros extra marcados (tipos y servicios), para el contador del botón «Filtros».
-export const cuantosFiltros = (b: Pick<Busqueda, 'tipos' | 'servicios'>): number => b.tipos.length + b.servicios.length;
+// Número de filtros extra marcados (tipos, servicios y valoración mínima), para el contador del botón «Filtros».
+export const cuantosFiltros = (b: Pick<Busqueda, 'tipos' | 'servicios'> & { valoracion?: number }): number =>
+  b.tipos.length + b.servicios.length + (b.valoracion ? 1 : 0);
 
 export const textoTotal = (total: number): string => (total === 1 ? '1 alojamiento' : `${total} alojamientos`);
 

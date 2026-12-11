@@ -20,6 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import MapaUbicacion from '../../../components/mapa/MapaUbicacion';
+import { ValoracionEstancia } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { mensajeDeError } from '../../../services/errores';
@@ -28,7 +29,7 @@ import type { EstanciaConDatos, RolEstancia } from '../../../types';
 import { fotosDe, TEXTO_MOTIVO } from '../../../utils/alojamiento';
 import {
   accionesVisibles, AVISO_TRAS_ACCION, avisoLlegada, type BotonAccion, debeRecargar, enlaceMapa, explicacionEstado,
-  llegadaVisible, mensajeErrorAccion, pasosEstancia, puedeValorar, rolDeParametro, separarEstancias, TEXTO_ESTADO,
+  llegadaVisible, mensajeErrorAccion, pasosEstancia, rolDeParametro, separarEstancias, TEXTO_ESTADO,
   textoFechasEstancia, TONO_ESTADO, type TonoEstado,
 } from '../../../utils/estancias';
 import { miniatura } from '../../../utils/galeria';
@@ -49,8 +50,9 @@ import { rutaAlojamiento } from '../../search/navegacion';
 
 // F6.09 (chat): al existir, poner a true y darle destino en `escribir`.
 const ESCRIBIR_DISPONIBLE = false;
-// F3.10 (valoraciones): al existir, poner a true y abrir el formulario en `valorar`.
-const VALORAR_DISPONIBLE = false;
+// F3.10 (valoraciones): bloque «Valoraciones» de las estancias finalizadas (components/Valoraciones.tsx):
+// plazo y doble ciego, «Valorar» (sale con review.canReview), la mía y la del otro, y «Responder».
+const VALORAR_DISPONIBLE = true;
 
 const PESTANAS: { rol: RolEstancia; texto: string; vacio: string }[] = [
   { rol: 'guest', texto: 'Mis viajes', vacio: 'Aún no has solicitado ninguna estancia.' },
@@ -186,8 +188,10 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
     ]);
   };
 
-  const valorar = () => {
-    Alert.alert('Valorar la estancia', 'Muy pronto podrás valorar desde la app; mientras tanto, puedes hacerlo desde la web, en «Estancias».');
+  // Tras valorar se recarga la lista: si el otro ya había valorado, se publican las dos.
+  const valorada = () => {
+    alNota(s._id, { hecho: 'Valoración enviada.' });
+    alDesfasar();
   };
 
   return (
@@ -246,11 +250,12 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
 
       <Text style={styles.explicacion}>{explicacionEstado(s, rol)}</Text>
       <Llegada estancia={s} rol={rol} />
+      {VALORAR_DISPONIBLE ? <ValoracionEstancia estancia={s} rol={rol} alCambiar={alDesfasar} alValorada={valorada} /> : null}
 
       {hecho ? <Text style={styles.ok} accessibilityLiveRegion="polite">{hecho}</Text> : null}
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
-      {botones.length > 0 || ESCRIBIR_DISPONIBLE || puedeValorar(s) ? (
+      {botones.length > 0 || ESCRIBIR_DISPONIBLE ? (
         <View style={styles.filaBotones}>
           {botones.map((b) => (
             <TouchableOpacity
@@ -269,12 +274,6 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
               </Text>
             </TouchableOpacity>
           ))}
-          {puedeValorar(s) ? (
-            <TouchableOpacity style={styles.botonContorno} onPress={VALORAR_DISPONIBLE ? undefined : valorar} accessibilityRole="button">
-              <Ionicons name="star-outline" size={16} color={Colors.primaryDark} />
-              <Text style={styles.botonContornoTexto}>Valorar</Text>
-            </TouchableOpacity>
-          ) : null}
           {ESCRIBIR_DISPONIBLE && otro ? (
             <TouchableOpacity style={styles.botonContorno} accessibilityRole="button">
               <Ionicons name="chatbubble-outline" size={16} color={Colors.primaryDark} />

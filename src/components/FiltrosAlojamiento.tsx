@@ -6,11 +6,12 @@ import Colors from '../constants/Colors';
 import { SERVICIOS, TIPOS_ALOJAMIENTO } from '../types';
 import { alternar, type Busqueda, MAX_HUESPEDES, type Orden, RADIOS_KM, TEXTO_SERVICIO } from '../utils/busqueda';
 import { textoTipoAlojamiento } from '../utils/perfilPublico';
+import { MINIMOS_VALORACION, textoMinimo } from '../utils/valoraciones';
 
-// Filtros de la búsqueda de alojamientos (F2.09): huéspedes, tipo (alguno), servicios (todos)
-// y, con «cerca de mí», el radio y el orden. Se editan en borrador y se aplican al pulsar.
+// Filtros de la búsqueda de alojamientos (F2.09): huéspedes, tipo (alguno), servicios (todos),
+// valoración media mínima (F3.10) y, con «cerca de mí», el radio y el orden. Se editan en borrador y se aplican al pulsar.
 
-type Filtros = Pick<Busqueda, 'guests' | 'tipos' | 'servicios' | 'radio' | 'orden'>;
+type Filtros = Pick<Busqueda, 'guests' | 'tipos' | 'servicios' | 'valoracion' | 'radio' | 'orden'>;
 
 type Props = {
   visible: boolean;
@@ -20,7 +21,7 @@ type Props = {
   alAplicar: (filtros: Filtros) => void;
 };
 
-const VACIOS: Pick<Filtros, 'guests' | 'tipos' | 'servicios'> = { guests: 0, tipos: [], servicios: [] };
+const VACIOS: Pick<Filtros, 'guests' | 'tipos' | 'servicios' | 'valoracion'> = { guests: 0, tipos: [], servicios: [], valoracion: 0 };
 
 const Chip = ({ texto, activo, onPress }: { texto: string; activo: boolean; onPress: () => void }) => (
   <TouchableOpacity
@@ -100,6 +101,17 @@ const FiltrosAlojamiento = ({ visible, valor, cerca, alCerrar, alAplicar }: Prop
           <Grupo titulo="Servicios" ayuda="Que tenga todos los marcados.">
             {SERVICIOS.map((s) => (
               <Chip key={s} texto={TEXTO_SERVICIO[s]} activo={f.servicios.includes(s)} onPress={() => setF((x) => ({ ...x, servicios: alternar(x.servicios, s) }))} />
+            ))}
+          </Grupo>
+
+          <Grupo titulo="Valoración media mínima" ayuda="Los alojamientos sin valoraciones no salen con este filtro.">
+            {[0, ...MINIMOS_VALORACION].map((v) => (
+              <Chip
+                key={v}
+                texto={v === 0 ? 'Cualquiera' : textoMinimo(v)}
+                activo={(f.valoracion ?? 0) === v}
+                onPress={() => setF((x) => ({ ...x, valoracion: v }))}
+              />
             ))}
           </Grupo>
 

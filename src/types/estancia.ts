@@ -1,4 +1,5 @@
 import type { AlojamientoResumen, FechaDia } from './alojamiento';
+import type { Referencia } from './referencia';
 import type { UsuarioPublico } from './usuario';
 
 // Estancias (models/stay.model.js): solicitud de un médico (huésped) en el alojamiento de
@@ -40,13 +41,15 @@ export type LlegadaEstancia = {
   exactLocation: { lat: number; lng: number } | null;
 };
 
-// Valoraciones de una estancia finalizada (F3.04; null si no lo está). Las usa F3.10.
+// Valoraciones de una estancia finalizada (F3.04; null si no lo está), F3.10. `deadline` = primer
+// instante fuera de plazo; `mine` = la mía (aunque siga a ciegas para el otro); `other` = la del
+// otro solo cuando ya es visible; `otherSubmitted` = el otro ya ha valorado (sin contenido).
 export type ValoracionDeEstancia = {
   deadline: string;
   canReview: boolean;
-  mine: Record<string, unknown> | null;
+  mine: Referencia | null;
   otherSubmitted: boolean;
-  other: Record<string, unknown> | null;
+  other: Referencia | null;
 };
 
 // `L` es el alojamiento y `U` cada usuario: sus ids, o sus datos cuando la API los rellena.
