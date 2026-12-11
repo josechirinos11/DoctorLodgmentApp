@@ -154,3 +154,12 @@ test('paginaMapa: modo chincheta (F2.12) con su estilo y script válido', () => 
   // Un color raro no entra en el CSS.
   assert.ok(paginaMapa(opciones({ colores: { relleno: 'red;}</style>', borde: '#000', bordeActivo: '#000', tu: '#000' } })).includes('background: #8BC34A'));
 });
+
+test('paginaMapa: puntos exactos (F4.09, sede de los eventos) con script válido', () => {
+  const html = paginaMapa(opciones({ exactos: true, etiqueta: 'Mapa con la sede de los eventos encontrados' }));
+  assert.ok(html.includes('"exactos":true'));
+  assert.ok(html.includes('!C.exactos && mapa.getZoom() >= C.zoomZonas'));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.doesNotThrow(() => new Function(scripts[1]));
+  assert.ok(paginaMapa(opciones()).includes('"exactos":false'));
+});

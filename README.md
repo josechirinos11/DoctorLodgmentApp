@@ -135,7 +135,7 @@ DoctorLodgmentApp/
 │   │   ├── auth/        LoginScreen, SignUpScreen
 │   │   ├── home/        HomeScreen
 │   │   ├── search/      SearchScreen
-│   │   ├── events/      EventsScreen
+│   │   ├── events/      EventsScreen (+ components/ BuscarEventos, EventosQueVoy; navegacion.ts)
 │   │   ├── messages/    MessagesScreen
 │   │   ├── profile/     ProfileScreen, EditProfileScreen, MyPhotosScreen
 │   │   └── settings/    SettingsScreen, ChangePasswordScreen, PrivacyScreen
@@ -143,7 +143,7 @@ DoctorLodgmentApp/
 │   ├── constants/       # Colores
 │   ├── context/         # AuthContext (sesión)
 │   ├── services/        # sesion.ts (cliente `api`, token) + un servicio por dominio:
-│   │                    #   auth, usuarios, alojamientos, estancias, referencias, perfiles, chat, especialidades
+│   │                    #   auth, usuarios, alojamientos, estancias, eventos, referencias, perfiles, chat, especialidades
 │   │                    #   errores.ts (ErrorApi) y peticion.ts (utilidades comunes)
 │   ├── types/           # Tipos de las respuestas de la API (Usuario, Alojamiento, Estancia...)
 │   ├── utils/           # fechas.ts (días AAAA-MM-DD de la API), perfil.ts (registro, especialidades, email)
@@ -167,7 +167,7 @@ DoctorLodgmentApp/
 | --- | --- | --- |
 | Inicio | `/home` | Próximamente: feed de publicaciones |
 | Buscar | `/search` | Próximamente: alojamientos con lista y mapa |
-| Congresos | `/events` | Próximamente: eventos médicos |
+| Congresos | `/events` | Eventos de `GET /events` con texto, lugar, fechas y filtros, en lista o mapa; «A los que voy» (`GET /events/attending`). Detalle: F4.10 (`/evento/<id>`) |
 | Mensajes | `/messages` | Próximamente: chat entre médicos |
 | Perfil | `/profile` | Datos de la sesión, accesos a editar perfil, fotos, ajustes, contraseña y privacidad; cerrar sesión |
 

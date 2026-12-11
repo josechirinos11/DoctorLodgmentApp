@@ -1,0 +1,141 @@
+// Pruebas de la pestaña Congresos (F4.09, `npm test`): mismos criterios que la web
+// (src/logica/eventos.js) sobre GET /events y GET /events/attending.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  BUSQUEDA_EVENTOS_INICIAL, consultaEventos, cuantosFiltrosEventos, diaDe, elegirDiaEventos, especialidadesEvento, fechaEvento,
+  hayFiltrosEventos, hoyUTC, lugarEvento, mensajeErrorEventos, momentoEvento, puntoSede, puntosEventos, textoAsistentes,
+  textoBuscable, textoFechasEvento, textoRangoEventos, textoSinUbicacionEventos, textoTotalBusqueda, textoTotalEventos, textoVacioEventos,
+  validarBusquedaEventos,
+} from '../src/utils/eventos.ts';
+
+const busqueda = (cambios = {}) => ({ ...BUSQUEDA_EVENTOS_INICIAL, ...cambios });
+
+test('consultaEventos: sin vacíos, listas con comas y página', () => {
+  assert.deepEqual(consultaEventos(busqueda()), {});
+  assert.deepEqual(
+    consultaEventos(busqueda({
+      q: '  cardio   madrid ',
+      country: ' España ',
+      from: '2027-01-10',
+      to: '2027-01-20',
+      specialty: ['cardiology', 'neurology'],
+      languages: ['es', 'en'],
+      type: ['congreso', 'curso'],
+      modality: ['presencial'],
+    }), 3),
+    {
+      q: 'cardio madrid', country: 'España', from: '2027-01-10', to: '2027-01-20', specialty: 'cardiology,neurology', languages: 'es,en',
+      type: 'congreso,curso', modality: 'presencial', page: 3,
+    },
+  );
+  // Ciudad escrita a mano.
+  assert.deepEqual(consultaEventos(busqueda({ donde: { modo: 'ciudad', city: ' Sevilla ' } })), { city: 'Sevilla' });
+  // Solo «desde» o solo «hasta».
+  assert.deepEqual(consultaEventos(busqueda({ from: '2027-01-10' })), { from: '2027-01-10' });
+  assert.deepEqual(consultaEventos(busqueda({ to: '2027-01-10' })), { to: '2027-01-10' });
+  // Fechas mal escritas no se envían.
+  assert.deepEqual(consultaEventos(busqueda({ from: '2027-02-30' })), {});
+});
+
+test('consultaEventos: la zona del mapa no se mezcla con ciudad ni país', () => {
+  const zona = { modo: 'zona', bbox: '-3.9,40.3,-3.5,40.6', etiqueta: 'Madrid' };
+  assert.deepEqual(consultaEventos(busqueda({ donde: zona })), { bbox: '-3.9,40.3,-3.5,40.6' });
+  assert.deepEqual(consultaEventos(busqueda({ donde: zona, country: 'España' })), { country: 'España' });
+});
+
+test('validarBusquedaEventos: lo que la API rechazaría', () => {
+  assert.equal(validarBusquedaEventos(busqueda()), null);
+  assert.match(validarBusquedaEventos(busqueda({ q: 'a' })), /al menos 2/);
+  assert.match(validarBusquedaEventos(busqueda({ q: 'x'.repeat(101) })), /como mucho 100/);
+  assert.match(validarBusquedaEventos(busqueda({ from: '2027-13-01' })), /desde/);
+  assert.match(validarBusquedaEventos(busqueda({ from: '2027-01-10', to: '2027-01-09' })), /anterior/);
+  assert.equal(validarBusquedaEventos(busqueda({ from: '2027-01-10', to: '2027-01-10' })), null);
+  assert.equal(textoBuscable(''), true);
+  assert.equal(textoBuscable(' a '), false);
+  assert.equal(textoBuscable('ab'), true);
+});
+
+test('contadores de filtros y textos de la lista', () => {
+  assert.equal(cuantosFiltrosEventos(busqueda()), 0);
+  assert.equal(cuantosFiltrosEventos(busqueda({ country: 'Portugal', specialty: ['a', 'b'], type: ['curso'] })), 4);
+  assert.equal(hayFiltrosEventos(busqueda()), false);
+  assert.equal(hayFiltrosEventos(busqueda({ q: 'congreso' })), true);
+  assert.equal(textoTotalEventos(1), '1 evento');
+  assert.equal(textoTotalEventos(11), '11 eventos');
+  assert.equal(textoTotalBusqueda(1, true), '1 evento próximo o en curso');
+  assert.equal(textoTotalBusqueda(3, true), '3 eventos próximos o en curso');
+  assert.equal(textoTotalBusqueda(3, false), '3 eventos');
+  assert.match(textoVacioEventos(busqueda()).titulo, /próximos/);
+  assert.match(textoVacioEventos(busqueda({ q: 'zz' })).texto, /otras fechas/);
+  assert.match(textoVacioEventos(busqueda({ donde: { modo: 'zona', bbox: '1,1,2,2', etiqueta: 'x' } })).texto, /mapa/);
+});
+
+test('fechas de los eventos: días UTC, último día incluido', () => {
+  assert.equal(diaDe('2026-12-18T00:00:00.000Z'), '2026-12-18');
+  assert.equal(diaDe('nada'), '');
+  assert.equal(fechaEvento('2026-12-18T00:00:00.000Z'), '18 dic 2026');
+  assert.equal(textoFechasEvento({ startDate: '2026-12-18T00:00:00.000Z', endDate: '2026-12-18T00:00:00.000Z' }), '18 dic 2026');
+  assert.equal(textoFechasEvento({ startDate: '2027-01-25T00:00:00.000Z', endDate: '2027-01-27T00:00:00.000Z' }), '25–27 ene 2027');
+  assert.equal(textoFechasEvento({ startDate: '2027-01-30T00:00:00.000Z', endDate: '2027-02-02T00:00:00.000Z' }), '30 ene – 2 feb 2027');
+  assert.equal(textoFechasEvento({ startDate: '2026-12-30T00:00:00.000Z', endDate: '2027-01-02T00:00:00.000Z' }), '30 dic 2026 – 2 ene 2027');
+  assert.equal(textoFechasEvento({}), '');
+  const e = { startDate: '2026-12-10T00:00:00.000Z', endDate: '2026-12-12T00:00:00.000Z' };
+  assert.equal(momentoEvento(e, '2026-12-09'), 'proximo');
+  assert.equal(momentoEvento(e, '2026-12-10'), 'en_curso');
+  assert.equal(momentoEvento(e, '2026-12-12'), 'en_curso');
+  assert.equal(momentoEvento(e, '2026-12-13'), 'terminado');
+  assert.equal(hoyUTC(new Date('2026-12-11T23:30:00Z')), '2026-12-11');
+});
+
+test('lugar, asistentes y especialidades como la web', () => {
+  assert.equal(lugarEvento({ city: 'Madrid', country: 'España', modality: 'presencial' }), 'Madrid, España');
+  assert.equal(lugarEvento({ city: 'Madrid', country: 'España', modality: 'online' }), 'Online');
+  assert.equal(lugarEvento({ city: 'Lisboa', country: 'Portugal', modality: 'hibrida' }), 'Lisboa, Portugal · también online');
+  assert.equal(lugarEvento({ city: '', country: '', modality: 'hibrida' }), 'Híbrido');
+  assert.equal(textoAsistentes(0), 'Nadie apuntado todavía');
+  assert.equal(textoAsistentes(undefined), 'Nadie apuntado todavía');
+  assert.equal(textoAsistentes(1), '1 asistente');
+  assert.equal(textoAsistentes(4), '4 asistentes');
+  const catalogo = [{ code: 'cardiology', name: { es: 'Cardiología', en: 'Cardiology' } }];
+  assert.deepEqual(especialidadesEvento({ specialties: ['cardiology', 'otra'] }, catalogo), ['Cardiología', 'otra']);
+  assert.deepEqual(especialidadesEvento({ specialties: ['cardiology'] }, null), ['cardiology']);
+  assert.deepEqual(especialidadesEvento({}, catalogo), []);
+});
+
+test('mapa: la sede exacta de los eventos con posición (los online no)', () => {
+  const madrid = { _id: 'a', title: 'Congreso', modality: 'presencial', location: { type: 'Point', coordinates: [-3.6, 40.46] } };
+  assert.deepEqual(puntoSede(madrid), { lat: 40.46, lng: -3.6 });
+  assert.equal(puntoSede({ ...madrid, modality: 'online' }), null);
+  assert.equal(puntoSede({ modality: 'presencial', location: { type: 'Point', coordinates: [200, 10] } }), null);
+  assert.deepEqual(puntosEventos([madrid, { _id: 'b', title: '', modality: 'online' }, { ...madrid, _id: 'c', title: '' }]), [
+    { id: 'a', titulo: 'Congreso', lat: 40.46, lng: -3.6 },
+    { id: 'c', titulo: 'Evento', lat: 40.46, lng: -3.6 },
+  ]);
+  assert.equal(textoSinUbicacionEventos(0), '');
+  assert.match(textoSinUbicacionEventos(1), /^1 evento /);
+  assert.match(textoSinUbicacionEventos(2), /^2 eventos /);
+});
+
+test('errores de GET /events por code', () => {
+  assert.match(mensajeErrorEventos({ code: 'FILTRO_INVALIDO', message: 'x' }), /filtro/);
+  assert.match(mensajeErrorEventos({ code: 'FECHAS_INVALIDAS' }), /fechas/);
+  assert.equal(mensajeErrorEventos({ code: 'OTRO', message: 'Texto de la API' }), 'Texto de la API');
+  assert.equal(mensajeErrorEventos({}), 'No se pudieron cargar los eventos.');
+  assert.equal(mensajeErrorEventos({}, 'Por defecto'), 'Por defecto');
+  assert.equal(mensajeErrorEventos(null), '');
+});
+
+test('filtro de fechas: rango con los dos días incluidos y solo «desde»', () => {
+  assert.deepEqual(elegirDiaEventos({ from: '', to: '' }, '2027-01-10'), { from: '2027-01-10', to: '' });
+  assert.deepEqual(elegirDiaEventos({ from: '2027-01-10', to: '' }, '2027-01-10'), { from: '2027-01-10', to: '2027-01-10' });
+  assert.deepEqual(elegirDiaEventos({ from: '2027-01-10', to: '' }, '2027-01-12'), { from: '2027-01-10', to: '2027-01-12' });
+  assert.deepEqual(elegirDiaEventos({ from: '2027-01-10', to: '' }, '2027-01-08'), { from: '2027-01-08', to: '' });
+  assert.deepEqual(elegirDiaEventos({ from: '2027-01-10', to: '2027-01-12' }, '2027-01-11'), { from: '2027-01-11', to: '' });
+  assert.equal(textoRangoEventos('', ''), '');
+  assert.equal(textoRangoEventos('2027-01-10', ''), 'Desde el 10 ene');
+  assert.equal(textoRangoEventos('', '2027-01-10'), 'Hasta el 10 ene');
+  assert.equal(textoRangoEventos('2027-01-10', '2027-01-10'), '10 ene');
+  assert.equal(textoRangoEventos('2027-01-10', '2027-02-02'), '10 ene – 2 feb');
+});

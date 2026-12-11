@@ -17,11 +17,14 @@ type Props = {
   ayuda?: string;
   // Texto si el catálogo no carga.
   textoError?: string;
+  // Máximo de elegidas (perfil: MAX_ESPECIALIDADES; filtros de eventos, F4.09: 10).
+  max?: number;
 };
 
 const SelectorEspecialidades = ({
   valores, onChange, etiqueta = 'Especialidades (opcional)', ayuda,
   textoError = 'No se pudieron cargar las especialidades: podrás añadirlas después en tu perfil.',
+  max = MAX_ESPECIALIDADES,
 }: Props) => {
   const { lista, error, reintentar } = useEspecialidades();
   const opciones = useMemo(
@@ -45,7 +48,7 @@ const SelectorEspecialidades = ({
       valores={valores}
       onChange={onChange}
       opciones={opciones}
-      max={MAX_ESPECIALIDADES}
+      max={max}
       nombre={(codigo) => nombreEspecialidad(lista, codigo)}
       ayuda={ayuda}
       aviso={aviso}

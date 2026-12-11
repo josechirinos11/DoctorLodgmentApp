@@ -13,6 +13,8 @@ import type { ConfigTeselas } from '../../utils/mapa';
 //                 { tipo: 'punto', lat, lng }   (modo chincheta: chincheta soltada o toque en el mapa)
 // Modo chincheta (F2.12, «Mis alojamientos»): la posición EXACTA del alojamiento, que solo ve su
 // anfitrión, con una chincheta arrastrable, y la zona pública guardada como círculo discontinuo.
+// Modo exactos (F4.09, eventos): la sede de un evento es pública y real, así que cada resultado
+// es un punto en su sitio a cualquier zoom (sin círculos de zona aproximada).
 // Los textos de los anuncios no se pintan en la página (la tarjeta del seleccionado la dibuja la
 // app), así que nunca entra HTML con datos de usuarios.
 //
@@ -34,6 +36,8 @@ export type OpcionesPagina = {
   // Modo chincheta (F2.12): mensajes 'ubicacion' y 'punto' en vez de zonas y selección.
   chincheta?: boolean;
   zoomChincheta?: number;
+  // Puntos exactos (F4.09, sede de los eventos) en lugar de zonas aproximadas.
+  exactos?: boolean;
 };
 
 // JSON seguro dentro de <script>: sin «<» (evita un </script> en la atribución) ni los separadores
@@ -201,10 +205,11 @@ const SCRIPT = `
     if (avisar) enviar({ tipo: 'seleccion', id: id });
   }
 
-  // De cerca, círculos de RADIO_ZONA_M; de lejos, un punto de tamaño fijo (también zona).
+  // De cerca, círculos de RADIO_ZONA_M; de lejos, un punto de tamaño fijo (también zona). Con
+  // puntos exactos (sedes de eventos), siempre el punto.
   var deCerca = null;
   function pintar(forzar) {
-    var ahora = mapa.getZoom() >= C.zoomZonas;
+    var ahora = !C.exactos && mapa.getZoom() >= C.zoomZonas;
     if (ahora === deCerca && !forzar) return;
     deCerca = ahora;
     capa.clearLayers();
@@ -291,6 +296,7 @@ export function paginaMapa(o: OpcionesPagina): string {
     estatico: Boolean(o.estatico),
     chincheta: Boolean(o.chincheta),
     zoomChincheta: o.zoomChincheta ?? 16,
+    exactos: Boolean(o.exactos),
   };
   const etiqueta = (o.etiqueta || 'Mapa de los alojamientos encontrados (zonas aproximadas)')
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

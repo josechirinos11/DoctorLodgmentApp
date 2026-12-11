@@ -3,6 +3,7 @@ export * from './alojamiento';
 export * from './chat';
 export * from './especialidad';
 export * from './estancia';
+export * from './evento';
 export * from './geo';
 export * from './perfil';
 export * from './referencia';

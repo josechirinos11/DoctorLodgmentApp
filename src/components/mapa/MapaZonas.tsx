@@ -24,12 +24,14 @@ type Props = {
   // Mapa fijo, sin arrastrar ni seleccionar (detalle del alojamiento: ver MapaZona.tsx).
   estatico?: boolean;
   etiqueta?: string;
+  // Puntos exactos en lugar de zonas aproximadas (F4.09: la sede de los eventos es pública).
+  exactos?: boolean;
 };
 
 const ETIQUETA = 'Mapa de los alojamientos encontrados (zonas aproximadas)';
 
 const MapaZonas = ({
-  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA,
+  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA, exactos = false,
 }: Props) => {
   const web = useRef<MapaWebRef>(null);
   const [listo, setListo] = useState(false);
@@ -49,8 +51,9 @@ const MapaZonas = ({
         colores: { relleno: Colors.primary, borde: Colors.primaryDark, bordeActivo: Colors.secondary, tu: Colors.info },
         estatico,
         etiqueta,
+        exactos,
       }),
-    [estatico, etiqueta],
+    [estatico, etiqueta, exactos],
   );
 
   const mandar = useCallback<MapaWebRef['mandar']>((m) => web.current?.mandar(m), []);

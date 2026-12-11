@@ -19,6 +19,8 @@ import {
 // de disponibilidad: la API ya excluye los alojamientos ocupados en esas fechas.
 // F2.11: el anfitrión lo usa para las fechas en que ofrece su alojamiento (sin límite de noches,
 // 24 meses vista) con `titulo`, `maxNoches`, `mesesVista` y los textos de ayuda.
+// F4.09: el filtro de fechas de los eventos lo usa con `elegir`/`resumir` propios (rango con los
+// dos días incluidos), `admiteSoloInicio` («desde» sin «hasta») y `nombresDia`.
 
 type Rango = { from: string; to: string };
 
@@ -33,11 +35,19 @@ type Props = {
   mesesVista?: number;
   textoInicio?: string; // antes de elegir nada
   textoFin?: string; // elegido el primer día
+  // Cómo cambia el rango al tocar un día y su resumen (por defecto, llegada y salida de una estancia).
+  elegir?: (actual: Rango, dia: string) => Rango;
+  resumir?: (from: string, to: string) => string;
+  // Se puede aplicar con solo el primer día elegido.
+  admiteSoloInicio?: boolean;
+  // Cómo se lee cada extremo para el lector de pantalla.
+  nombresDia?: [string, string];
 };
 
 const SelectorFechas = ({
   visible, valor, hoy, alCerrar, alAplicar, titulo = 'Fechas', maxNoches = MAX_NOCHES, mesesVista: MESES_VISTA = 12,
   textoInicio = 'Elige el día de llegada', textoFin = 'Ahora elige el día de salida.',
+  elegir = elegirDia, resumir = textoFechas, admiteSoloInicio = false, nombresDia = ['llegada', 'salida'],
 }: Props) => {
   const [rango, setRango] = useState<Rango>(valor);
   const [mes, setMes] = useState(0); // desplazamiento desde el mes de hoy
@@ -60,8 +70,8 @@ const SelectorFechas = ({
 
   const n = rango.from && rango.to ? noches(rango.from, rango.to) : 0;
   const demasiadas = n > maxNoches;
-  const incompleto = Boolean(rango.from) !== Boolean(rango.to);
-  const resumen = textoFechas(rango.from, rango.to) || textoInicio;
+  const incompleto = Boolean(rango.from) !== Boolean(rango.to) && !(admiteSoloInicio && rango.from);
+  const resumen = resumir(rango.from, rango.to) || textoInicio;
   const ayuda = demasiadas
     ? `Una estancia puede durar como mucho ${maxNoches} noches.`
     : rango.from && !rango.to
@@ -120,10 +130,10 @@ const SelectorFechas = ({
                     key={dia}
                     style={[styles.celda, dentro && styles.celdaDentro, extremo && styles.celdaExtremo]}
                     disabled={pasado}
-                    onPress={() => setRango((r) => elegirDia(r, dia))}
+                    onPress={() => setRango((r) => elegir(r, dia))}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: pasado, selected: extremo }}
-                    accessibilityLabel={`${diaCorto(dia)}${dia === rango.from ? ', llegada' : ''}${dia === rango.to ? ', salida' : ''}`}
+                    accessibilityLabel={`${diaCorto(dia)}${dia === rango.from ? `, ${nombresDia[0]}` : ''}${dia === rango.to ? `, ${nombresDia[1]}` : ''}`}
                   >
                     <Text style={[styles.dia, pasado && styles.diaPasado, extremo && styles.diaExtremo]}>{Number(dia.slice(8, 10))}</Text>
                   </Pressable>
