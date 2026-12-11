@@ -52,6 +52,14 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DoctorLodgment usa tu ubicación solo cuando pulsas «Cerca de mí» para buscar alojamientos cerca de ti. No se guarda ni se comparte.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
+        }
+      ],
       "expo-font",
       "expo-web-browser",
       [

@@ -15,6 +15,14 @@ export type Servicio = (typeof SERVICIOS)[number];
 
 export const MAX_FOTOS_ALOJAMIENTO = 10;
 
+// Normas rápidas del anuncio (F2.03, lista cerrada NORMAS de la API).
+export const NORMAS = ['no_fumar', 'no_mascotas', 'no_fiestas', 'no_visitas', 'silencio_nocturno'] as const;
+export type Norma = (typeof NORMAS)[number];
+
+// Posición PÚBLICA y aproximada (F2.01, a menos de ~600 m de la casa): GeoJSON [lng, lat]. La
+// exacta (`exactLocation`) solo la recibe el anfitrión.
+export type PuntoGeo = { type: 'Point'; coordinates: [number, number] };
+
 // Día de calendario 'AAAA-MM-DD' (así se envían las fechas de alojamientos y estancias).
 export type FechaDia = string;
 
@@ -32,6 +40,18 @@ export type AlojamientoDe<H> = {
   maxGuests: number;
   amenities: Servicio[];
   photos: string[];
+  // Sin posición no sale en el mapa (solo en la lista).
+  location?: PuntoGeo | null;
+  // Solo en la búsqueda por punto (lat/lng): distancia en km, con un decimal.
+  distanceKm?: number;
+  // F2.03 (los anuncios anteriores pueden no traerlos).
+  houseRules?: string;
+  quickRules?: Norma[];
+  checkInTime?: string;
+  checkOutTime?: string;
+  languages?: string[];
+  minNights?: number;
+  maxNights?: number;
   // ISO a medianoche UTC; no están si el alojamiento no limita fechas.
   availableFrom?: string;
   availableTo?: string;
@@ -50,14 +70,27 @@ export type AlojamientoPerfil = Pick<Alojamiento, '_id' | 'title' | 'city' | 'co
 // Versión corta dentro de una estancia (GET /stays).
 export type AlojamientoResumen = Pick<Alojamiento, '_id' | 'title' | 'city' | 'country' | 'zone' | 'photos' | 'type'>;
 
-// GET /listings: 12 por página.
+// GET /listings: 12 por página (F2.01 y F2.05). Las listas van como "a,b". No se pueden mezclar
+// la búsqueda por punto (lat/lng/radius) y la del rectángulo del mapa (bbox).
 export type FiltrosBusqueda = {
   city?: string;
   country?: string;
-  // Las dos o ninguna; excluye los alojamientos ya ocupados en esas fechas.
+  // Las dos o ninguna; excluye los alojamientos ya ocupados en esas fechas (máx. 30 noches).
   from?: FechaDia;
   to?: FechaDia;
   guests?: number;
+  // «Cerca de»: punto y radio en km (10 por defecto, máx. 300); con él sale `distanceKm`.
+  lat?: number;
+  lng?: number;
+  radius?: number;
+  // Zona del mapa: 'oeste,sur,este,norte'.
+  bbox?: string;
+  type?: string; // alguno de TIPOS_ALOJAMIENTO
+  amenities?: string; // todos los SERVICIOS indicados
+  quickRules?: string;
+  languages?: string;
+  // 'distancia' solo con lat/lng (y es lo que se usa por defecto con ellos).
+  sort?: 'distancia' | 'recientes';
   page?: number;
 };
 

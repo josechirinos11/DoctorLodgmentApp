@@ -1,0 +1,278 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Colors from '../constants/Colors';
+import {
+  DIAS_SEMANA,
+  diaCorto,
+  elegirDia,
+  MAX_NOCHES,
+  MESES,
+  noches,
+  semanasDelMes,
+  textoFechas,
+} from '../utils/busqueda';
+
+// Calendario para elegir llegada y salida (F2.09) sin librerías nativas: un toque marca la
+// llegada y el siguiente (posterior) la salida. Solo desde hoy y hasta 12 meses vista. No sabe
+// de disponibilidad: la API ya excluye los alojamientos ocupados en esas fechas.
+
+type Rango = { from: string; to: string };
+
+type Props = {
+  visible: boolean;
+  valor: Rango;
+  hoy: string; // 'AAAA-MM-DD'
+  alCerrar: () => void;
+  alAplicar: (rango: Rango) => void;
+};
+
+const MESES_VISTA = 12;
+
+const SelectorFechas = ({ visible, valor, hoy, alCerrar, alAplicar }: Props) => {
+  const [rango, setRango] = useState<Rango>(valor);
+  const [mes, setMes] = useState(0); // desplazamiento desde el mes de hoy
+
+  useEffect(() => {
+    if (!visible) return;
+    setRango(valor);
+    const base = Number(hoy.slice(0, 4)) * 12 + Number(hoy.slice(5, 7)) - 1;
+    const elegido = valor.from ? Number(valor.from.slice(0, 4)) * 12 + Number(valor.from.slice(5, 7)) - 1 : base;
+    setMes(Math.min(MESES_VISTA - 1, Math.max(0, elegido - base)));
+    // Solo al abrirse (el padre pasa un objeto nuevo en cada render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, valor.from, valor.to, hoy]);
+
+  const anio0 = Number(hoy.slice(0, 4));
+  const mes0 = Number(hoy.slice(5, 7)) - 1 + mes;
+  const anio = anio0 + Math.floor(mes0 / 12);
+  const mesDelAnio = mes0 % 12;
+  const semanas = useMemo(() => semanasDelMes(anio, mesDelAnio), [anio, mesDelAnio]);
+
+  const n = rango.from && rango.to ? noches(rango.from, rango.to) : 0;
+  const demasiadas = n > MAX_NOCHES;
+  const incompleto = Boolean(rango.from) !== Boolean(rango.to);
+  const resumen = textoFechas(rango.from, rango.to) || 'Elige el día de llegada';
+  const ayuda = demasiadas
+    ? `Una estancia puede durar como mucho ${MAX_NOCHES} noches.`
+    : rango.from && !rango.to
+      ? 'Ahora elige el día de salida.'
+      : '';
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
+      <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
+        <View style={styles.cabecera}>
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+            <Ionicons name="close" size={26} color={Colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.titulo}>Fechas</Text>
+          <View style={styles.icono} />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.contenido}>
+          <Text style={styles.resumen} accessibilityLiveRegion="polite">{resumen}</Text>
+          {ayuda ? <Text style={[styles.ayuda, demasiadas && styles.error]}>{ayuda}</Text> : null}
+
+          <View style={styles.navMes}>
+            <TouchableOpacity
+              onPress={() => setMes((m) => Math.max(0, m - 1))}
+              disabled={mes === 0}
+              style={[styles.icono, mes === 0 && styles.inactivo]}
+              accessibilityRole="button"
+              accessibilityLabel="Mes anterior"
+            >
+              <Ionicons name="chevron-back" size={24} color={Colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.mes}>{`${MESES[mesDelAnio]} ${anio}`}</Text>
+            <TouchableOpacity
+              onPress={() => setMes((m) => Math.min(MESES_VISTA - 1, m + 1))}
+              disabled={mes >= MESES_VISTA - 1}
+              style={[styles.icono, mes >= MESES_VISTA - 1 && styles.inactivo]}
+              accessibilityRole="button"
+              accessibilityLabel="Mes siguiente"
+            >
+              <Ionicons name="chevron-forward" size={24} color={Colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.semana}>
+            {DIAS_SEMANA.map((d) => <Text key={d} style={styles.diaSemana}>{d}</Text>)}
+          </View>
+          {semanas.map((semana, i) => (
+            <View key={i} style={styles.semana}>
+              {semana.map((dia, j) => {
+                if (!dia) return <View key={j} style={styles.celda} />;
+                const pasado = dia < hoy;
+                const extremo = dia === rango.from || dia === rango.to;
+                const dentro = Boolean(rango.from && rango.to && dia > rango.from && dia < rango.to);
+                return (
+                  <Pressable
+                    key={dia}
+                    style={[styles.celda, dentro && styles.celdaDentro, extremo && styles.celdaExtremo]}
+                    disabled={pasado}
+                    onPress={() => setRango((r) => elegirDia(r, dia))}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: pasado, selected: extremo }}
+                    accessibilityLabel={`${diaCorto(dia)}${dia === rango.from ? ', llegada' : ''}${dia === rango.to ? ', salida' : ''}`}
+                  >
+                    <Text style={[styles.dia, pasado && styles.diaPasado, extremo && styles.diaExtremo]}>{Number(dia.slice(8, 10))}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </ScrollView>
+
+        <View style={styles.pie}>
+          <TouchableOpacity
+            style={styles.botonSecundario}
+            onPress={() => alAplicar({ from: '', to: '' })}
+            accessibilityRole="button"
+          >
+            <Text style={styles.botonSecundarioTexto}>Quitar fechas</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.botonPrincipal, (incompleto || demasiadas) && styles.inactivo]}
+            disabled={incompleto || demasiadas}
+            onPress={() => alAplicar(rango)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.botonPrincipalTexto}>Aplicar</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  pantalla: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.divider,
+  },
+  titulo: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  icono: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contenido: {
+    padding: 16,
+    gap: 8,
+  },
+  resumen: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  ayuda: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  error: {
+    color: Colors.error,
+  },
+  navMes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+  },
+  mes: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    textTransform: 'capitalize',
+  },
+  semana: {
+    flexDirection: 'row',
+  },
+  diaSemana: {
+    flex: 1,
+    textAlign: 'center',
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+    paddingVertical: 6,
+  },
+  celda: {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 2,
+  },
+  celdaDentro: {
+    backgroundColor: 'rgba(139, 195, 74, 0.2)',
+  },
+  celdaExtremo: {
+    backgroundColor: Colors.primaryDark,
+    borderRadius: 22,
+  },
+  dia: {
+    color: Colors.text,
+    fontSize: 16,
+  },
+  diaPasado: {
+    color: Colors.divider,
+  },
+  diaExtremo: {
+    color: Colors.textLight,
+    fontWeight: '700',
+  },
+  pie: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.divider,
+  },
+  botonSecundario: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Colors.primaryDark,
+  },
+  botonSecundarioTexto: {
+    color: Colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  botonPrincipal: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 24,
+    backgroundColor: Colors.primaryDark,
+  },
+  botonPrincipalTexto: {
+    color: Colors.textLight,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  inactivo: {
+    opacity: 0.4,
+  },
+});
+
+export default SelectorFechas;
