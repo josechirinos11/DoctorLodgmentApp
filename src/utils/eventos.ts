@@ -274,3 +274,207 @@ export function elegirDiaEventos(actual: { from: string; to: string }, dia: stri
   if (!actual.from || actual.to || dia < actual.from) return { from: dia, to: '' };
   return { from: actual.from, to: dia };
 }
+
+// ── Detalle del evento (F4.10) ────────────────────────────────────────────────────────────────
+// Asistencia (F4.03), alojamientos cerca y estancia vinculada (F4.04), con los criterios y textos
+// del detalle de la web (F4.07, src/logica/eventos.js).
+
+const sumarDia = (dia: string, n: number) => diaDeUtc(msDia(dia) + n * 86400000);
+const nochesEntre = (a: string, b: string) => Math.round((msDia(b) - msDia(a)) / 86400000);
+
+type EventoBasico = Pick<Evento, 'status' | 'startDate' | 'endDate'>;
+type UsuarioBasico = { isActive?: boolean; role?: string; emailVerifiedAt?: string | null } | null | undefined;
+
+// «Voy a asistir» se puede marcar en eventos publicados que no han terminado (en curso, sí).
+// Quitarla se puede siempre (también en pasados o cancelados).
+export const admiteAsistencia = (evento: EventoBasico | null | undefined, hoy: string = hoyUTC()): boolean =>
+  evento?.status === 'publicado' && momentoEvento(evento, hoy) !== 'terminado';
+
+// GET /events/:id/listings solo responde con eventos publicados, no terminados y con sede.
+export const buscaAlojamientos = (
+  evento: (EventoBasico & Pick<Evento, 'modality' | 'location'>) | null | undefined,
+  hoy: string = hoyUTC(),
+): boolean => admiteAsistencia(evento, hoy) && Boolean(puntoSede(evento));
+
+// La lista de asistentes es para médicos con el título verificado y administradores; el resto ve
+// solo el número (la API responde 403 NO_VERIFICADO).
+export const puedeVerAsistentes = (usuario: UsuarioBasico): boolean => Boolean(usuario?.isActive || usuario?.role === 'admin');
+
+// Por qué no puede marcar la asistencia (o null si puede). Mismas comprobaciones que la API.
+export function motivoSinAsistencia(evento: EventoBasico | null | undefined, usuario: UsuarioBasico, hoy: string = hoyUTC()): string | null {
+  if (evento?.status === 'cancelado') return 'El evento está cancelado.';
+  if (evento?.status !== 'publicado') return 'El evento todavía no está publicado.';
+  if (momentoEvento(evento, hoy) === 'terminado') return 'El evento ya ha terminado.';
+  if (usuario?.emailVerifiedAt === null) return 'Confirma tu email para apuntarte a eventos.';
+  if (!usuario?.isActive) return 'Para apuntarte a eventos necesitas tener tu título de medicina verificado.';
+  return null;
+}
+
+// Fechas de la estancia para ir al evento (la misma regla que GET /events/:id/listings): llegada
+// el primer día (hoy si ya ha empezado) y salida el día siguiente al último (endDate es el último
+// día incluido; checkOut, el primer día libre). Más de 30 noches o evento terminado → null.
+export const MAX_NOCHES_EVENTO = 30;
+export function fechasEstanciaEvento(
+  evento: Pick<Evento, 'startDate' | 'endDate'> | null | undefined,
+  hoy: string = hoyUTC(),
+): { checkIn: string; checkOut: string } | null {
+  const inicio = diaDe(evento?.startDate);
+  const fin = diaDe(evento?.endDate) || inicio;
+  if (!inicio || fin < hoy) return null;
+  const checkIn = inicio < hoy ? hoy : inicio;
+  const checkOut = sumarDia(fin, 1);
+  return nochesEntre(checkIn, checkOut) > MAX_NOCHES_EVENTO ? null : { checkIn, checkOut };
+}
+
+// ¿Tiene la estancia algún día en común con el evento? (POST /stays: checkIn <= último día y
+// checkOut >= primer día; se puede llegar la víspera e irse el primer día).
+export function coincideConEvento(
+  fechas: { checkIn?: string; checkOut?: string } | null | undefined,
+  evento: Pick<Evento, 'startDate' | 'endDate'> | null | undefined,
+): boolean {
+  const inicio = diaDe(evento?.startDate);
+  const fin = diaDe(evento?.endDate) || inicio;
+  if (!fechas?.checkIn || !fechas?.checkOut || !inicio) return false;
+  return fechas.checkIn <= fin && fechas.checkOut >= inicio;
+}
+
+// Id del evento que llega en la ruta del alojamiento (?evento=<id>): un ObjectId o ''.
+export function idEvento(valor: unknown): string {
+  const v = Array.isArray(valor) ? valor[0] : valor;
+  return typeof v === 'string' && /^[a-f0-9]{24}$/i.test(v) ? v : '';
+}
+
+// ¿Se puede vincular la estancia a este evento? null si sí; si no, el porqué.
+export function motivoSinVincular(evento: Pick<Evento, 'status' | 'modality'> | null | undefined): string | null {
+  if (!evento) return 'El evento ya no está disponible.';
+  if (evento.status !== 'publicado') return evento.status === 'cancelado' ? 'El evento se ha cancelado.' : 'El evento no está publicado.';
+  if (evento.modality === 'online') return 'Es un evento solo online.';
+  return null;
+}
+
+// Motivo de la estancia que mejor encaja con el tipo de evento.
+export const motivoDeEvento = (evento: Pick<Evento, 'type'> | null | undefined): 'curso' | 'congreso' =>
+  evento?.type === 'curso' || evento?.type === 'taller' ? 'curso' : 'congreso';
+
+// Alojamientos cerca (GET /events/:id/listings): radio en km (10 por defecto), huéspedes y orden.
+export const RADIOS_KM = [5, 10, 25, 50] as const;
+export const RADIO_POR_DEFECTO = 10;
+export type OrdenCerca = 'distancia' | 'recientes';
+export const ORDENES_CERCA: Record<OrdenCerca, string> = { distancia: 'Más cerca', recientes: 'Más nuevos' };
+export const MAX_HUESPEDES_CERCA = 10;
+// guests 0 = cualquiera.
+export type BusquedaCerca = { radius: number; guests: number; sort: OrdenCerca };
+export const BUSQUEDA_CERCA_INICIAL: BusquedaCerca = { radius: RADIO_POR_DEFECTO, guests: 0, sort: 'distancia' };
+
+export type ConsultaCerca = { radius: string; guests?: string; sort?: 'recientes'; page?: string };
+export function consultaAlojamientosEvento(b: Partial<BusquedaCerca>, pagina = 1): ConsultaCerca {
+  const r = Number(b.radius);
+  const salida: ConsultaCerca = { radius: String((RADIOS_KM as readonly number[]).includes(r) ? r : RADIO_POR_DEFECTO) };
+  const g = Number(b.guests);
+  if (Number.isInteger(g) && g >= 1 && g <= MAX_HUESPEDES_CERCA) salida.guests = String(g);
+  if (b.sort === 'recientes') salida.sort = 'recientes';
+  if (Number.isInteger(pagina) && pagina > 1) salida.page = String(pagina);
+  return salida;
+}
+
+const conComa = (n: number) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+// «A 1,2 km de la sede», «A menos de 100 m de la sede». La distancia es desde la zona aproximada.
+export function textoDistanciaSede(distancia: unknown, de = 'de la sede'): string {
+  if (typeof distancia !== 'number' || !Number.isFinite(distancia) || distancia < 0) return '';
+  if (distancia < 0.1) return `A menos de 100 m ${de}`;
+  if (distancia < 1) return `A unos ${Math.round(distancia * 10) * 100} m ${de}`;
+  return `A ${conComa(distancia)} km ${de}`;
+}
+
+// Explicación de los resultados de «Alojamientos cerca».
+export function textoAlojamientosCerca(datos: { from: string | null; to: string | null; radiusKm: number } | null | undefined): string {
+  if (!datos) return 'Colegas que ofrecen alojamiento cerca de la sede en las fechas del evento.';
+  if (datos.from && datos.to) {
+    return `Libres del ${fechaEvento(datos.from)} al ${fechaEvento(datos.to)} (llegada y salida), a menos de ${datos.radiusKm} km de la sede.`;
+  }
+  return `A menos de ${datos.radiusKm} km de la sede. El evento dura más de 30 noches: no se ha filtrado por fechas; elige las tuyas en el alojamiento.`;
+}
+
+export const textoTotalAlojamientos = (total: number): string => (total === 1 ? '1 alojamiento' : `${total} alojamientos`);
+
+// Línea de un asistente: especialidades (nombres, como mucho 2) y ciudad.
+export function lugarAsistente(
+  asistente: { specialties?: string[]; city?: string; country?: string } | null | undefined,
+  catalogo: { code: string; name?: { es?: string; en?: string } }[] | null | undefined,
+): string {
+  const esp = especialidadesEvento({ specialties: asistente?.specialties ?? [] }, catalogo).slice(0, 2).join(', ');
+  const sitio = [limpio(asistente?.city), limpio(asistente?.country)].filter(Boolean).join(', ');
+  return [esp, sitio].filter(Boolean).join(' · ');
+}
+
+// Sede: «IFEMA · Av. del Partenón 5» (nombre y dirección).
+export const textoSede = (evento: Pick<Evento, 'venue' | 'address'> | null | undefined): string =>
+  [limpio(evento?.venue), limpio(evento?.address)].filter(Boolean).join(' · ');
+
+// Web oficial: solo https.
+export const webDelEvento = (evento: Pick<Evento, 'website'> | null | undefined): string =>
+  typeof evento?.website === 'string' && /^https:\/\//i.test(evento.website) ? evento.website : '';
+
+// Evento de una estancia (F4.04: resumen o null) para «Mis estancias».
+export function resumenEventoEstancia(
+  evento: Pick<Evento, '_id' | 'title' | 'status' | 'startDate' | 'endDate' | 'city' | 'country' | 'modality'> | null | undefined,
+): { id: string; titulo: string; fechas: string; lugar: string; cancelado: boolean } | null {
+  if (!evento?._id) return null;
+  return {
+    id: evento._id,
+    titulo: limpio(evento.title) || 'Evento',
+    fechas: textoFechasEvento(evento),
+    lugar: lugarEvento(evento),
+    cancelado: evento.status === 'cancelado',
+  };
+}
+
+// Mensajes por code (si no hay, el de la API).
+const mensajePor = (textos: Record<string, string>, porDefecto: string) => (error: unknown): string => {
+  if (!error) return '';
+  const e = error as { code?: unknown; message?: unknown };
+  if (typeof e.code === 'string' && textos[e.code]) return textos[e.code];
+  return typeof e.message === 'string' && e.message ? e.message : porDefecto;
+};
+export const mensajeErrorAsistencia = mensajePor({
+  EVENTO_NO_PUBLICADO: 'Este evento ya no admite asistentes (no está publicado o se ha cancelado).',
+  EVENTO_TERMINADO: 'Este evento ya ha terminado.',
+  NO_VERIFICADO: 'Para apuntarte a eventos necesitas tener tu título de medicina verificado.',
+  EMAIL_NO_VERIFICADO: 'Confirma tu email para apuntarte a eventos.',
+}, 'No se pudo guardar tu asistencia.');
+export const mensajeErrorAsistentes = mensajePor({
+  NO_VERIFICADO: 'Solo los médicos con el título verificado pueden ver quién va.',
+  PAGINA_INVALIDA: 'Esa página no existe.',
+}, 'No se pudo cargar la lista de asistentes.');
+export const mensajeErrorAlojamientosEvento = mensajePor({
+  EVENTO_NO_PUBLICADO: 'Este evento no está publicado: no se buscan alojamientos.',
+  EVENTO_TERMINADO: 'Este evento ya ha terminado.',
+  EVENTO_SIN_UBICACION: 'Este evento no tiene sede en el mapa: busca alojamiento por ciudad.',
+  FILTRO_INVALIDO: 'Algún filtro no es válido. Revísalo e inténtalo de nuevo.',
+  PAGINA_INVALIDA: 'Esa página no existe.',
+}, 'No se pudieron cargar los alojamientos cerca.');
+
+// Errores de POST /stays por el evento vinculado (null = no es del evento).
+const TEXTOS_SOLICITUD_EVENTO: Record<string, string> = {
+  EVENTO_NO_ENCONTRADO: 'El evento ya no está disponible. Quita el evento para enviar la solicitud.',
+  EVENTO_NO_PUBLICADO: 'El evento ya no está publicado (quizá se ha cancelado). Quita el evento para enviar la solicitud.',
+  EVENTO_ONLINE: 'Es un evento solo online: no se puede vincular a una estancia.',
+  FECHAS_NO_COINCIDEN_EVENTO: 'Las fechas no coinciden con el evento: la estancia debe tener algún día en común con él.',
+  EVENTO_INVALIDO: 'El evento no es válido. Quítalo para enviar la solicitud.',
+};
+export function mensajeErrorSolicitudEvento(error: unknown): string | null {
+  const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && TEXTOS_SOLICITUD_EVENTO[code] ? TEXTOS_SOLICITUD_EVENTO[code] : null;
+}
+
+// ¿El error de POST /stays es por el evento vinculado? (entonces no hay que recargar el anuncio).
+export const esErrorDelEvento = (error: unknown): boolean => mensajeErrorSolicitudEvento(error) !== null;
+
+// Aviso antes de enviar si las fechas elegidas no coinciden con el evento vinculado.
+export function avisoFechasEvento(
+  fechas: { checkIn?: string; checkOut?: string },
+  evento: Pick<Evento, 'title' | 'startDate' | 'endDate'> | null | undefined,
+): string | null {
+  if (!evento || coincideConEvento(fechas, evento)) return null;
+  return `Las fechas no coinciden con «${evento.title || 'el evento'}» (${textoFechasEvento(evento)}): la estancia debe tener algún día en común con el evento, o quita el evento.`;
+}

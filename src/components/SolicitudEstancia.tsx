@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -17,7 +17,7 @@ import Colors from '../constants/Colors';
 import { useAuth } from '../context/AuthContext';
 import { mensajeDeError } from '../services/errores';
 import { estanciasService } from '../services/estancias';
-import type { Estancia, MotivoEstancia } from '../types';
+import type { Estancia, Evento, MotivoEstancia } from '../types';
 import {
   type ContextoFechas,
   datosSolicitud,
@@ -33,6 +33,7 @@ import {
   validarFechas,
   validarSolicitud,
 } from '../utils/alojamiento';
+import { avisoFechasEvento, mensajeErrorSolicitudEvento, motivoDeEvento, textoFechasEvento } from '../utils/eventos';
 import AvisoEmail from './AvisoEmail';
 import CalendarioDisponibilidad from './CalendarioDisponibilidad';
 
@@ -44,6 +45,9 @@ import CalendarioDisponibilidad from './CalendarioDisponibilidad';
 //   400 ESTANCIA_CORTA/LARGA o 404 → alAnuncioCambiado() (recargar el detalle),
 //   403 NO_VERIFICADO / EMAIL_NO_VERIFICADO → refreshUser() (aparece el aviso que corresponda).
 // Si se envía, alEnviada(estancia): la pantalla cierra y lleva a «Mis estancias» (F3.09).
+// Con `evento` (F4.10, se llega desde «Alojamientos cerca» de un evento) la solicitud se envía
+// vinculada a él (POST /stays { event }), el motivo empieza según su tipo y antes de enviar se
+// comprueba que las fechas tengan algún día en común con el evento (como la API).
 
 type Props = {
   visible: boolean;
@@ -60,6 +64,7 @@ type Props = {
   alFechasOcupadas: () => void;
   alAnuncioCambiado: () => void;
   alEnviada: (estancia: Estancia) => void;
+  evento?: Pick<Evento, '_id' | 'title' | 'type' | 'startDate' | 'endDate'> | null;
 };
 
 const Apartado = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
@@ -123,9 +128,16 @@ const SolicitudEstancia = ({
   alFechasOcupadas,
   alAnuncioCambiado,
   alEnviada,
+  evento = null,
 }: Props) => {
   const { refreshUser } = useAuth();
-  const [form, setForm] = useState<FormSolicitud>(FORM_SOLICITUD_INICIAL);
+  const [form, setForm] = useState<FormSolicitud>(() => (evento ? { ...FORM_SOLICITUD_INICIAL, reason: motivoDeEvento(evento) } : FORM_SOLICITUD_INICIAL));
+  // El evento llega después de montar (se carga aparte): el motivo se ajusta a su tipo.
+  const eventoId = evento?._id;
+  const eventoTipo = evento?.type;
+  useEffect(() => {
+    if (eventoId) setForm((f) => ({ ...f, reason: motivoDeEvento({ type: eventoTipo ?? 'congreso' }) }));
+  }, [eventoId, eventoTipo]);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const maxGuests = Math.max(1, a.maxGuests ?? 1);
@@ -145,14 +157,15 @@ const SolicitudEstancia = ({
   const enviar = async () => {
     if (enviando) return;
     const fallo = validarSolicitud(fechas, form, { ...contextoCompleto, maxGuests });
-    if (fallo) {
-      setError(fallo);
+    const falloEvento = fallo ? null : avisoFechasEvento(fechas, evento);
+    if (fallo || falloEvento) {
+      setError(fallo ?? falloEvento);
       return;
     }
     setEnviando(true);
     setError(null);
     try {
-      const estancia = await estanciasService.solicitar(datosSolicitud(a._id, fechas, form));
+      const estancia = await estanciasService.solicitar(datosSolicitud(a._id, fechas, form, evento?._id));
       setForm(FORM_SOLICITUD_INICIAL);
       alEnviada(estancia);
     } catch (e) {
@@ -160,7 +173,7 @@ const SolicitudEstancia = ({
       if (recargar.calendario) alFechasOcupadas();
       if (recargar.alojamiento) alAnuncioCambiado();
       if (recargar.perfil) refreshUser().catch(() => {});
-      setError(mensajeErrorSolicitud(e) ?? mensajeDeError(e, 'No se pudo enviar la solicitud. Inténtalo de nuevo.'));
+      setError(mensajeErrorSolicitudEvento(e) ?? mensajeErrorSolicitud(e) ?? mensajeDeError(e, 'No se pudo enviar la solicitud. Inténtalo de nuevo.'));
     } finally {
       setEnviando(false);
     }
@@ -181,6 +194,14 @@ const SolicitudEstancia = ({
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
             {a.title ? <Text style={styles.alojamiento} numberOfLines={2}>{a.title}</Text> : null}
             <AvisoEmail />
+            {evento ? (
+              <View style={styles.evento} accessibilityRole="summary">
+                <Ionicons name="calendar-outline" size={18} color={Colors.primaryDark} />
+                <Text style={styles.eventoTexto}>
+                  {`Vinculada a «${evento.title || 'el evento'}» (${textoFechasEvento(evento)}): el anfitrión verá a qué vienes.`}
+                </Text>
+              </View>
+            ) : null}
 
             <Apartado titulo="Fechas">
               <CalendarioDisponibilidad
@@ -273,6 +294,20 @@ const styles = StyleSheet.create({
   alojamiento: {
     color: Colors.textSecondary,
     fontSize: 15,
+  },
+  evento: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(139, 195, 74, 0.12)',
+  },
+  eventoTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
   },
   apartado: {
     gap: 10,

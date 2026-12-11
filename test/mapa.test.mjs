@@ -163,3 +163,11 @@ test('paginaMapa: puntos exactos (F4.09, sede de los eventos) con script válido
   assert.doesNotThrow(() => new Function(scripts[1]));
   assert.ok(paginaMapa(opciones()).includes('"exactos":false'));
 });
+
+test('paginaMapa: chincheta de la sede (F4.10) junto a las zonas, con script válido', () => {
+  const html = paginaMapa(opciones());
+  assert.ok(html.includes("if (m.sede) { lats.push(m.sede.lat); lngs.push(m.sede.lng); }"));
+  assert.ok(html.includes('.dl-sede span'));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.doesNotThrow(() => new Function(scripts[1]));
+});

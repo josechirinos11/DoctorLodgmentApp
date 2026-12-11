@@ -1,4 +1,4 @@
-import type { FechaDia, PuntoGeo } from './alojamiento';
+import type { AlojamientoConAnfitrion, FechaDia, PuntoGeo } from './alojamiento';
 
 // Congresos y eventos médicos tal como los devuelve la API (F4.01, models/event.model.js;
 // ROUTES_DESCRIPTION.txt secciones 23 y 25).
@@ -79,3 +79,50 @@ export type PaginaEventos = {
 
 // GET /events/attending?period=: próximos (en curso incluidos) o pasados.
 export type PeriodoAsistencia = 'proximos' | 'pasados';
+
+// ── Detalle del evento (F4.10) ────────────────────────────────────────────────────────────────
+
+// POST|DELETE /events/:id/attendance.
+export type RespuestaAsistencia = { attending: boolean; attendeesCount: number };
+
+// GET /events/:id/attendees (solo médicos verificados y administradores): nunca email ni teléfono.
+export type Asistente = {
+  _id: string;
+  name?: string;
+  lastName?: string;
+  profileImage?: string;
+  specialties?: string[];
+  city?: string;
+  country?: string;
+  workplace?: string;
+  languages?: string[];
+  attendingSince?: string;
+};
+
+export type PaginaAsistentes = { resultados: Asistente[]; total: number; pagina: number; paginas: number };
+
+// GET /events/:id/listings (F4.04): alojamientos cerca de la sede y libres en las fechas del
+// evento. from/to ('AAAA-MM-DD') son null si el evento dura más de 30 noches (no se filtra por fechas).
+export type FiltrosAlojamientosEvento = {
+  radius?: string;
+  guests?: string;
+  sort?: 'recientes';
+  page?: string;
+};
+
+export type AlojamientosEvento = {
+  event: Evento;
+  from: string | null;
+  to: string | null;
+  radiusKm: number;
+  resultados: AlojamientoConAnfitrion[];
+  total: number;
+  pagina: number;
+  paginas: number;
+};
+
+// Evento de una estancia (POST/GET/PATCH /stays, F4.04): resumen o null.
+export type EventoDeEstancia = Pick<
+  Evento,
+  '_id' | 'title' | 'type' | 'modality' | 'status' | 'startDate' | 'endDate' | 'venue' | 'city' | 'country' | 'location' | 'coverImage'
+> & { attendeesCount?: number; attending?: boolean };

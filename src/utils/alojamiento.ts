@@ -233,9 +233,10 @@ export function validarSolicitud(
 }
 
 // Cuerpo de POST /stays (el mensaje recortado; vacío no se envía).
-export function datosSolicitud(listing: string, { checkIn, checkOut }: FechasEstancia, form: FormSolicitud): SolicitudEstancia {
+// `event` (F4.10): id del evento al que va, si la solicitud se hace desde él.
+export function datosSolicitud(listing: string, { checkIn, checkOut }: FechasEstancia, form: FormSolicitud, event?: string | null): SolicitudEstancia {
   const message = form.message.trim();
-  return { listing, checkIn, checkOut, guests: form.guests, reason: form.reason, ...(message ? { message } : {}) };
+  return { listing, checkIn, checkOut, guests: form.guests, reason: form.reason, ...(message ? { message } : {}), ...(event ? { event } : {}) };
 }
 
 type ErrorConCodigo = { status?: number; code?: string; message?: string };
@@ -250,7 +251,8 @@ export function recargasTrasError(e: unknown): { calendario: boolean; perfil: bo
   return {
     calendario: code === 'FECHAS_NO_DISPONIBLES',
     perfil: code === 'NO_VERIFICADO' || code === 'EMAIL_NO_VERIFICADO',
-    alojamiento: code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA' || status === 404,
+    // 404 EVENTO_NO_ENCONTRADO es del evento vinculado (F4.10), no del anuncio.
+    alojamiento: code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA' || (status === 404 && code !== 'EVENTO_NO_ENCONTRADO'),
   };
 }
 
@@ -261,7 +263,7 @@ export function mensajeErrorSolicitud(e: unknown): string | null {
   if (code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA') {
     return `${message || 'Las noches no encajan con el anuncio'}. El anfitrión ha cambiado las normas: revisa las fechas.`;
   }
-  if (status === 404) return 'Este alojamiento ya no acepta solicitudes.';
+  if (status === 404 && code !== 'EVENTO_NO_ENCONTRADO') return 'Este alojamiento ya no acepta solicitudes.';
   return null;
 }
 

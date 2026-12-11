@@ -21,12 +21,14 @@ type Props = {
   alAbrir: (alojamiento: AlojamientoConAnfitrion) => void;
   alAbrirAnfitrion?: (id: string) => void;
   compacta?: boolean;
+  // Texto de la distancia en lugar del de «cerca de mí» (F4.10: «A 1,2 km de la sede»).
+  distancia?: string;
 };
 
 const LADO_COMPACTA = 96;
 const PROPORCION = 0.56; // ~16:9
 
-const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, compacta = false }: Props) => {
+const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, compacta = false, distancia }: Props) => {
   const foto = (a.photos ?? []).find(esUrl);
   const ladoFoto = compacta ? LADO_COMPACTA : ancho;
   const altoFoto = compacta ? LADO_COMPACTA : Math.round(ancho * PROPORCION);
@@ -35,7 +37,7 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
     : null;
   const tipo = textoTipoAlojamiento(a.type);
   const lugar = lugarDe(a);
-  const detalles = [textoHuespedes(a.maxGuests) && `Hasta ${textoHuespedes(a.maxGuests)}`, textoDistancia(a.distanceKm)].filter(Boolean).join(' · ');
+  const detalles = [textoHuespedes(a.maxGuests) && `Hasta ${textoHuespedes(a.maxGuests)}`, distancia ?? textoDistancia(a.distanceKm)].filter(Boolean).join(' · ');
   const host = typeof a.host === 'object' && a.host ? a.host : null;
   const anfitrion = host ? nombreCompleto(host) || 'Médico sin nombre' : '';
 

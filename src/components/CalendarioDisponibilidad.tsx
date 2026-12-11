@@ -40,6 +40,13 @@ const mesesHasta = (hoy: string, dia: string) =>
 const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fechas = SIN_FECHAS, alElegir = null, aviso = null }: Props) => {
   const [desplazamiento, setDesplazamiento] = useState(() => mesesHasta(hoy, fechas.checkIn));
   const { checkIn, checkOut } = fechas;
+  // Si la llegada cambia desde fuera (F4.10: fechas del evento rellenadas al cargarlo), el
+  // calendario salta a su mes. Al tocar un día ya está a la vista y no se mueve.
+  const [llegadaVista, setLlegadaVista] = useState(checkIn);
+  if (llegadaVista !== checkIn) {
+    setLlegadaVista(checkIn);
+    if (checkIn) setDesplazamiento(mesesHasta(hoy, checkIn));
+  }
   const enRango = (dia: string) => Boolean(checkIn) && dia >= checkIn && dia <= (checkOut || checkIn);
   const { anio, mes } = mesVisible(hoy, desplazamiento);
   const semanas = useMemo(() => semanasDelMes(anio, mes), [anio, mes]);

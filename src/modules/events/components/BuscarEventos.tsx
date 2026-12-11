@@ -20,7 +20,7 @@ import {
   textoVacioEventos, validarBusquedaEventos,
 } from '../../../utils/eventos';
 import { bboxDeLugar } from '../../../utils/mapa';
-import { abrirEvento } from '../navegacion';
+import { abrirEvento, useRecargaTrasAsistencia } from '../navegacion';
 import { Estado, estilosLista, MARGEN, PieLista, Separador } from './comunes';
 
 // «Todos los eventos» de la pestaña Congresos (F4.09): GET /events con texto, lugar (buscador de
@@ -86,6 +86,8 @@ const BuscarEventos = () => {
     textoErrorMas: 'No se pudieron cargar más eventos.',
   });
   const { datos, cargando, error } = lista;
+  // Al volver del detalle (F4.10) tras marcar o quitar la asistencia, se recarga.
+  useRecargaTrasAsistencia(lista.reintentar);
 
   // Búsqueda nueva: se olvida la selección del mapa y la zona movida, y la lista vuelve arriba.
   useEffect(() => {

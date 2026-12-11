@@ -26,12 +26,14 @@ type Props = {
   etiqueta?: string;
   // Puntos exactos en lugar de zonas aproximadas (F4.09: la sede de los eventos es pública).
   exactos?: boolean;
+  // Sede de un evento (F4.10): chincheta fija junto a las zonas (entra en el encuadre).
+  sede?: Punto | null;
 };
 
 const ETIQUETA = 'Mapa de los alojamientos encontrados (zonas aproximadas)';
 
 const MapaZonas = ({
-  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA, exactos = false,
+  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA, exactos = false, sede = null,
 }: Props) => {
   const web = useRef<MapaWebRef>(null);
   const [listo, setListo] = useState(false);
@@ -63,8 +65,8 @@ const MapaZonas = ({
     if (!listo) return;
     const encuadrar = encuadrada.current !== claveBusqueda;
     encuadrada.current = claveBusqueda;
-    mandar({ tipo: 'zonas', puntos, encuadre, cerca, encuadrar });
-  }, [listo, puntos, encuadre, cerca, claveBusqueda, mandar]);
+    mandar({ tipo: 'zonas', puntos, encuadre, cerca, encuadrar, sede });
+  }, [listo, puntos, encuadre, cerca, claveBusqueda, mandar, sede]);
 
   useEffect(() => {
     if (listo) mandar({ tipo: 'seleccion', id: seleccionado });

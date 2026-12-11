@@ -29,9 +29,10 @@ import { BarrasSubpuntuaciones, Estrellas, MediaValoracion, TarjetaValoracion } 
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
+import { eventosService } from '../../../services/eventos';
 import { mensajeDeError } from '../../../services/errores';
 import { referenciasService } from '../../../services/referencias';
-import type { DetalleAlojamiento, ReferenciaConAutor } from '../../../types';
+import type { DetalleAlojamiento, Evento, ReferenciaConAutor } from '../../../types';
 import {
   ALOJAMIENTO_NO_DISPONIBLE,
   AVISO_SOLICITUD_ENVIADA,
@@ -49,6 +50,7 @@ import {
   validarFechas,
 } from '../../../utils/alojamiento';
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
+import { fechasEstanciaEvento, idEvento, lugarEvento, motivoSinVincular, textoFechasEvento } from '../../../utils/eventos';
 import { miniatura } from '../../../utils/galeria';
 import { posicion } from '../../../utils/mapa';
 import { estadoVerificacion, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
@@ -57,6 +59,7 @@ import {
   conRespuesta, formatoMedia, type MediasAlojamiento, mediasAlojamiento, puedeResponder, resumenPerfil, textoEstrellas,
   textoNumValoraciones,
 } from '../../../utils/valoraciones';
+import { rutaEvento } from '../../events/navegacion';
 import { abrirMisEstancias } from '../../stays/navegacion';
 
 // Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
@@ -73,6 +76,11 @@ import { abrirMisEstancias } from '../../stays/navegacion';
 // los dos comparten las fechas. Tras enviarla, «Mis estancias» (F3.09, modules/stays/navegacion.ts).
 // Con la cuenta sin verificar o el anuncio inactivo, el botón sale desactivado con la explicación.
 // Escribir al anfitrión queda preparado hasta el chat (F6.09).
+//
+// Con ?evento=<id> (F4.10, desde «Alojamientos cerca» del detalle de un evento, como la web F4.07):
+// se carga el evento y, si se puede vincular (publicado y presencial o híbrido), la llegada y la
+// salida salen rellenas con sus fechas (solo si no había otras) y la solicitud se envía con
+// `event`. Se puede quitar el evento (y volver a ponerlo) antes de enviarla.
 const SOLICITAR_DISPONIBLE = true;
 const ESCRIBIR_DISPONIBLE = false;
 
@@ -86,20 +94,26 @@ type Carga =
   | { estado: 'no_disponible' }
   | { estado: 'error'; mensaje: string };
 
+type CargaEvento =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; evento: Evento }
+  | { estado: 'error' };
+
 type Calendario =
   | { estado: 'cargando' }
   | { estado: 'listo'; noDisponibles: Set<string> }
   | { estado: 'error'; mensaje: string };
 
-const volver = () => {
-  // Abierta por deep link no hay pantalla anterior.
+const volverDesde = (eventoId: string) => {
+  // Abierta por deep link no hay pantalla anterior: al evento del que venía o a Buscar.
   if (router.canGoBack()) router.back();
+  else if (eventoId) router.replace(rutaEvento(eventoId));
   else router.replace('/search');
 };
 
-const Cabecera = ({ titulo }: { titulo: string }) => (
+const Cabecera = ({ titulo, eventoId = '' }: { titulo: string; eventoId?: string }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={() => volverDesde(eventoId)} accessibilityRole="button" accessibilityLabel="Volver">
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
@@ -298,11 +312,55 @@ const Visor = ({ fotos, inicio, titulo, cerrar }: { fotos: string[]; inicio: num
   );
 };
 
+// Evento al que se vincula la solicitud (F4.10, como EventoVinculado de la web), con la opción de
+// quitarlo o volver a ponerlo.
+const EventoVinculado = ({ carga, quitado, alQuitar, alVolverAPoner }: {
+  carga: CargaEvento;
+  quitado: boolean;
+  alQuitar: () => void;
+  alVolverAPoner: () => void;
+}) => {
+  if (carga.estado === 'cargando') return <ActivityIndicator color={Colors.primary} />;
+  const motivo = carga.estado === 'error' ? 'El evento ya no está disponible.' : motivoSinVincular(carga.evento);
+  if (motivo || carga.estado !== 'listo') {
+    return <Text style={styles.avisoInactivo}>{`${motivo ?? ''} La solicitud se enviará sin vincularla a ningún evento.`}</Text>;
+  }
+  const e = carga.evento;
+  if (quitado) {
+    return (
+      <View style={styles.bloque}>
+        <Text style={styles.textoTenue}>{`La solicitud no irá vinculada a «${e.title}».`}</Text>
+        <TouchableOpacity onPress={alVolverAPoner} accessibilityRole="button" hitSlop={8}>
+          <Text style={styles.enlace}>Vincularla otra vez</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.bloque, styles.eventoVinculado]} accessibilityLabel="Evento al que vas">
+      <View style={styles.fila}>
+        <Ionicons name="calendar" size={16} color={Colors.primaryDark} />
+        <Text style={styles.eventoVinculadoTitulo}>Vas al evento</Text>
+      </View>
+      <TouchableOpacity onPress={() => router.push(rutaEvento(e._id))} accessibilityRole="link" accessibilityHint="Abre el evento">
+        <Text style={styles.eventoVinculadoNombre}>{e.title}</Text>
+      </TouchableOpacity>
+      <Text style={styles.textoPequeno}>{[textoFechasEvento(e), lugarEvento(e)].filter(Boolean).join(' · ')}</Text>
+      <Text style={styles.textoPequeno}>La solicitud quedará vinculada al evento y el anfitrión verá a qué vienes.</Text>
+      <TouchableOpacity style={styles.botonSecundario} onPress={alQuitar} accessibilityRole="button">
+        <Ionicons name="close" size={18} color={Colors.primaryDark} />
+        <Text style={styles.botonSecundarioTexto}>No vincular al evento</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
 const ListingDetailScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; evento?: string | string[] }>();
   const id = idDeRuta(params.id);
+  const eventoId = idEvento(params.evento);
   const { user, isLoading, isAuthenticated } = useAuth();
   const [carga, setCarga] = useState<Carga>({ estado: 'cargando' });
   const [calendario, setCalendario] = useState<Calendario>({ estado: 'cargando' });
@@ -313,6 +371,8 @@ const ListingDetailScreen: React.FC = () => {
   const [fechas, setFechas] = useState<FechasEstancia>(SIN_FECHAS);
   const [solicitando, setSolicitando] = useState(false);
   const hoy = useMemo(() => hoyLocal(), []);
+  const [cargaEvento, setCargaEvento] = useState<CargaEvento>({ estado: 'cargando' });
+  const [sinEvento, setSinEvento] = useState(false);
 
   // Abierta por deep link sin sesión: al login.
   useEffect(() => {
@@ -359,6 +419,22 @@ const ListingDetailScreen: React.FC = () => {
     };
   }, [id, hoy, intento, intentoCal, isLoading, isAuthenticated]);
 
+  // Evento al que va (F4.10), si se llega desde él.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated || !eventoId) return;
+    const control = new AbortController();
+    let vivo = true;
+    setCargaEvento({ estado: 'cargando' });
+    eventosService
+      .detalle(eventoId, control.signal)
+      .then((evento) => vivo && setCargaEvento({ estado: 'listo', evento }))
+      .catch(() => vivo && setCargaEvento({ estado: 'error' }));
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [eventoId, isLoading, isAuthenticated]);
+
   const reintentar = useCallback(() => {
     setCarga({ estado: 'cargando' });
     setCalendario({ estado: 'cargando' });
@@ -399,11 +475,27 @@ const ListingDetailScreen: React.FC = () => {
   // El anfitrión ha cambiado las noches o lo ha desactivado: se recarga sin quitar lo que se ve.
   const alAnuncioCambiado = useCallback(() => setIntento((n) => n + 1), []);
 
+  // Evento vinculable (publicado y no solo online) y si se pueden elegir fechas aquí.
+  const eventoVinculable = eventoId && cargaEvento.estado === 'listo' && !motivoSinVincular(cargaEvento.evento) ? cargaEvento.evento : null;
+  const anuncio = carga.estado === 'listo' ? carga.datos.listing : null;
+  const anfitrionId = anuncio && typeof anuncio.host === 'object' && anuncio.host ? anuncio.host._id : null;
+  const puedeElegir = Boolean(
+    anuncio && SOLICITAR_DISPONIBLE && estadoVerificacion(user) === 'verificado' && anuncio.isActive && anfitrionId !== user?._id,
+  );
+  // Con el evento cargado se prellenan sus fechas, solo si no había otras elegidas; el calendario
+  // las valida con validarFechas como cualquier otra elección.
+  const idVinculable = eventoVinculable?._id;
+  useEffect(() => {
+    if (!eventoVinculable || !puedeElegir) return;
+    const sugeridas = fechasEstanciaEvento(eventoVinculable, hoy);
+    if (sugeridas) setFechas((f) => (f.checkIn || f.checkOut ? f : sugeridas));
+  }, [idVinculable, puedeElegir]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (carga.estado !== 'listo') {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        <Cabecera titulo={carga.estado === 'no_disponible' ? ALOJAMIENTO_NO_DISPONIBLE : 'Alojamiento'} />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? ALOJAMIENTO_NO_DISPONIBLE : 'Alojamiento'} eventoId={eventoId} />
         {carga.estado === 'cargando' ? (
           <View style={styles.estado}>
             <ActivityIndicator size="large" color={Colors.primary} />
@@ -452,7 +544,7 @@ const ListingDetailScreen: React.FC = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <Cabecera titulo={titulo} />
+      <Cabecera titulo={titulo} eventoId={eventoId} />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
@@ -526,6 +618,15 @@ const ListingDetailScreen: React.FC = () => {
               ) : null}
             </View>
           </Seccion>
+
+          {eventoId && elegir ? (
+            <EventoVinculado
+              carga={cargaEvento}
+              quitado={sinEvento}
+              alQuitar={() => setSinEvento(true)}
+              alVolverAPoner={() => setSinEvento(false)}
+            />
+          ) : null}
 
           <Seccion titulo="Disponibilidad">
             <CalendarioDisponibilidad
@@ -640,6 +741,7 @@ const ListingDetailScreen: React.FC = () => {
           alFechasOcupadas={reintentarCalendario}
           alAnuncioCambiado={alAnuncioCambiado}
           alEnviada={alEnviada}
+          evento={sinEvento ? null : eventoVinculable}
         />
       ) : null}
     </View>
@@ -754,6 +856,27 @@ const styles = StyleSheet.create({
   chipTexto: {
     color: Colors.text,
     fontSize: 13,
+  },
+  eventoVinculado: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    gap: 6,
+  },
+  eventoVinculadoTitulo: {
+    color: Colors.primaryDark,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  eventoVinculadoNombre: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  enlace: {
+    color: Colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '600',
   },
   avisoInactivo: {
     color: Colors.text,

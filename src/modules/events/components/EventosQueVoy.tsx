@@ -7,7 +7,7 @@ import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { eventosService } from '../../../services/eventos';
 import type { Evento, PeriodoAsistencia } from '../../../types';
 import { mensajeErrorEventos, TEXTO_PERIODO, textoTotalEventos } from '../../../utils/eventos';
-import { abrirEvento } from '../navegacion';
+import { abrirEvento, useRecargaTrasAsistencia } from '../navegacion';
 import { Estado, estilosLista, MARGEN, PieLista, Separador } from './comunes';
 
 // «A los que voy» (F4.09 sobre GET /events/attending, F4.03): próximos (en curso incluidos, el más
@@ -28,6 +28,8 @@ const EventosQueVoy = ({ alVerTodos }: { alVerTodos: () => void }) => {
     textoErrorMas: 'No se pudieron cargar más eventos.',
   });
   const { datos, cargando, error } = lista;
+  // Al volver del detalle (F4.10) tras marcar o quitar la asistencia, se recarga.
+  useRecargaTrasAsistencia(lista.reintentar);
   const anchoTarjeta = width - MARGEN * 2;
   const catalogo = especialidades.lista;
 

@@ -5,7 +5,7 @@ import type { ConfigTeselas } from '../../utils/mapa';
 // aproximadas (círculos de RADIO_ZONA_M o, de lejos, un punto), nunca chinchetas, como la web.
 //
 // Mensajes (JSON):
-//   app → página  window.dl.recibir({ tipo: 'zonas', puntos, encuadre, cerca, encuadrar })
+//   app → página  window.dl.recibir({ tipo: 'zonas', puntos, encuadre, cerca, encuadrar, sede? })
 //                 window.dl.recibir({ tipo: 'seleccion', id })
 //                 window.dl.recibir({ tipo: 'ubicacion', punto, zona })   (modo chincheta, F2.12)
 //   página → app  { tipo: 'listo' } · { tipo: 'movido', bbox } (solo movimientos del usuario)
@@ -15,6 +15,9 @@ import type { ConfigTeselas } from '../../utils/mapa';
 // anfitrión, con una chincheta arrastrable, y la zona pública guardada como círculo discontinuo.
 // Modo exactos (F4.09, eventos): la sede de un evento es pública y real, así que cada resultado
 // es un punto en su sitio a cualquier zoom (sin círculos de zona aproximada).
+// Sede (F4.10, detalle del evento): `sede` en el mensaje 'zonas' pinta una chincheta fija (no se
+// puede tocar) en la sede del evento, que es pública, junto a las zonas aproximadas de los
+// alojamientos cercanos; entra en el encuadre como un punto más.
 // Los textos de los anuncios no se pintan en la página (la tarjeta del seleccionado la dibuja la
 // app), así que nunca entra HTML con datos de usuarios.
 //
@@ -186,6 +189,7 @@ const SCRIPT = `
   var puntos = [];
   var seleccionado = null;
   var cerca = null;
+  var sede = null;
   var estilo = { color: C.colores.borde, weight: 2, fillColor: C.colores.relleno, fillOpacity: 0.35 };
   var estiloActivo = { color: C.colores.bordeActivo, weight: 3, fillColor: C.colores.relleno, fillOpacity: 0.7 };
 
@@ -247,8 +251,11 @@ const SCRIPT = `
         var lats = m.puntos.map(function (p) { return p.lat; });
         var lngs = m.puntos.map(function (p) { return p.lng; });
         if (m.cerca) { lats.push(m.cerca.lat); lngs.push(m.cerca.lng); }
+        if (m.sede) { lats.push(m.sede.lat); lngs.push(m.sede.lng); }
         mapa.fitBounds([[Math.min.apply(null, lats), Math.min.apply(null, lngs)], [Math.max.apply(null, lats), Math.max.apply(null, lngs)]],
           { animate: false, padding: [40, 40], maxZoom: 14 });
+      } else if (m.sede) {
+        mapa.setView([m.sede.lat, m.sede.lng], 15, { animate: false });
       } else if (m.cerca) {
         mapa.setView([m.cerca.lat, m.cerca.lng], 12, { animate: false });
       } else {
@@ -267,6 +274,13 @@ const SCRIPT = `
         if (cerca) {
           tu = L.circleMarker([cerca.lat, cerca.lng], {
             radius: 7, color: '#FFFFFF', weight: 3, fillColor: C.colores.tu, fillOpacity: 1, interactive: false
+          }).addTo(mapa);
+        }
+        if (sede) { sede.remove(); sede = null; }
+        if (m.sede) {
+          sede = L.marker([m.sede.lat, m.sede.lng], {
+            interactive: false, keyboard: false, alt: 'Sede del evento',
+            icon: L.divIcon({ className: 'dl-chincheta dl-sede', html: '<span></span>', iconSize: [30, 42], iconAnchor: [15, 40] })
           }).addTo(mapa);
         }
         if (seleccionado && !puntos.some(function (p) { return p.id === seleccionado; })) seleccionado = null;
@@ -315,6 +329,7 @@ html, body, #mapa { margin: 0; padding: 0; width: 100%; height: 100%; background
   position: relative; display: block; width: 30px; height: 30px; margin: 0 auto; border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg); background: ${colorCss(o.colores.relleno)}; border: 3px solid #FFFFFF; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
 }
+.dl-sede span { background: ${colorCss(o.colores.bordeActivo)}; }
 .dl-chincheta span::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #FFFFFF; }
 </style>
 </head>

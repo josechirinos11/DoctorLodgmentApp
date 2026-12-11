@@ -139,3 +139,98 @@ test('filtro de fechas: rango con los dos días incluidos y solo «desde»', () 
   assert.equal(textoRangoEventos('2027-01-10', '2027-01-10'), '10 ene');
   assert.equal(textoRangoEventos('2027-01-10', '2027-02-02'), '10 ene – 2 feb');
 });
+
+// ── Detalle del evento (F4.10) ────────────────────────────────────────────────────────────────
+import * as det from '../src/utils/eventos.ts';
+
+const ev = (c = {}) => ({
+  _id: 'e1', title: 'Congreso', type: 'congreso', status: 'publicado', modality: 'presencial',
+  startDate: '2027-03-10T00:00:00.000Z', endDate: '2027-03-12T00:00:00.000Z',
+  location: { type: 'Point', coordinates: [-3.6, 40.46] }, ...c,
+});
+const verificado = { isActive: true, emailVerifiedAt: '2026-01-01' };
+
+test('admiteAsistencia, buscaAlojamientos y motivoSinAsistencia', () => {
+  assert.equal(det.admiteAsistencia(ev(), '2027-03-01'), true);
+  assert.equal(det.admiteAsistencia(ev(), '2027-03-12'), true); // en curso
+  assert.equal(det.admiteAsistencia(ev(), '2027-03-13'), false);
+  assert.equal(det.admiteAsistencia(ev({ status: 'cancelado' }), '2027-03-01'), false);
+  assert.equal(det.buscaAlojamientos(ev(), '2027-03-01'), true);
+  assert.equal(det.buscaAlojamientos(ev({ modality: 'online' }), '2027-03-01'), false);
+  assert.equal(det.buscaAlojamientos(ev({ location: null }), '2027-03-01'), false);
+  assert.equal(det.motivoSinAsistencia(ev(), verificado, '2027-03-01'), null);
+  assert.match(det.motivoSinAsistencia(ev({ status: 'cancelado' }), verificado, '2027-03-01'), /cancelado/);
+  assert.match(det.motivoSinAsistencia(ev(), verificado, '2027-04-01'), /terminado/);
+  assert.match(det.motivoSinAsistencia(ev(), { isActive: true, emailVerifiedAt: null }, '2027-03-01'), /email/);
+  assert.match(det.motivoSinAsistencia(ev(), { isActive: false }, '2027-03-01'), /título/);
+  assert.equal(det.puedeVerAsistentes({ isActive: true }), true);
+  assert.equal(det.puedeVerAsistentes({ role: 'admin' }), true);
+  assert.equal(det.puedeVerAsistentes({ isActive: false }), false);
+  assert.equal(det.puedeVerAsistentes(null), false);
+});
+
+test('fechasEstanciaEvento y coincideConEvento (misma regla que la API)', () => {
+  assert.deepEqual(det.fechasEstanciaEvento(ev(), '2027-03-01'), { checkIn: '2027-03-10', checkOut: '2027-03-13' });
+  assert.deepEqual(det.fechasEstanciaEvento(ev(), '2027-03-11'), { checkIn: '2027-03-11', checkOut: '2027-03-13' });
+  assert.equal(det.fechasEstanciaEvento(ev(), '2027-03-13'), null);
+  assert.equal(det.fechasEstanciaEvento(ev({ endDate: '2027-05-30T00:00:00.000Z' }), '2027-03-01'), null);
+  assert.equal(det.coincideConEvento({ checkIn: '2027-03-09', checkOut: '2027-03-10' }, ev()), true); // víspera
+  assert.equal(det.coincideConEvento({ checkIn: '2027-03-12', checkOut: '2027-03-14' }, ev()), true);
+  assert.equal(det.coincideConEvento({ checkIn: '2027-03-13', checkOut: '2027-03-15' }, ev()), false);
+  assert.equal(det.coincideConEvento({ checkIn: '', checkOut: '' }, ev()), false);
+  assert.equal(det.avisoFechasEvento({ checkIn: '2027-03-10', checkOut: '2027-03-11' }, ev()), null);
+  assert.match(det.avisoFechasEvento({ checkIn: '2027-04-01', checkOut: '2027-04-03' }, ev()), /no coinciden con «Congreso» \(10–12 mar 2027\)/);
+});
+
+test('vincular una estancia: idEvento, motivoSinVincular y motivoDeEvento', () => {
+  assert.equal(det.idEvento('64b7f0c2a1b2c3d4e5f60718'), '64b7f0c2a1b2c3d4e5f60718');
+  assert.equal(det.idEvento(['64b7f0c2a1b2c3d4e5f60718']), '64b7f0c2a1b2c3d4e5f60718');
+  assert.equal(det.idEvento('nada'), '');
+  assert.equal(det.idEvento(undefined), '');
+  assert.equal(det.motivoSinVincular(ev()), null);
+  assert.match(det.motivoSinVincular(ev({ status: 'cancelado' })), /cancelado/);
+  assert.match(det.motivoSinVincular(ev({ status: 'pendiente' })), /no está publicado/);
+  assert.match(det.motivoSinVincular(ev({ modality: 'online' })), /online/);
+  assert.match(det.motivoSinVincular(null), /ya no está disponible/);
+  assert.equal(det.motivoDeEvento(ev({ type: 'taller' })), 'curso');
+  assert.equal(det.motivoDeEvento(ev({ type: 'jornada' })), 'congreso');
+});
+
+test('alojamientos cerca: consulta, distancia y textos', () => {
+  assert.deepEqual(det.consultaAlojamientosEvento(det.BUSQUEDA_CERCA_INICIAL), { radius: '10' });
+  assert.deepEqual(det.consultaAlojamientosEvento({ radius: 25, guests: 2, sort: 'recientes' }, 3), { radius: '25', guests: '2', sort: 'recientes', page: '3' });
+  assert.deepEqual(det.consultaAlojamientosEvento({ radius: 7, guests: 11 }), { radius: '10' });
+  assert.equal(det.textoDistanciaSede(0.05), 'A menos de 100 m de la sede');
+  assert.equal(det.textoDistanciaSede(0.43), 'A unos 400 m de la sede');
+  assert.equal(det.textoDistanciaSede(1.26), 'A 1,3 km de la sede');
+  assert.equal(det.textoDistanciaSede(undefined), '');
+  assert.match(det.textoAlojamientosCerca({ from: '2027-03-10', to: '2027-03-13', radiusKm: 10 }), /^Libres del 10 mar 2027 al 13 mar 2027 .* 10 km/);
+  assert.match(det.textoAlojamientosCerca({ from: null, to: null, radiusKm: 5 }), /más de 30 noches/);
+  assert.equal(det.textoTotalAlojamientos(1), '1 alojamiento');
+  assert.equal(det.textoTotalAlojamientos(0), '0 alojamientos');
+});
+
+test('asistentes, sede, web y evento de la estancia', () => {
+  const cat = [{ code: 'cardiology', name: { es: 'Cardiología' } }];
+  assert.equal(det.lugarAsistente({ specialties: ['cardiology'], city: 'Madrid', country: 'España' }, cat), 'Cardiología · Madrid, España');
+  assert.equal(det.lugarAsistente({}, cat), '');
+  assert.equal(det.textoSede({ venue: ' IFEMA ', address: 'Av. del Partenón 5' }), 'IFEMA · Av. del Partenón 5');
+  assert.equal(det.webDelEvento({ website: 'https://congreso.example' }), 'https://congreso.example');
+  assert.equal(det.webDelEvento({ website: 'http://congreso.example' }), '');
+  assert.deepEqual(det.resumenEventoEstancia({ ...ev({ status: 'cancelado' }), city: 'Madrid', country: 'España' }), {
+    id: 'e1', titulo: 'Congreso', fechas: '10–12 mar 2027', lugar: 'Madrid, España', cancelado: true,
+  });
+  assert.equal(det.resumenEventoEstancia(null), null);
+});
+
+test('mensajes de error del detalle', () => {
+  assert.match(det.mensajeErrorAsistencia({ code: 'EVENTO_TERMINADO' }), /terminado/);
+  assert.equal(det.mensajeErrorAsistencia({ message: 'Otro' }), 'Otro');
+  assert.equal(det.mensajeErrorAsistencia({}), 'No se pudo guardar tu asistencia.');
+  assert.match(det.mensajeErrorAsistentes({ code: 'NO_VERIFICADO' }), /título verificado/);
+  assert.match(det.mensajeErrorAlojamientosEvento({ code: 'EVENTO_SIN_UBICACION' }), /sede/);
+  assert.match(det.mensajeErrorSolicitudEvento({ code: 'FECHAS_NO_COINCIDEN_EVENTO' }), /no coinciden/);
+  assert.equal(det.mensajeErrorSolicitudEvento({ code: 'FECHAS_NO_DISPONIBLES' }), null);
+  assert.equal(det.esErrorDelEvento({ status: 404, code: 'EVENTO_NO_ENCONTRADO' }), true);
+  assert.equal(det.esErrorDelEvento(null), false);
+});

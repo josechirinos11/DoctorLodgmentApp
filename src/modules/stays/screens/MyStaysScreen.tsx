@@ -32,10 +32,12 @@ import {
   llegadaVisible, mensajeErrorAccion, pasosEstancia, rolDeParametro, separarEstancias, TEXTO_ESTADO,
   textoFechasEstancia, TONO_ESTADO, type TonoEstado,
 } from '../../../utils/estancias';
+import { resumenEventoEstancia } from '../../../utils/eventos';
 import { miniatura } from '../../../utils/galeria';
 import { nombreCompleto } from '../../../utils/perfil';
 import { lugarDe } from '../../../utils/perfilPublico';
 import { rutaMisAlojamientos } from '../../listings/screens/MyListingsScreen';
+import { rutaEvento } from '../../events/navegacion';
 import { rutaAlojamiento } from '../../search/navegacion';
 
 // «Mis estancias» (F3.09), como la página de estancias de la web (F3.06): las que pido (Mis viajes)
@@ -142,6 +144,31 @@ const Llegada = ({ estancia, rol }: { estancia: EstanciaConDatos; rol: RolEstanc
 // montar, pero el mensaje tiene que seguir ahí.
 type Nota = { error?: string | null; hecho?: string | null };
 
+// Evento al que va el huésped (F4.04/F4.10): así el anfitrión sabe a qué viene. Si después se
+// cancela, la estancia lo sigue mostrando como cancelado.
+const EventoEstancia = ({ evento }: { evento: EstanciaConDatos['event'] }) => {
+  const e = resumenEventoEstancia(evento);
+  if (!e) return null;
+  return (
+    <TouchableOpacity
+      style={styles.fila}
+      onPress={() => router.push(rutaEvento(e.id))}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={[`Para ${e.titulo}`, e.fechas, e.lugar, e.cancelado ? 'Evento cancelado' : ''].filter(Boolean).join('. ')}
+      accessibilityHint="Abre el evento"
+    >
+      <Ionicons name="ribbon-outline" size={16} color={Colors.textSecondary} />
+      <Text style={[styles.textoNormal, styles.flex]} numberOfLines={2}>
+        {'Para '}
+        <Text style={styles.enlace}>{e.titulo}</Text>
+        {[e.fechas, e.lugar].filter(Boolean).map((t) => ` · ${t}`).join('')}
+      </Text>
+      {e.cancelado ? <Text style={styles.motivo}>Evento cancelado</Text> : null}
+    </TouchableOpacity>
+  );
+};
+
 const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
   estancia: EstanciaConDatos;
   rol: RolEstancia;
@@ -223,6 +250,7 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
         <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
         <Text style={[styles.textoNormal, styles.flex]}>{textoFechasEstancia(s)}</Text>
       </View>
+      <EventoEstancia evento={s.event} />
 
       {otro ? (
         <TouchableOpacity

@@ -140,7 +140,7 @@ export function mensajeErrorLugar(error: unknown, porDefecto = 'No se pudo busca
 
 // Mensajes entre la app y la página del mapa (WebView). La página solo recibe datos, nunca HTML.
 export type MensajeAlMapa =
-  | { tipo: 'zonas'; puntos: PuntoMapa[]; encuadre: string | null; cerca: Punto | null; encuadrar: boolean }
+  | { tipo: 'zonas'; puntos: PuntoMapa[]; encuadre: string | null; cerca: Punto | null; encuadrar: boolean; sede?: Punto | null }
   | { tipo: 'seleccion'; id: string | null }
   // Mapa del anfitrión (F2.12): su posición exacta (chincheta) y la zona pública guardada.
   | { tipo: 'ubicacion'; punto: Punto | null; zona: Punto | null };

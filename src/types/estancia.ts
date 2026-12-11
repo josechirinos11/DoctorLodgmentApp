@@ -1,4 +1,5 @@
 import type { AlojamientoResumen, FechaDia } from './alojamiento';
+import type { EventoDeEstancia } from './evento';
 import type { Referencia } from './referencia';
 import type { UsuarioPublico } from './usuario';
 
@@ -81,6 +82,8 @@ export type EstanciaDe<L, U> = {
   acciones: AccionEstancia[];
   arrival: LlegadaEstancia | null;
   review: ValoracionDeEstancia | null;
+  // Evento al que va el huésped (F4.04), o null. Si después se cancela, sigue aquí (status cancelado).
+  event?: EventoDeEstancia | null;
 };
 
 // POST /stays.
@@ -96,4 +99,7 @@ export type SolicitudEstancia = {
   guests?: number;
   reason?: MotivoEstancia;
   message?: string;
+  // Id del evento al que va (F4.04/F4.10): debe estar publicado, no ser solo online y tener algún
+  // día en común con la estancia.
+  event?: string;
 };

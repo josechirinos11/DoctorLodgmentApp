@@ -137,6 +137,9 @@ test('validarSolicitud y datosSolicitud', () => {
   assert.deepEqual(datosSolicitud('L1', fechas, { guests: 2, reason: 'rotacion', message: '  Hola  ' }),
     { listing: 'L1', checkIn: '2027-03-12', checkOut: '2027-03-14', guests: 2, reason: 'rotacion', message: 'Hola' });
   assert.equal('message' in datosSolicitud('L1', fechas, { guests: 1, reason: 'otro', message: '   ' }), false);
+  // F4.10: con evento se envía `event`; sin él, no va.
+  assert.equal(datosSolicitud('L1', fechas, FORM_SOLICITUD_INICIAL, 'E1').event, 'E1');
+  assert.equal('event' in datosSolicitud('L1', fechas, FORM_SOLICITUD_INICIAL, null), false);
   assert.deepEqual(MOTIVOS, ['congreso', 'rotacion', 'guardia', 'curso', 'otro']);
   assert.equal(TEXTO_MOTIVO.rotacion, 'Rotación');
 });
@@ -157,6 +160,9 @@ test('errores de POST /stays: qué recargar y qué texto', () => {
   assert.deepEqual(recargasTrasError({ status: 400, code: 'ESTANCIA_CORTA' }), { calendario: false, perfil: false, alojamiento: true });
   assert.deepEqual(recargasTrasError({ status: 404 }), { calendario: false, perfil: false, alojamiento: true });
   assert.deepEqual(recargasTrasError(null), { calendario: false, perfil: false, alojamiento: false });
+  // F4.10: el 404 del evento vinculado no es del anuncio.
+  assert.deepEqual(recargasTrasError({ status: 404, code: 'EVENTO_NO_ENCONTRADO' }), { calendario: false, perfil: false, alojamiento: false });
+  assert.equal(mensajeErrorSolicitud({ status: 404, code: 'EVENTO_NO_ENCONTRADO' }), null);
   assert.match(mensajeErrorSolicitud({ status: 409, code: 'FECHAS_NO_DISPONIBLES' }), /actualizado el calendario/);
   assert.equal(mensajeErrorSolicitud({ status: 400, code: 'ESTANCIA_LARGA', message: 'Este alojamiento admite como máximo 3 noches' }),
     'Este alojamiento admite como máximo 3 noches. El anfitrión ha cambiado las normas: revisa las fechas.');
