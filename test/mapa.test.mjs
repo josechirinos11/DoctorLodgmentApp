@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { jsonEnScript, paginaMapa } from '../src/components/mapa/paginaMapa.ts';
 import {
-  ATRIBUCION_OSM, bboxDeLimites, bboxDeLugar, configTeselas, consultaLugar, geocodificacionNoDisponible, leerBbox,
+  ATRIBUCION_OSM, bboxDeLimites, bboxDeLugar, bboxDeZona, configTeselas, consultaLugar, geocodificacionNoDisponible, leerBbox,
   leerMensajeMapa, mensajeErrorLugar, posicion, puntosDe, RADIO_ZONA_M, TESELAS_OSM, textoSinUbicacion, VISTA_INICIAL, ZOOM_ZONAS,
 } from '../src/utils/mapa.ts';
 
@@ -111,4 +111,25 @@ test('jsonEnScript escapa < y los separadores de línea', () => {
   assert.ok(!texto.includes('<'));
   assert.ok(!texto.includes(SEPARADOR));
   assert.deepEqual(JSON.parse(texto), { a: '<b>', s: `x${SEPARADOR}y` });
+});
+
+test('bboxDeZona: rectángulo que contiene el círculo de la zona (detalle, F2.10)', () => {
+  const [o, s, e, n] = leerBbox(bboxDeZona({ lat: 40.4168, lng: -3.7038 }, RADIO_ZONA_M));
+  assert.ok(o < -3.7038 && e > -3.7038 && s < 40.4168 && n > 40.4168);
+  // 650 m × 1,6 ≈ 0,0093° de latitud a cada lado.
+  assert.ok(Math.abs(n - 40.4168 - 0.00934) < 0.0002);
+  // Más ancho en grados de longitud que de latitud (a 40° N).
+  assert.ok(e - o > n - s);
+  // Cerca del antimeridiano, el rectángulo lo cruza (oeste > este).
+  const [o2, , e2] = leerBbox(bboxDeZona({ lat: 0, lng: 179.999 }, RADIO_ZONA_M));
+  assert.ok(o2 > e2);
+});
+
+test('paginaMapa: modo fijo y etiqueta escapada', () => {
+  const fijo = paginaMapa(opciones({ estatico: true, etiqueta: 'Zona "x" <y>' }));
+  assert.ok(fijo.includes('"estatico":true'));
+  assert.ok(fijo.includes('aria-label="Zona &quot;x&quot; &lt;y>"'));
+  const scripts = [...fijo.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.doesNotThrow(() => new Function(scripts[1]));
+  assert.ok(paginaMapa(opciones()).includes('"estatico":false'));
 });

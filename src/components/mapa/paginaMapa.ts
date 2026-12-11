@@ -22,6 +22,11 @@ export type OpcionesPagina = {
   zoomZonas: number;
   vistaInicial: { centro: [number, number]; zoom: number };
   colores: { relleno: string; borde: string; bordeActivo: string; tu: string };
+  // Mapa fijo (detalle del alojamiento, F2.10): sin arrastrar ni pellizcar, para que no se coma el
+  // desplazamiento de la pantalla; solo los botones de zoom. Las zonas no se pueden seleccionar.
+  estatico?: boolean;
+  // Descripción del mapa para lectores de pantalla.
+  etiqueta?: string;
 };
 
 // JSON seguro dentro de <script>: sin «<» (evita un </script> en la atribución) ni los separadores
@@ -48,9 +53,15 @@ const SCRIPT = `
     if (/^https:\\/\\//.test(a.href)) enviar({ tipo: 'enlace', url: a.href });
   }, true);
 
+  var fijo = Boolean(C.estatico);
   var mapa = L.map('mapa', {
     zoomControl: false,
     worldCopyJump: true,
+    dragging: !fijo,
+    touchZoom: !fijo,
+    doubleClickZoom: !fijo,
+    boxZoom: !fijo,
+    keyboard: !fijo,
     preferCanvas: true,
     renderer: L.canvas({ tolerance: 12 })
   });
@@ -83,7 +94,7 @@ const SCRIPT = `
     visto = bbox || '';
     if (!programado && bbox) enviar({ tipo: 'movido', bbox: bbox });
   });
-  mapa.on('click', function () { seleccionar(null, true); });
+  mapa.on('click', function () { if (!fijo) seleccionar(null, true); });
   window.addEventListener('resize', function () {
     porCodigo(function () { mapa.invalidateSize({ pan: false }); });
     if (pendiente) encuadrar(ultimo, true);
@@ -123,8 +134,9 @@ const SCRIPT = `
     capa.clearLayers();
     zonas = {};
     puntos.forEach(function (p) {
-      var z = deCerca ? L.circle([p.lat, p.lng], { radius: C.radioZonaM }) : L.circleMarker([p.lat, p.lng]);
-      z.on('click', function (e) {
+      var z = deCerca ? L.circle([p.lat, p.lng], { radius: C.radioZonaM, interactive: !fijo })
+        : L.circleMarker([p.lat, p.lng], { interactive: !fijo });
+      if (!fijo) z.on('click', function (e) {
         L.DomEvent.stopPropagation(e);
         seleccionar(p.id, true);
       });
@@ -195,7 +207,10 @@ export function paginaMapa(o: OpcionesPagina): string {
     zoomZonas: o.zoomZonas,
     vista: o.vistaInicial,
     colores: o.colores,
+    estatico: Boolean(o.estatico),
   };
+  const etiqueta = (o.etiqueta || 'Mapa de los alojamientos encontrados (zonas aproximadas)')
+    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -209,7 +224,7 @@ html, body, #mapa { margin: 0; padding: 0; width: 100%; height: 100%; background
 </style>
 </head>
 <body>
-<div id="mapa" role="region" aria-label="Mapa de los alojamientos encontrados (zonas aproximadas)"></div>
+<div id="mapa" role="region" aria-label="${etiqueta}"></div>
 <script>${o.leafletJs.replace(/<\/script/gi, '<\\/script')}</script>
 <script>var C = ${jsonEnScript(config)};${SCRIPT}</script>
 </body>

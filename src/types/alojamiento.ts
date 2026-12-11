@@ -101,9 +101,20 @@ export type PaginaAlojamientos = {
   paginas: number;
 };
 
+// GET /listings/:id. Si el que mira es el anfitrión, `listing` trae además `exactLocation` (su
+// posición privada) y `blockedPeriods`; a los demás nunca les llegan.
 export type DetalleAlojamiento = {
-  listing: AlojamientoConAnfitrion;
+  listing: AlojamientoConAnfitrion & { exactLocation?: { lat: number; lng: number } | null };
   referenciasAnfitrion: ResumenReferencias;
+};
+
+// GET /listings/:id/calendar?from=&to= (F2.04; máx. 366 días). `unavailableDays`: días a los que
+// no se puede llegar (ocupados, bloqueados o fuera de fechas), 'AAAA-MM-DD'. Los pasados no vienen.
+export type CalendarioAlojamiento = {
+  from: FechaDia;
+  to: FechaDia;
+  unavailable: { start: FechaDia; end: FechaDia }[];
+  unavailableDays: FechaDia[];
 };
 
 // POST /listings (exige título verificado) y PUT /listings/:id. Las fechas se quitan con null o ''.

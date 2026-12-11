@@ -46,6 +46,15 @@ export function posicion(alojamiento: Pick<AlojamientoConAnfitrion, 'location'> 
   return enRango(lat, 90) && enRango(lng, 180) ? { lat, lng } : null;
 }
 
+// Encuadre del mapa de una sola zona (detalle del alojamiento, F2.10): el rectángulo
+// 'oeste,sur,este,norte' que contiene el círculo de `radioM` metros con un margen alrededor.
+export function bboxDeZona(p: Punto, radioM: number, margen = 1.6): string {
+  const dLat = (radioM * margen) / 111320;
+  const coseno = Math.max(Math.cos((p.lat * Math.PI) / 180), 0.01);
+  const dLng = Math.min(dLat / coseno, 179);
+  return bboxDeLimites({ oeste: p.lng - dLng, sur: p.lat - dLat, este: p.lng + dLng, norte: p.lat + dLat }) ?? '';
+}
+
 // Puntos para el mapa (los alojamientos sin ubicación siguen solo en la lista).
 export function puntosDe(alojamientos: Pick<AlojamientoConAnfitrion, '_id' | 'title' | 'location'>[] | null | undefined): PuntoMapa[] {
   return (alojamientos ?? []).flatMap((a) => {

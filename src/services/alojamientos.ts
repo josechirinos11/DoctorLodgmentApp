@@ -1,5 +1,5 @@
 import type {
-  Alojamiento, DatosAlojamiento, DetalleAlojamiento, FiltrosBusqueda, PaginaAlojamientos,
+  Alojamiento, CalendarioAlojamiento, DatosAlojamiento, DetalleAlojamiento, FiltrosBusqueda, PaginaAlojamientos,
 } from '../types';
 import { type ArchivoLocal, type OpcionesSubida, configSubida, formularioConArchivo, pedir, sinVacios } from './peticion';
 import { api } from './sesion';
@@ -12,6 +12,10 @@ export const alojamientosService = {
     pedir(api.get<PaginaAlojamientos>('/listings', { params: sinVacios(filtros), signal })),
 
   detalle: (id: string, signal?: AbortSignal) => pedir(api.get<DetalleAlojamiento>(`/listings/${id}`, { signal })),
+
+  // Días no disponibles entre `from` y `to` ('AAAA-MM-DD', máx. 366 días; F2.04).
+  calendario: (id: string, from: string, to: string, signal?: AbortSignal) =>
+    pedir(api.get<CalendarioAlojamiento>(`/listings/${id}/calendar`, { params: { from, to }, signal })),
 
   mios: (signal?: AbortSignal) => pedir(api.get<Alojamiento[]>('/listings/mine', { signal })),
 

@@ -1,0 +1,781 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  type ListRenderItem,
+  Modal,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  PixelRatio,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AvatarUsuario from '../../../components/AvatarUsuario';
+import AvisoVerificacion from '../../../components/AvisoVerificacion';
+import CalendarioDisponibilidad from '../../../components/CalendarioDisponibilidad';
+import MapaZona from '../../../components/mapa/MapaZona';
+import Colors from '../../../constants/Colors';
+import { useAuth } from '../../../context/AuthContext';
+import { alojamientosService } from '../../../services/alojamientos';
+import { mensajeDeError } from '../../../services/errores';
+import type { DetalleAlojamiento } from '../../../types';
+import {
+  ALOJAMIENTO_NO_DISPONIBLE,
+  esAlojamientoNoDisponible,
+  fotosDe,
+  normasDelAnuncio,
+  rangoCalendario,
+  TEXTO_ALOJAMIENTO_NO_DISPONIBLE,
+  TEXTO_NORMA,
+  textoFechasOfrecidas,
+  textoNoches,
+} from '../../../utils/alojamiento';
+import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
+import { miniatura } from '../../../utils/galeria';
+import { posicion } from '../../../utils/mapa';
+import { estadoVerificacion, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
+import { idDeRuta, lugarDe, textoHuespedes, textoReferencias, textoTipoAlojamiento } from '../../../utils/perfilPublico';
+
+// Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
+// F2.06 y F2.08): fotos (carrusel y visor), tipo, capacidad, descripción, servicios, normas y
+// estancias, calendario de disponibilidad, zona aproximada en el mapa y anfitrión (abre su
+// perfil, F1.17).
+//
+// Ruta: /alojamiento/[id] (app/alojamiento/[id].tsx); deep link doctorlodgment://alojamiento/<id>.
+// Desde cualquier listado: abrirAlojamiento() de src/modules/search/navegacion.ts. Si la API
+// responde 404 (no existe o su anfitrión está fuera del ámbito demo) o 400: «no disponible».
+
+// Acciones preparadas hasta que exista su función: solicitar la estancia (F3.08: elegir fechas en
+// el calendario con los criterios de F2.08, huéspedes, motivo y mensaje) y escribir al anfitrión
+// (F6.09). Con la cuenta sin verificar, «Solicitar estancia» sale desactivado con la explicación.
+const SOLICITAR_DISPONIBLE = false;
+const ESCRIBIR_DISPONIBLE = false;
+
+const PROPORCION_FOTO = 0.66;
+const ALTO_MAPA = 220;
+const MARGEN = 16;
+
+type Carga =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; datos: DetalleAlojamiento }
+  | { estado: 'no_disponible' }
+  | { estado: 'error'; mensaje: string };
+
+type Calendario =
+  | { estado: 'cargando' }
+  | { estado: 'listo'; noDisponibles: Set<string> }
+  | { estado: 'error'; mensaje: string };
+
+const volver = () => {
+  // Abierta por deep link no hay pantalla anterior.
+  if (router.canGoBack()) router.back();
+  else router.replace('/search');
+};
+
+const Cabecera = ({ titulo }: { titulo: string }) => (
+  <View style={styles.header}>
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+      <Ionicons name="arrow-back" size={24} color={Colors.text} />
+    </TouchableOpacity>
+    <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
+    <View style={styles.headerHueco} />
+  </View>
+);
+
+const Seccion = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
+  <View style={styles.seccion}>
+    <Text style={styles.seccionTitulo} accessibilityRole="header">{titulo}</Text>
+    {children}
+  </View>
+);
+
+const Dato = ({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: string }) => (
+  <View style={styles.dato}>
+    <Ionicons name={icono} size={18} color={Colors.primaryDark} style={styles.datoIcono} />
+    <Text style={styles.datoTexto}>{texto}</Text>
+  </View>
+);
+
+const Estado = ({ icono, titulo, texto, reintentar }: {
+  icono: keyof typeof Ionicons.glyphMap;
+  titulo: string;
+  texto: string;
+  reintentar?: () => void;
+}) => (
+  <View style={styles.estado}>
+    <Ionicons name={icono} size={48} color={Colors.accent} />
+    <Text style={styles.estadoTitulo}>{titulo}</Text>
+    <Text style={styles.estadoTexto}>{texto}</Text>
+    {reintentar ? (
+      <TouchableOpacity style={styles.botonSecundario} onPress={reintentar} accessibilityRole="button">
+        <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+      </TouchableOpacity>
+    ) : null}
+  </View>
+);
+
+const indiceDe = (e: NativeSyntheticEvent<NativeScrollEvent>, ancho: number) =>
+  ancho > 0 ? Math.round(e.nativeEvent.contentOffset.x / ancho) : 0;
+
+// Carrusel de fotos (miniaturas de Cloudinary al ancho de la pantalla); al tocar, el visor.
+const Carrusel = ({ fotos, titulo, ancho, alAbrir }: { fotos: string[]; titulo: string; ancho: number; alAbrir: (i: number) => void }) => {
+  const [actual, setActual] = useState(0);
+  const alto = Math.round(ancho * PROPORCION_FOTO);
+  const anchoPx = PixelRatio.getPixelSizeForLayoutSize(ancho);
+  const altoPx = PixelRatio.getPixelSizeForLayoutSize(alto);
+
+  if (fotos.length === 0) {
+    return (
+      <View style={[styles.sinFoto, { height: alto }]} accessibilityLabel="Alojamiento sin fotos">
+        <Ionicons name="home-outline" size={56} color={Colors.accent} />
+      </View>
+    );
+  }
+
+  const render: ListRenderItem<string> = ({ item, index }) => (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={() => alAbrir(index)}
+      accessibilityRole="imagebutton"
+      accessibilityLabel={`Ver en grande la foto ${index + 1} de ${fotos.length} de ${titulo}`}
+    >
+      <Image
+        source={{ uri: miniatura(item, anchoPx, altoPx) }}
+        style={{ width: ancho, height: alto }}
+        contentFit="cover"
+        transition={150}
+        cachePolicy="memory-disk"
+      />
+    </TouchableOpacity>
+  );
+
+  return (
+    <View>
+      <FlatList
+        data={fotos}
+        keyExtractor={(u) => u}
+        renderItem={render}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) => setActual(indiceDe(e, ancho))}
+        getItemLayout={(_, i) => ({ length: ancho, offset: ancho * i, index: i })}
+        style={{ height: alto }}
+      />
+      {fotos.length > 1 ? (
+        <View style={styles.contador} pointerEvents="none">
+          <Text style={styles.contadorTexto}>{`${actual + 1} / ${fotos.length}`}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+// Fotos en grande (URL original), deslizando entre ellas.
+const Visor = ({ fotos, inicio, titulo, cerrar }: { fotos: string[]; inicio: number | null; titulo: string; cerrar: () => void }) => {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const [actual, setActual] = useState(0);
+  useEffect(() => {
+    if (inicio !== null) setActual(inicio);
+  }, [inicio]);
+
+  return (
+    <Modal visible={inicio !== null} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
+      <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.visorBarra}>
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+            <Ionicons name="close" size={26} color={Colors.textLight} />
+          </TouchableOpacity>
+          <Text style={styles.visorTitulo}>{`Foto ${actual + 1} de ${fotos.length}`}</Text>
+          <View style={styles.visorBoton} />
+        </View>
+        {inicio !== null ? (
+          <FlatList
+            data={fotos}
+            style={styles.visorLista}
+            keyExtractor={(u) => u}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={inicio}
+            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+            onMomentumScrollEnd={(e) => setActual(indiceDe(e, width))}
+            renderItem={({ item, index }) => (
+              <Image
+                source={{ uri: item }}
+                style={{ width, height: '100%' }}
+                contentFit="contain"
+                transition={150}
+                accessibilityLabel={`Foto ${index + 1} de ${titulo}`}
+              />
+            )}
+          />
+        ) : null}
+      </View>
+    </Modal>
+  );
+};
+
+const ListingDetailScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = idDeRuta(params.id);
+  const { user, isLoading, isAuthenticated } = useAuth();
+  const [carga, setCarga] = useState<Carga>({ estado: 'cargando' });
+  const [calendario, setCalendario] = useState<Calendario>({ estado: 'cargando' });
+  const [intento, setIntento] = useState(0);
+  const [intentoCal, setIntentoCal] = useState(0);
+  const [recargando, setRecargando] = useState(false);
+  const [visor, setVisor] = useState<number | null>(null);
+  const hoy = useMemo(() => hoyLocal(), []);
+
+  // Abierta por deep link sin sesión: al login.
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) router.replace('/login');
+  }, [isLoading, isAuthenticated]);
+
+  // Detalle; si cambia el id o se sale de la pantalla, se cancela.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    if (!id) {
+      setCarga({ estado: 'no_disponible' });
+      return;
+    }
+    const control = new AbortController();
+    let vivo = true;
+    alojamientosService
+      .detalle(id, control.signal)
+      .then((datos) => vivo && setCarga({ estado: 'listo', datos }))
+      .catch((e) => {
+        if (!vivo) return;
+        if (esAlojamientoNoDisponible(e)) setCarga({ estado: 'no_disponible' });
+        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudo cargar el alojamiento.') }));
+      })
+      .finally(() => vivo && setRecargando(false));
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [id, intento, isLoading, isAuthenticated]);
+
+  // Calendario (F2.04): 366 días desde hoy, a la vez que el detalle y al recargar.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated || !id) return;
+    const control = new AbortController();
+    let vivo = true;
+    const { from, to } = rangoCalendario(hoy);
+    alojamientosService
+      .calendario(id, from, to, control.signal)
+      .then((c) => vivo && setCalendario({ estado: 'listo', noDisponibles: new Set(c.unavailableDays ?? []) }))
+      .catch((e) => vivo && setCalendario((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'Inténtalo de nuevo.') })));
+    return () => {
+      vivo = false;
+      control.abort();
+    };
+  }, [id, hoy, intento, intentoCal, isLoading, isAuthenticated]);
+
+  const reintentar = useCallback(() => {
+    setCarga({ estado: 'cargando' });
+    setCalendario({ estado: 'cargando' });
+    setIntento((n) => n + 1);
+  }, []);
+
+  const reintentarCalendario = useCallback(() => {
+    setCalendario({ estado: 'cargando' });
+    setIntentoCal((n) => n + 1);
+  }, []);
+
+  // Deslizar hacia abajo: se recarga sin quitar lo que se ve.
+  const recargar = useCallback(() => {
+    setRecargando(true);
+    setIntento((n) => n + 1);
+  }, []);
+
+  if (carga.estado !== 'listo') {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <StatusBar style="dark" />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? ALOJAMIENTO_NO_DISPONIBLE : 'Alojamiento'} />
+        {carga.estado === 'cargando' ? (
+          <View style={styles.estado}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+          </View>
+        ) : carga.estado === 'no_disponible' ? (
+          <Estado icono="home-outline" titulo={ALOJAMIENTO_NO_DISPONIBLE} texto={TEXTO_ALOJAMIENTO_NO_DISPONIBLE} />
+        ) : (
+          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el alojamiento" texto={carga.mensaje} reintentar={reintentar} />
+        )}
+      </View>
+    );
+  }
+
+  const { listing: a, referenciasAnfitrion } = carga.datos;
+  const titulo = a.title || 'Alojamiento';
+  const host = typeof a.host === 'object' && a.host ? a.host : null;
+  const propio = Boolean(host && user?._id === host._id);
+  const nombreAnfitrion = host ? nombreCompleto(host) || 'Médico sin nombre' : '';
+  const fotos = fotosDe(a);
+  const lugar = lugarDe(a);
+  const normas = normasDelAnuncio(a);
+  const fechasOfrecidas = textoFechasOfrecidas(a);
+  const punto = posicion(a);
+  const descripcion = (a.description ?? '').trim();
+  const cerca = (a.nearby ?? '').trim();
+  const verificado = estadoVerificacion(user) === 'verificado';
+  const puedeSolicitar = SOLICITAR_DISPONIBLE && verificado && a.isActive;
+  const explicacion = !a.isActive
+    ? 'Este alojamiento no acepta solicitudes ahora mismo.'
+    : !verificado
+      ? 'Necesitas tu colegiación verificada para solicitar estancias.'
+      : 'Muy pronto podrás solicitar la estancia desde la app.';
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar style="dark" />
+      <Cabecera titulo={titulo} />
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + (propio ? 32 : 120) }}
+        refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
+      >
+        <Carrusel fotos={fotos} titulo={titulo} ancho={width} alAbrir={setVisor} />
+
+        <View style={styles.content}>
+          <View style={styles.cabeceraAnuncio}>
+            <Text style={styles.titulo}>{titulo}</Text>
+            {lugar ? <Text style={styles.textoTenue}>{lugar}</Text> : null}
+            <View style={styles.chips}>
+              {textoTipoAlojamiento(a.type) ? <Text style={[styles.chip, styles.chipLima]}>{textoTipoAlojamiento(a.type)}</Text> : null}
+              {textoHuespedes(a.maxGuests) ? <Text style={styles.chip}>{`Hasta ${textoHuespedes(a.maxGuests)}`}</Text> : null}
+              {fechasOfrecidas ? <Text style={styles.chip}>{fechasOfrecidas}</Text> : null}
+            </View>
+            {!a.isActive ? (
+              <Text style={styles.avisoInactivo}>
+                {propio ? 'Tu alojamiento está desactivado: no sale en la búsqueda.' : 'Este alojamiento no está disponible ahora mismo.'}
+              </Text>
+            ) : null}
+          </View>
+
+          {descripcion || cerca ? (
+            <View style={styles.bloque}>
+              {descripcion ? <Text style={styles.parrafo}>{descripcion}</Text> : null}
+              {cerca ? <Dato icono="location-outline" texto={`Cerca de: ${cerca}`} /> : null}
+            </View>
+          ) : null}
+
+          {a.amenities?.length ? (
+            <Seccion titulo="Servicios">
+              <View style={styles.servicios}>
+                {a.amenities.map((s) => (
+                  <View key={s} style={styles.servicio}>
+                    <Ionicons name="checkmark-circle-outline" size={18} color={Colors.primaryDark} />
+                    <Text style={styles.servicioTexto}>{TEXTO_SERVICIO[s] ?? s}</Text>
+                  </View>
+                ))}
+              </View>
+            </Seccion>
+          ) : null}
+
+          <Seccion titulo="Normas y estancias">
+            <View style={styles.bloque}>
+              <Dato icono="calendar-outline" texto={textoNoches(normas)} />
+              {normas.llegada ? <Dato icono="log-in-outline" texto={`Llegada a partir de las ${normas.llegada}`} /> : null}
+              {normas.salida ? <Dato icono="log-out-outline" texto={`Salida antes de las ${normas.salida}`} /> : null}
+              {normas.idiomas.length > 0 ? (
+                <Dato
+                  icono="chatbubbles-outline"
+                  texto={`${normas.idiomas.length === 1 ? 'Idioma' : 'Idiomas'}: ${normas.idiomas.map(nombreIdioma).join(', ')}`}
+                />
+              ) : null}
+              {normas.normas.length > 0 ? (
+                <View style={styles.chips} accessibilityLabel="Normas rápidas">
+                  {normas.normas.map((n) => <Text key={n} style={styles.chip}>{TEXTO_NORMA[n]}</Text>)}
+                </View>
+              ) : null}
+              {normas.reglas ? (
+                <>
+                  <Text style={styles.subtitulo}>Normas de la casa</Text>
+                  <Text style={styles.parrafo}>{normas.reglas}</Text>
+                </>
+              ) : null}
+            </View>
+          </Seccion>
+
+          <Seccion titulo="Disponibilidad">
+            <CalendarioDisponibilidad
+              hoy={hoy}
+              noDisponibles={calendario.estado === 'listo' ? calendario.noDisponibles : null}
+              error={calendario.estado === 'error' ? calendario.mensaje : null}
+              reintentar={reintentarCalendario}
+            />
+          </Seccion>
+
+          {punto ? (
+            <Seccion titulo="Dónde está">
+              {lugar ? <Dato icono="location-outline" texto={lugar} /> : null}
+              <View style={styles.mapa}>
+                <MapaZona id={a._id} punto={punto} titulo={titulo} />
+              </View>
+              <Text style={styles.textoPequeno}>
+                {propio
+                  ? 'Los demás ven solo esta zona aproximada. La dirección exacta se comparte con el huésped cuando se confirma la estancia.'
+                  : 'Zona aproximada: el alojamiento está dentro del círculo. La dirección exacta se comparte cuando se confirma la estancia.'}
+              </Text>
+            </Seccion>
+          ) : null}
+
+          {host ? (
+            <Seccion titulo="Anfitrión">
+              <TouchableOpacity
+                style={styles.anfitrion}
+                onPress={() => router.push(`/medico/${host._id}`)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={`Anfitrión: ${nombreAnfitrion}. ${textoReferencias(referenciasAnfitrion)}`}
+                accessibilityHint="Abre su perfil"
+              >
+                <AvatarUsuario usuario={host} tamano={52} />
+                <View style={styles.anfitrionCuerpo}>
+                  <Text style={styles.anfitrionNombre} numberOfLines={1}>{nombreAnfitrion}</Text>
+                  <View style={styles.fila}>
+                    <Ionicons
+                      name={host.isActive ? 'shield-checkmark' : 'shield-outline'}
+                      size={14}
+                      color={host.isActive ? Colors.primaryDark : Colors.textSecondary}
+                    />
+                    <Text style={styles.textoPequeno}>{host.isActive ? 'Título verificado' : 'Título sin verificar'}</Text>
+                  </View>
+                  <Text style={styles.textoTenue}>{textoReferencias(referenciasAnfitrion)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={Colors.accent} />
+              </TouchableOpacity>
+              {propio ? <Text style={styles.textoTenue}>Es tu alojamiento: así lo ven los demás médicos.</Text> : null}
+            </Seccion>
+          ) : null}
+
+          {!propio && a.isActive ? <AvisoVerificacion accion="solicitar una estancia" /> : null}
+        </View>
+      </ScrollView>
+
+      {!propio ? (
+        <View style={[styles.pie, { paddingBottom: insets.bottom + 12 }]}>
+          {!puedeSolicitar ? <Text style={styles.pieTexto}>{explicacion}</Text> : null}
+          <View style={styles.pieBotones}>
+            {ESCRIBIR_DISPONIBLE && host ? (
+              <TouchableOpacity style={styles.botonSecundario} accessibilityRole="button">
+                <Ionicons name="chatbubble-outline" size={18} color={Colors.primaryDark} />
+                <Text style={styles.botonSecundarioTexto}>Escribir</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[styles.botonPrincipal, !puedeSolicitar && styles.inactivo]}
+              disabled={!puedeSolicitar}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !puedeSolicitar }}
+              accessibilityHint={puedeSolicitar ? undefined : explicacion}
+            >
+              <Text style={styles.botonPrincipalTexto}>Solicitar estancia</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
+
+      <Visor fotos={fotos} inicio={visor} titulo={titulo} cerrar={() => setVisor(null)} />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.divider,
+    gap: 8,
+  },
+  headerBoton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+  },
+  headerHueco: {
+    width: 44,
+  },
+  headerTitle: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  content: {
+    padding: MARGEN,
+    gap: 20,
+  },
+  estado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 12,
+  },
+  estadoTitulo: {
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  estadoTexto: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  sinFoto: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surfaceGray,
+  },
+  contador: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  contadorTexto: {
+    color: Colors.textLight,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  cabeceraAnuncio: {
+    gap: 8,
+  },
+  titulo: {
+    color: Colors.text,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    color: Colors.text,
+    fontSize: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: Colors.surfaceGray,
+  },
+  chipLima: {
+    backgroundColor: 'rgba(139, 195, 74, 0.25)',
+  },
+  avisoInactivo: {
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+    padding: 10,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 193, 7, 0.18)',
+  },
+  bloque: {
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
+    gap: 10,
+  },
+  parrafo: {
+    color: Colors.text,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  subtitulo: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  seccion: {
+    gap: 10,
+  },
+  seccionTitulo: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  dato: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  datoIcono: {
+    marginRight: 8,
+    marginTop: 1,
+  },
+  datoTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  servicios: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 10,
+  },
+  servicio: {
+    width: '50%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 8,
+  },
+  servicioTexto: {
+    flex: 1,
+    color: Colors.text,
+    fontSize: 14,
+  },
+  mapa: {
+    height: ALTO_MAPA,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  anfitrion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
+  },
+  anfitrionCuerpo: {
+    flex: 1,
+    gap: 2,
+  },
+  anfitrionNombre: {
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  textoTenue: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  textoPequeno: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  pie: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: MARGEN,
+    paddingTop: 10,
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: Colors.divider,
+    backgroundColor: Colors.background,
+  },
+  pieTexto: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  pieBotones: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  botonPrincipal: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 24,
+    backgroundColor: Colors.primaryDark,
+  },
+  botonPrincipalTexto: {
+    color: Colors.textLight,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  botonSecundario: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Colors.primaryDark,
+  },
+  botonSecundarioTexto: {
+    color: Colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  inactivo: {
+    opacity: 0.45,
+  },
+  visor: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  visorBarra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+  },
+  visorBoton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visorLista: {
+    flex: 1,
+  },
+  visorTitulo: {
+    color: Colors.textLight,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
+
+export default ListingDetailScreen;

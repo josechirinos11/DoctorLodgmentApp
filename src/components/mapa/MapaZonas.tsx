@@ -41,9 +41,16 @@ type Props = {
   alSeleccionar: (id: string | null) => void;
   // El usuario ha movido o acercado el mapa: bbox visible (para «Buscar en esta zona»).
   alMover: (bbox: string) => void;
+  // Mapa fijo, sin arrastrar ni seleccionar (detalle del alojamiento: ver MapaZona.tsx).
+  estatico?: boolean;
+  etiqueta?: string;
 };
 
-const MapaZonas = ({ puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover }: Props) => {
+const ETIQUETA = 'Mapa de los alojamientos encontrados (zonas aproximadas)';
+
+const MapaZonas = ({
+  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA,
+}: Props) => {
   const web = useRef<WebView>(null);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState(false);
@@ -61,8 +68,10 @@ const MapaZonas = ({ puntos, encuadre, cerca, claveBusqueda, seleccionado, alSel
         zoomZonas: ZOOM_ZONAS,
         vistaInicial: VISTA_INICIAL,
         colores: { relleno: Colors.primary, borde: Colors.primaryDark, bordeActivo: Colors.secondary, tu: Colors.info },
+        estatico,
+        etiqueta,
       }),
-    [],
+    [estatico, etiqueta],
   );
 
   const mandar = useCallback((m: MensajeAlMapa) => {
@@ -125,7 +134,7 @@ const MapaZonas = ({ puntos, encuadre, cerca, claveBusqueda, seleccionado, alSel
         bounces={false}
         overScrollMode="never"
         style={styles.web}
-        accessibilityLabel="Mapa de los alojamientos encontrados (zonas aproximadas)"
+        accessibilityLabel={etiqueta}
       />
       {!listo ? (
         <View style={styles.capa} pointerEvents="none">

@@ -20,6 +20,7 @@ import AvatarUsuario from '../../../components/AvatarUsuario';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
+import { rutaAlojamiento } from '../../search/navegacion';
 import { mensajeDeError } from '../../../services/errores';
 import { perfilesService } from '../../../services/perfiles';
 import { referenciasService } from '../../../services/referencias';
@@ -153,14 +154,21 @@ const Visor = ({ foto, total, nombre, cerrar }: { foto: Foto | null; total: numb
   );
 };
 
-// Tarjeta corta de un alojamiento activo (sin enlace hasta que exista su pantalla, F2.x).
+// Tarjeta corta de un alojamiento activo: abre su detalle (F2.10).
 const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil }) => {
   const foto = (alojamiento.photos ?? []).find(esUrl);
   const ladoPx = PixelRatio.getPixelSizeForLayoutSize(ANCHO_FOTO_ALOJAMIENTO);
   const detalles = [textoTipoAlojamiento(alojamiento.type), textoHuespedes(alojamiento.maxGuests)].filter(Boolean).join(' · ');
   const lugar = lugarDe(alojamiento);
   return (
-    <View style={styles.alojamiento}>
+    <TouchableOpacity
+      style={styles.alojamiento}
+      onPress={() => router.push(rutaAlojamiento(alojamiento._id))}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={[alojamiento.title, lugar, detalles].filter(Boolean).join('. ')}
+      accessibilityHint="Abre el alojamiento"
+    >
       {foto ? (
         <Image source={{ uri: miniatura(foto, ladoPx, ladoPx) }} style={styles.alojamientoFoto} accessibilityLabel={`Foto de ${alojamiento.title}`} />
       ) : (
@@ -173,7 +181,8 @@ const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil })
         {lugar ? <Text style={styles.textoTenue} numberOfLines={1}>{lugar}</Text> : null}
         {detalles ? <Text style={styles.textoTenue}>{detalles}</Text> : null}
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={20} color={Colors.accent} style={styles.alojamientoFlecha} />
+    </TouchableOpacity>
   );
 };
 
@@ -602,6 +611,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
     justifyContent: 'center',
+  },
+  alojamientoFlecha: {
+    alignSelf: 'center',
   },
   alojamientoTitulo: {
     color: Colors.text,
