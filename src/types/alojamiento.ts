@@ -62,6 +62,16 @@ export type AlojamientoDe<H> = {
 
 // GET /listings/mine, POST/PUT /listings, fotos.
 export type Alojamiento = AlojamientoDe<string>;
+
+// Bloqueo del calendario del anfitrión (F2.04): [start, end), end = primer día libre.
+export type BloqueoCalendario = { _id: string; start: FechaDia; end: FechaDia; note: string };
+
+// Lo que recibe el anfitrión de SUS alojamientos (paraDueno de la API: GET /listings/mine,
+// POST/PUT /listings y fotos): además, su posición real (null si no la ha marcado) y sus bloqueos.
+export type AlojamientoPropio = Alojamiento & {
+  exactLocation: { lat: number; lng: number } | null;
+  blockedPeriods: BloqueoCalendario[];
+};
 // GET /listings (búsqueda) y GET /listings/:id.
 export type AlojamientoConAnfitrion = AlojamientoDe<UsuarioPublico>;
 
@@ -131,4 +141,14 @@ export type DatosAlojamiento = {
   isActive?: boolean;
   availableFrom?: FechaDia | null | '';
   availableTo?: FechaDia | null | '';
+  // F2.03: null o '' vuelven al valor por defecto ('' o 1/30 noches).
+  houseRules?: string | null;
+  quickRules?: Norma[];
+  checkInTime?: string | null; // 'HH:MM' o ''
+  checkOutTime?: string | null;
+  languages?: string[]; // ISO 639-1, máx. 10
+  minNights?: number | null; // 1..30
+  maxNights?: number | null;
+  // F2.01 (F2.12): posición real; null la quita. Si no se envía, no cambia.
+  exactLocation?: { lat: number; lng: number } | null;
 };

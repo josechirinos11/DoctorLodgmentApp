@@ -1,5 +1,5 @@
 import type {
-  Alojamiento, CalendarioAlojamiento, DatosAlojamiento, DetalleAlojamiento, FiltrosBusqueda, PaginaAlojamientos,
+  AlojamientoPropio, CalendarioAlojamiento, DatosAlojamiento, DetalleAlojamiento, FiltrosBusqueda, PaginaAlojamientos,
 } from '../types';
 import { type ArchivoLocal, type OpcionesSubida, configSubida, formularioConArchivo, pedir, sinVacios } from './peticion';
 import { api } from './sesion';
@@ -17,22 +17,29 @@ export const alojamientosService = {
   calendario: (id: string, from: string, to: string, signal?: AbortSignal) =>
     pedir(api.get<CalendarioAlojamiento>(`/listings/${id}/calendar`, { params: { from, to }, signal })),
 
-  mios: (signal?: AbortSignal) => pedir(api.get<Alojamiento[]>('/listings/mine', { signal })),
+  // Los del usuario (activos e inactivos), con su posición real y sus bloqueos.
+  mios: (signal?: AbortSignal) => pedir(api.get<AlojamientoPropio[]>('/listings/mine', { signal })),
 
   // 403 NO_VERIFICADO si el usuario no tiene el título verificado.
-  crear: (datos: DatosAlojamiento) => pedir(api.post<Alojamiento>('/listings', datos)),
+  crear: (datos: DatosAlojamiento) => pedir(api.post<AlojamientoPropio>('/listings', datos)),
 
-  editar: (id: string, datos: Partial<DatosAlojamiento>) => pedir(api.put<Alojamiento>(`/listings/${id}`, datos)),
+  editar: (id: string, datos: Partial<DatosAlojamiento>) => pedir(api.put<AlojamientoPropio>(`/listings/${id}`, datos)),
 
-  // 409 si tiene estancias aceptadas pendientes (entonces se desactiva con isActive: false).
+  // 409 (sin code) si tiene estancias aceptadas pendientes: entonces se desactiva con isActive: false.
   borrar: async (id: string): Promise<void> => {
     await pedir(api.delete(`/listings/${id}`));
   },
 
-  // Máximo 10 fotos; devuelve el alojamiento actualizado.
+  // Máximo 10 fotos (400 «Máximo 10 fotos», sin code); devuelve el alojamiento actualizado.
   subirFoto: (id: string, archivo: ArchivoLocal, opciones?: OpcionesSubida) =>
-    pedir(api.post<Alojamiento>(`/listings/${id}/photos`, formularioConArchivo(archivo), configSubida(opciones))),
+    pedir(api.post<AlojamientoPropio>(`/listings/${id}/photos`, formularioConArchivo(archivo), configSubida(opciones))),
 
+  // Nuevo orden (F2.03): TODAS las URLs actuales, cada una una vez; la primera es la portada.
+  // 400 ORDEN_INVALIDO si no cuadran (p. ej. se cambiaron desde la web).
+  ordenarFotos: (id: string, photos: string[]) =>
+    pedir(api.put<AlojamientoPropio>(`/listings/${id}/photos/order`, { photos })),
+
+  // 404 si la foto ya no es del alojamiento.
   quitarFoto: (id: string, url: string) =>
-    pedir(api.delete<Alojamiento>(`/listings/${id}/photos`, { data: { url } })),
+    pedir(api.delete<AlojamientoPropio>(`/listings/${id}/photos`, { data: { url } })),
 };

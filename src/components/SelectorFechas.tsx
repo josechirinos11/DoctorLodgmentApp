@@ -17,6 +17,8 @@ import {
 // Calendario para elegir llegada y salida (F2.09) sin librerías nativas: un toque marca la
 // llegada y el siguiente (posterior) la salida. Solo desde hoy y hasta 12 meses vista. No sabe
 // de disponibilidad: la API ya excluye los alojamientos ocupados en esas fechas.
+// F2.11: el anfitrión lo usa para las fechas en que ofrece su alojamiento (sin límite de noches,
+// 24 meses vista) con `titulo`, `maxNoches`, `mesesVista` y los textos de ayuda.
 
 type Rango = { from: string; to: string };
 
@@ -26,11 +28,17 @@ type Props = {
   hoy: string; // 'AAAA-MM-DD'
   alCerrar: () => void;
   alAplicar: (rango: Rango) => void;
+  titulo?: string;
+  maxNoches?: number;
+  mesesVista?: number;
+  textoInicio?: string; // antes de elegir nada
+  textoFin?: string; // elegido el primer día
 };
 
-const MESES_VISTA = 12;
-
-const SelectorFechas = ({ visible, valor, hoy, alCerrar, alAplicar }: Props) => {
+const SelectorFechas = ({
+  visible, valor, hoy, alCerrar, alAplicar, titulo = 'Fechas', maxNoches = MAX_NOCHES, mesesVista: MESES_VISTA = 12,
+  textoInicio = 'Elige el día de llegada', textoFin = 'Ahora elige el día de salida.',
+}: Props) => {
   const [rango, setRango] = useState<Rango>(valor);
   const [mes, setMes] = useState(0); // desplazamiento desde el mes de hoy
 
@@ -42,7 +50,7 @@ const SelectorFechas = ({ visible, valor, hoy, alCerrar, alAplicar }: Props) => 
     setMes(Math.min(MESES_VISTA - 1, Math.max(0, elegido - base)));
     // Solo al abrirse (el padre pasa un objeto nuevo en cada render).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, valor.from, valor.to, hoy]);
+  }, [visible, valor.from, valor.to, hoy, MESES_VISTA]);
 
   const anio0 = Number(hoy.slice(0, 4));
   const mes0 = Number(hoy.slice(5, 7)) - 1 + mes;
@@ -51,13 +59,13 @@ const SelectorFechas = ({ visible, valor, hoy, alCerrar, alAplicar }: Props) => 
   const semanas = useMemo(() => semanasDelMes(anio, mesDelAnio), [anio, mesDelAnio]);
 
   const n = rango.from && rango.to ? noches(rango.from, rango.to) : 0;
-  const demasiadas = n > MAX_NOCHES;
+  const demasiadas = n > maxNoches;
   const incompleto = Boolean(rango.from) !== Boolean(rango.to);
-  const resumen = textoFechas(rango.from, rango.to) || 'Elige el día de llegada';
+  const resumen = textoFechas(rango.from, rango.to) || textoInicio;
   const ayuda = demasiadas
-    ? `Una estancia puede durar como mucho ${MAX_NOCHES} noches.`
+    ? `Una estancia puede durar como mucho ${maxNoches} noches.`
     : rango.from && !rango.to
-      ? 'Ahora elige el día de salida.'
+      ? textoFin
       : '';
 
   return (
@@ -67,7 +75,7 @@ const SelectorFechas = ({ visible, valor, hoy, alCerrar, alAplicar }: Props) => 
           <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.titulo}>Fechas</Text>
+          <Text style={styles.titulo}>{titulo}</Text>
           <View style={styles.icono} />
         </View>
 

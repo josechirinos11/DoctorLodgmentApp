@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -292,6 +292,20 @@ const ListingDetailScreen: React.FC = () => {
     setIntento((n) => n + 1);
   }, []);
 
+  // Al volver de editarlo (F2.11), se recarga sin quitar lo que se ve.
+  const editando = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!editando.current) return;
+      editando.current = false;
+      setIntento((n) => n + 1);
+    }, []),
+  );
+  const editar = useCallback((listingId: string) => {
+    editando.current = true;
+    router.push(`/mis-alojamientos/${listingId}` as never);
+  }, []);
+
   const reintentarCalendario = useCallback(() => {
     setCalendario({ estado: 'cargando' });
     setIntentoCal((n) => n + 1);
@@ -347,7 +361,7 @@ const ListingDetailScreen: React.FC = () => {
       <Cabecera titulo={titulo} />
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + (propio ? 32 : 120) }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
         refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
       >
         <Carrusel fotos={fotos} titulo={titulo} ancho={width} alAbrir={setVisor} />
@@ -490,7 +504,18 @@ const ListingDetailScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         </View>
-      ) : null}
+      ) : (
+        // Propio (F2.11): editarlo desde aquí.
+        <View style={[styles.pie, { paddingBottom: insets.bottom + 12 }]}>
+          <TouchableOpacity
+            style={styles.botonPrincipal}
+            onPress={() => editar(a._id)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.botonPrincipalTexto}>Editar alojamiento</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <Visor fotos={fotos} inicio={visor} titulo={titulo} cerrar={() => setVisor(null)} />
     </View>
