@@ -377,9 +377,14 @@ export function textoNumeroDias(desde: string, hasta: string): string {
 type ErrorConEstado = { status?: number; code?: string; message?: string };
 const comoError = (e: unknown): ErrorConEstado => (e ?? {}) as ErrorConEstado;
 
-// Ya hay 10 fotos (p. ej. se añadieron desde la web): 400 «Máximo 10 fotos», sin code.
-export const esFotosLlenas = (e: unknown): boolean =>
-  comoError(e).status === 400 && /^Máximo \d+ fotos/.test(comoError(e).message ?? '');
+// Ya hay 10 fotos (p. ej. se añadieron desde la web): 409 con code FOTOS_LLENAS. Respaldo sin
+// code (API anterior): 400 o 409 con el texto «Máximo 10 fotos».
+export const FOTOS_LLENAS = 'FOTOS_LLENAS';
+export function esFotosLlenas(error: unknown): boolean {
+  const e = comoError(error);
+  if (e.code) return e.code === FOTOS_LLENAS;
+  return (e.status === 400 || e.status === 409) && /^Máximo \d+ fotos/.test(e.message ?? '');
+}
 export const MENSAJE_FOTOS_LLENAS = `El alojamiento ya tiene ${MAX_FOTOS} fotos: borra alguna para añadir otras.`;
 
 // Las fotos cambiaron en otro sitio mientras se ordenaban.
@@ -390,8 +395,14 @@ export const MENSAJE_ORDEN_INVALIDO = 'Las fotos han cambiado desde otro disposi
 export const mensajeErrorFoto = (e: unknown, motivo: string): string =>
   (esFotosLlenas(e) ? MENSAJE_FOTOS_LLENAS : motivo || 'No se pudo añadir la foto.');
 
-// Borrar con estancias aceptadas pendientes: 409 (la API sugiere desactivarlo).
-export const esBorradoBloqueado = (e: unknown): boolean => comoError(e).status === 409;
+// Borrar con estancias aceptadas pendientes: 409 con code ALOJAMIENTO_CON_ESTANCIAS (la API
+// sugiere desactivarlo). Respaldo sin code (API anterior): cualquier 409.
+export const ALOJAMIENTO_CON_ESTANCIAS = 'ALOJAMIENTO_CON_ESTANCIAS';
+export function esBorradoBloqueado(error: unknown): boolean {
+  const e = comoError(error);
+  if (e.code) return e.code === ALOJAMIENTO_CON_ESTANCIAS;
+  return e.status === 409;
+}
 
 // 403 al publicar sin la colegiación verificada (el perfil cargado estaba desfasado).
 export const esNoVerificado = (e: unknown): boolean => comoError(e).code === 'NO_VERIFICADO';

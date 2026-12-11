@@ -25,12 +25,12 @@ export const alojamientosService = {
 
   editar: (id: string, datos: Partial<DatosAlojamiento>) => pedir(api.put<AlojamientoPropio>(`/listings/${id}`, datos)),
 
-  // 409 (sin code) si tiene estancias aceptadas pendientes: entonces se desactiva con isActive: false.
+  // 409 ALOJAMIENTO_CON_ESTANCIAS si tiene estancias aceptadas pendientes: entonces se desactiva con isActive: false.
   borrar: async (id: string): Promise<void> => {
     await pedir(api.delete(`/listings/${id}`));
   },
 
-  // Máximo 10 fotos (400 «Máximo 10 fotos», sin code); devuelve el alojamiento actualizado.
+  // Máximo 10 fotos (409 FOTOS_LLENAS); devuelve el alojamiento actualizado.
   subirFoto: (id: string, archivo: ArchivoLocal, opciones?: OpcionesSubida) =>
     pedir(api.post<AlojamientoPropio>(`/listings/${id}/photos`, formularioConArchivo(archivo), configSubida(opciones))),
 

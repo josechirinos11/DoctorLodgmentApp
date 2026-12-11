@@ -160,11 +160,19 @@ test('avisos del lote de fotos', () => {
 });
 
 test('errores de la API', () => {
+  // Primero el code; sin code, el status y el texto (API anterior).
+  assert.equal(esFotosLlenas({ status: 409, code: 'FOTOS_LLENAS', message: 'Máximo 10 fotos' }), true);
+  assert.equal(esFotosLlenas({ status: 409, code: 'FOTOS_LLENAS', message: 'otro texto' }), true);
+  assert.equal(esFotosLlenas({ status: 409, code: 'OTRO', message: 'Máximo 10 fotos' }), false);
   assert.equal(esFotosLlenas({ status: 400, message: 'Máximo 10 fotos' }), true);
+  assert.equal(esFotosLlenas({ status: 409, message: 'Máximo 10 fotos' }), true);
   assert.equal(esFotosLlenas({ status: 400, message: 'Falta la imagen' }), false);
+  assert.equal(mensajeErrorFoto({ status: 409, code: 'FOTOS_LLENAS', message: 'Máximo 10 fotos' }, 'otro'), MENSAJE_FOTOS_LLENAS);
   assert.equal(mensajeErrorFoto({ status: 400, message: 'Máximo 10 fotos' }, 'otro'), MENSAJE_FOTOS_LLENAS);
   assert.equal(mensajeErrorFoto({ status: 413 }, 'Muy grande'), 'Muy grande');
   assert.equal(esOrdenInvalido({ status: 400, code: 'ORDEN_INVALIDO' }), true);
+  assert.equal(esBorradoBloqueado({ status: 409, code: 'ALOJAMIENTO_CON_ESTANCIAS' }), true);
+  assert.equal(esBorradoBloqueado({ status: 409, code: 'OTRO' }), false);
   assert.equal(esBorradoBloqueado({ status: 409 }), true);
   assert.equal(esBorradoBloqueado({ status: 404 }), false);
   assert.equal(esNoVerificado({ status: 403, code: 'NO_VERIFICADO' }), true);
