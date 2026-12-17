@@ -12,7 +12,9 @@ import {
 //     pidiendo de nuevo la primera página) o `reintentar` tras un error;
 //   - siguiente con `pedirMas` usando `nextCursor` (tras un error, solo con «Reintentar»);
 //   - 400 CURSOR_INVALIDO al pedir más: se vuelve a la primera página con un aviso;
-//   - `insertar` (la recién publicada, arriba), `actualizar` (editada) y `quitar` (borrada) sin recargar.
+//   - `insertar` (la recién publicada, arriba), `actualizar` (editada) y `quitar` (borrada) sin recargar;
+//   - `modificar(id, cambio)` aplica un cambio sobre la versión más reciente de una publicación
+//     («me gusta» optimista y la respuesta que llega después, F5.11).
 
 export function useFeed() {
   const [publicaciones, setPublicaciones] = useState<Publicacion[]>([]);
@@ -103,6 +105,11 @@ export function useFeed() {
   const insertar = useCallback((p: Publicacion) => setPublicaciones((lista) => insertarArriba(lista, p)), []);
   const actualizar = useCallback((p: Publicacion) => setPublicaciones((lista) => sustituir(lista, p)), []);
   const quitar = useCallback((id: string) => setPublicaciones((lista) => sinPublicacion(lista, id)), []);
+  const modificar = useCallback(
+    (id: string, cambio: (p: Publicacion) => Publicacion) =>
+      setPublicaciones((lista) => lista.map((p) => (p._id === id ? cambio(p) : p))),
+    [],
+  );
 
   return {
     publicaciones,
@@ -121,5 +128,6 @@ export function useFeed() {
     insertar,
     actualizar,
     quitar,
+    modificar,
   };
 }

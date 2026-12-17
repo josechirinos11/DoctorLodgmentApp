@@ -29,6 +29,7 @@ export default function RootLayout() {
         <Stack.Screen name="evento/[id]" />
         <Stack.Screen name="mis-eventos/[id]" />
         <Stack.Screen name="publicar" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="publicacion/[id]" />
       </Stack>
     </AuthProvider>
   );

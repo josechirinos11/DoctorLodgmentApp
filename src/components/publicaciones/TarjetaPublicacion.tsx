@@ -1,19 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import React, { memo, useState } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../../constants/Colors';
-import type { Especialidad, Publicacion } from '../../types';
+import { publicacionesService } from '../../services/publicaciones';
+import type { Especialidad, Publicacion, Usuario } from '../../types';
 import { miniatura } from '../../utils/galeria';
 import { nombreCompleto, nombreEspecialidad } from '../../utils/perfil';
-import { disposicionFotos, fechaPublicacion, nombreGrupo, textoContadores } from '../../utils/publicaciones';
+import {
+  conMeGusta, conMeGustaDe, conRespuestaMeGusta, disposicionFotos, etiquetaMeGusta, fechaPublicacion, mensajeErrorMeGusta,
+  motivoSinInteractuar, nombreGrupo, textoBotonComentarios, textoMeGusta,
+} from '../../utils/publicaciones';
 import AvatarUsuario from '../AvatarUsuario';
 
 // Tarjeta de una publicación del feed (F5.10, como TarjetaPublicacion de la web F5.06): autor (abre
 // su perfil), fecha («editada» si se cambió el texto), evento y grupo, texto («Ver más» si es largo),
-// fotos en rejilla (miniaturas de Cloudinary; al tocar, el visor con la original) y contadores en
-// solo lectura (los botones de «me gusta» y comentarios son de F5.11). `alOpciones` solo se pasa
-// si el que mira puede editarla o borrarla.
+// fotos en rejilla (miniaturas de Cloudinary; al tocar, el visor con la original) y la barra de
+// acciones (F5.11, como la web F5.07): «me gusta» optimista (se pinta al momento con vibración
+// ligera, se corrige con la respuesta de la API y, si falla, vuelve a como estaba; mientras hay una
+// petición en curso los toques se ignoran) y el botón de comentarios (`alComentar`). Los cambios se
+// piden a la lista con `alCambiar(id, cambio)`, que los aplica sobre la versión más reciente.
+// `alOpciones` solo se pasa si el que mira puede editarla o borrarla.
 //
 // Con React.memo: las funciones que recibe deben ser estables (useCallback) para no repintar todo el
 // feed al cambiar una sola publicación.
@@ -30,12 +38,20 @@ type Props = {
   alAbrirEvento: (id: string) => void;
   alAbrirFoto: (publicacion: Publicacion, indice: number) => void;
   alOpciones?: (publicacion: Publicacion) => void;
+  usuario: Usuario | null;
+  alCambiar: (id: string, cambio: (p: Publicacion) => Publicacion) => void;
+  alComentar: (publicacion: Publicacion) => void;
 };
 
 const esLargo = (texto: string) => texto.length > TEXTO_LARGO || texto.split('\n').length > LINEAS_CORTO;
 
-const TarjetaPublicacion = ({ publicacion: p, ancho, catalogo, alAbrirAutor, alAbrirEvento, alAbrirFoto, alOpciones }: Props) => {
+const TarjetaPublicacion = ({
+  publicacion: p, ancho, catalogo, alAbrirAutor, alAbrirEvento, alAbrirFoto, alOpciones, usuario, alCambiar, alComentar,
+}: Props) => {
   const [expandido, setExpandido] = useState(false);
+  const [meGustaOcupado, setMeGustaOcupado] = useState(false);
+  const [errorMeGusta, setErrorMeGusta] = useState<string | null>(null);
+  const meGustaEnCurso = useRef(false);
   const autor = p.author;
   const nombre = nombreCompleto(autor) || 'Médico';
   const especialidad = autor.specialties?.[0] ? nombreEspecialidad(catalogo, autor.specialties[0]) : '';
@@ -43,8 +59,33 @@ const TarjetaPublicacion = ({ publicacion: p, ancho, catalogo, alAbrirAutor, alA
   const fecha = fechaPublicacion(p.createdAt);
   const anchoFotos = ancho - 2 * RELLENO;
   const { celdas, alto } = disposicionFotos(p.images, anchoFotos, HUECO);
-  const contadores = textoContadores(p);
   const largo = esLargo(p.text);
+
+  const alternarMeGusta = async () => {
+    if (meGustaEnCurso.current) return; // toques repetidos mientras se envía
+    const dar = !p.likedByMe;
+    const motivo = dar ? motivoSinInteractuar(usuario) : null;
+    if (motivo) {
+      setErrorMeGusta(motivo);
+      return;
+    }
+    const antes = { likedByMe: p.likedByMe, likesCount: p.likesCount };
+    meGustaEnCurso.current = true;
+    setMeGustaOcupado(true);
+    setErrorMeGusta(null);
+    if (dar) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    alCambiar(p._id, (x) => conMeGusta(x, dar));
+    try {
+      const r = await (dar ? publicacionesService.darMeGusta(p._id) : publicacionesService.quitarMeGusta(p._id));
+      alCambiar(p._id, (x) => conRespuestaMeGusta(x, r));
+    } catch (e) {
+      alCambiar(p._id, (x) => conMeGustaDe(x, antes));
+      setErrorMeGusta(mensajeErrorMeGusta(e));
+    } finally {
+      meGustaEnCurso.current = false;
+      setMeGustaOcupado(false);
+    }
+  };
 
   return (
     <View style={[styles.tarjeta, { width: ancho }]}>
@@ -140,7 +181,38 @@ const TarjetaPublicacion = ({ publicacion: p, ancho, catalogo, alAbrirAutor, alA
         </View>
       ) : null}
 
-      {contadores ? <Text style={styles.contadores}>{contadores}</Text> : null}
+      <View style={styles.acciones}>
+        <TouchableOpacity
+          style={styles.accion}
+          onPress={alternarMeGusta}
+          hitSlop={4}
+          accessibilityRole="togglebutton"
+          accessibilityState={{ checked: Boolean(p.likedByMe), busy: meGustaOcupado }}
+          accessibilityLabel={etiquetaMeGusta(p)}
+          accessibilityHint={p.likedByMe ? 'Quita tu «me gusta»' : undefined}
+        >
+          <Ionicons
+            name={p.likedByMe ? 'heart' : 'heart-outline'}
+            size={22}
+            color={p.likedByMe ? Colors.error : Colors.textSecondary}
+          />
+          <Text style={[styles.accionTexto, p.likedByMe ? styles.accionActiva : null]}>{textoMeGusta(p)}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.accion}
+          onPress={() => alComentar(p)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={textoBotonComentarios(p)}
+          accessibilityHint="Abre los comentarios"
+        >
+          <Ionicons name="chatbubble-outline" size={20} color={Colors.textSecondary} />
+          <Text style={styles.accionTexto}>{textoBotonComentarios(p)}</Text>
+        </TouchableOpacity>
+      </View>
+      {errorMeGusta ? (
+        <Text style={styles.error} accessibilityRole="alert">{errorMeGusta}</Text>
+      ) : null}
     </View>
   );
 };
@@ -236,10 +308,33 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: Colors.surfaceGray,
   },
-  contadores: {
-    paddingHorizontal: RELLENO,
+  acciones: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: RELLENO - 6,
+    paddingTop: 2,
+  },
+  accion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 8,
+    borderRadius: 20,
+  },
+  accionTexto: {
     color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  accionActiva: {
+    color: Colors.error,
+  },
+  error: {
+    paddingHorizontal: RELLENO,
+    color: Colors.error,
     fontSize: 13,
+    lineHeight: 18,
   },
 });
 

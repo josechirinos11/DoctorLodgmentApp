@@ -1,5 +1,5 @@
-// Pruebas del feed y de publicar (F5.10, `npm test`): mismos criterios que la web
-// (src/logica/publicaciones.js, F5.06) sobre POST/PUT/DELETE /posts y GET /feed.
+// Pruebas del feed y de publicar (F5.10) y de «me gusta»/comentarios (F5.11), `npm test`: mismos
+// criterios que la web (src/logica/publicaciones.js, F5.06 y F5.07) sobre /posts, /feed, /like y /comments.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -7,8 +7,12 @@ import {
   avisoFotosSobran, camposPublicacion, disposicionFotos, esAutor, esCursorInvalido, esPublicacionNoDisponible, excesoPeticion,
   fechaPublicacion, huecosFotos, insertarArriba, MAX_BYTES_PUBLICACION, MAX_IMAGENES_PUBLICACION, MAX_TEXTO_PUBLICACION,
   mensajeErrorBorrar, mensajeErrorEditar, mensajeErrorFeed, mensajeErrorPublicar, motivoSinPublicar, nombreGrupo,
-  opcionesEventoPublicacion, puedeBorrarPublicacion, puedeEditarPublicacion, sinPublicacion, sustituir, textoContadores,
+  opcionesEventoPublicacion, puedeBorrarPublicacion, puedeEditarPublicacion, sinPublicacion, sustituir,
   unirPublicaciones, validarEdicion, validarPublicacion,
+  conComentarios, conMeGusta, conMeGustaDe, conRespuestaMeGusta, etiquetaMeGusta, MAX_TEXTO_COMENTARIO, mensajeErrorBorrarComentario,
+  mensajeErrorComentar, mensajeErrorComentarios, mensajeErrorMeGusta, mensajeErrorPublicacion, motivoSinInteractuar,
+  paginaSiguienteComentarios, POR_PAGINA_COMENTARIOS, textoBotonComentarios, textoMeGusta, textoQuedanComentario,
+  unirComentarios, validarComentario,
 } from '../src/utils/publicaciones.ts';
 
 const errorApi = (status, code, message = 'Mensaje de la API') => ({ name: 'ErrorApi', status, code, message });
@@ -88,13 +92,94 @@ test('listas: unir sin repetir, insertar arriba, sustituir y quitar', () => {
   assert.deepEqual(sinPublicacion([a, b, c], 'b').map((p) => p._id), ['a', 'c']);
 });
 
-test('nombreGrupo y textoContadores', () => {
+test('nombreGrupo', () => {
   assert.equal(nombreGrupo({ name: { es: 'Cardiología', en: 'Cardiology' } }), 'Cardiología');
   assert.equal(nombreGrupo({ name: { es: '', en: 'Cardiology' } }), 'Cardiology');
   assert.equal(nombreGrupo(null), 'Grupo');
-  assert.equal(textoContadores({ likesCount: 0, commentsCount: 0 }), '');
-  assert.equal(textoContadores({ likesCount: 3, commentsCount: 1 }), '3 me gusta · 1 comentario');
-  assert.equal(textoContadores({ likesCount: 0, commentsCount: 2 }), '2 comentarios');
+});
+
+// ── «Me gusta» y comentarios (F5.11) ─────────────────────────────────────────────────────────
+test('límites de comentarios como la API (comment.model.js)', () => {
+  assert.equal(MAX_TEXTO_COMENTARIO, 1000);
+  assert.equal(POR_PAGINA_COMENTARIOS, 20);
+});
+
+test('motivoSinInteractuar: email y título verificados', () => {
+  assert.match(motivoSinInteractuar(null), /Inicia sesión/);
+  assert.match(motivoSinInteractuar({ _id: 'u', isActive: true, emailVerifiedAt: null }), /Confirma tu email/);
+  assert.match(motivoSinInteractuar({ _id: 'u', isActive: false, emailVerifiedAt: '2026-01-01' }), /título/);
+  assert.equal(motivoSinInteractuar({ _id: 'u', isActive: true, emailVerifiedAt: '2026-01-01' }), null);
+  assert.equal(motivoSinInteractuar({ _id: 'u', isActive: true }), null);
+});
+
+test('«me gusta» optimista, respuesta de la API y vuelta atrás', () => {
+  const p = { _id: 'p', likedByMe: false, likesCount: 2, commentsCount: 1 };
+  const dado = conMeGusta(p, true);
+  assert.deepEqual(dado, { _id: 'p', likedByMe: true, likesCount: 3, commentsCount: 1 });
+  assert.equal(conMeGusta(dado, true), dado); // ya estaba: sin cambios
+  assert.deepEqual(conMeGusta({ ...p, likedByMe: true, likesCount: 0 }, false), { ...p, likedByMe: false, likesCount: 0 });
+  // La API manda (otro usuario dio «me gusta» a la vez).
+  assert.deepEqual(conRespuestaMeGusta(dado, { likedByMe: true, likesCount: 5 }), { ...dado, likesCount: 5 });
+  assert.deepEqual(conRespuestaMeGusta(dado, null), { ...dado, likedByMe: false, likesCount: 0 });
+  // Si falla, vuelve a como estaba sin tocar lo demás (p. ej. un comentario añadido mientras).
+  assert.deepEqual(conMeGustaDe({ ...dado, commentsCount: 2 }, p), { ...p, commentsCount: 2 });
+});
+
+test('conComentarios: delta y total', () => {
+  const p = { _id: 'p', commentsCount: 2 };
+  assert.equal(conComentarios(p, { delta: 1 }).commentsCount, 3);
+  assert.equal(conComentarios(p, { delta: -5 }).commentsCount, 0);
+  assert.equal(conComentarios(p, { total: 7 }).commentsCount, 7);
+  assert.equal(conComentarios(p, { total: 2 }), p); // sin cambios, el mismo objeto
+  assert.equal(conComentarios({ _id: 'q' }, { delta: 1 }).commentsCount, 1);
+});
+
+test('validarComentario y contador de caracteres', () => {
+  assert.match(validarComentario('   '), /Escribe el comentario/);
+  assert.equal(validarComentario(` ${'a'.repeat(1000)} `), null);
+  assert.match(validarComentario('a'.repeat(1001)), /1000 caracteres \(llevas 1001\)/);
+  assert.equal(textoQuedanComentario('hola'), '');
+  assert.equal(textoQuedanComentario('a'.repeat(850)), 'Quedan 150 caracteres');
+  assert.equal(textoQuedanComentario('a'.repeat(1003)), 'Sobran 3 caracteres');
+});
+
+test('paginación de comentarios: página siguiente según los cargados y unión sin repetir', () => {
+  assert.equal(paginaSiguienteComentarios(0), 1);
+  assert.equal(paginaSiguienteComentarios(19), 1);
+  assert.equal(paginaSiguienteComentarios(20), 2);
+  // Tras comentar uno (21 en pantalla), la página 2 repite el último de la 1: se une por _id.
+  assert.equal(paginaSiguienteComentarios(21), 2);
+  assert.equal(paginaSiguienteComentarios(-3), 1);
+  const a = { _id: 'a' }, b = { _id: 'b' }, c = { _id: 'c' };
+  assert.deepEqual(unirComentarios([a, b], [b, c]), [a, b, c]);
+});
+
+test('textos de la barra de acciones', () => {
+  assert.equal(textoMeGusta({ likesCount: 0 }), 'Me gusta');
+  assert.equal(textoMeGusta({ likesCount: 4 }), '4');
+  assert.equal(etiquetaMeGusta({ likesCount: 1 }), 'Me gusta (1 persona)');
+  assert.equal(etiquetaMeGusta({ likesCount: 3 }), 'Me gusta (3 personas)');
+  assert.equal(etiquetaMeGusta({}), 'Me gusta');
+  assert.equal(textoBotonComentarios({ commentsCount: 0 }), 'Comentar');
+  assert.equal(textoBotonComentarios({ commentsCount: 1 }), '1 comentario');
+  assert.equal(textoBotonComentarios({ commentsCount: 12 }), '12 comentarios');
+});
+
+test('mensajes de error de «me gusta» y comentarios por code', () => {
+  assert.match(mensajeErrorMeGusta(errorApi(403, 'NO_VERIFICADO')), /título/);
+  assert.match(mensajeErrorMeGusta(errorApi(403, 'EMAIL_NO_VERIFICADO')), /Confirma tu email/);
+  assert.match(mensajeErrorMeGusta(errorApi(404, undefined)), /ya no está disponible/);
+  assert.match(mensajeErrorMeGusta({}), /No se pudo guardar/);
+  assert.match(mensajeErrorComentar(errorApi(429, 'DEMASIADOS_COMENTARIOS')), /máximo de comentarios/);
+  assert.match(mensajeErrorComentar(errorApi(400, 'COMENTARIO_INVALIDO')), /1000 caracteres/);
+  assert.match(mensajeErrorComentar(errorApi(429, undefined)), /Demasiadas peticiones/);
+  assert.match(mensajeErrorComentar(errorApi(404, undefined)), /ya no está disponible/);
+  assert.match(mensajeErrorBorrarComentario(errorApi(403, 'NO_ES_TU_COMENTARIO')), /Solo el autor/);
+  assert.match(mensajeErrorComentarios(errorApi(400, 'PAGINA_INVALIDA')), /más comentarios/);
+  assert.match(mensajeErrorComentarios({}), /No se pudieron cargar los comentarios/);
+  assert.match(mensajeErrorPublicacion(errorApi(400, undefined)), /no existe o ya no está disponible/);
+  assert.match(mensajeErrorPublicacion(errorApi(404, undefined)), /no existe o ya no está disponible/);
+  assert.equal(mensajeErrorPublicacion(errorApi(500, undefined, 'Error del servidor')), 'Error del servidor');
 });
 
 test('fechaPublicacion: relativa y después la fecha (sin Intl)', () => {

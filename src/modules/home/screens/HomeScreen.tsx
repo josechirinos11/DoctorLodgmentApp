@@ -25,19 +25,23 @@ import {
 } from '../../../utils/publicaciones';
 import { BotonSecundario, Estado, MARGEN, Separador } from '../../events/components/comunes';
 import { rutaEvento } from '../../events/navegacion';
-import { abrirPublicar, useRecibirPublicacion } from '../navegacion';
+import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRecibirPublicacion } from '../navegacion';
 
 // Pestaña Inicio (F5.10): el feed real (GET /feed, F5.05) con scroll infinito por cursor y «tirar
 // para refrescar», como /inicio de la web (F5.06). Publicaciones propias, de los médicos que sigo y
 // de mis grupos; con `descubrimiento` (no sigo a nadie) se avisa de que el feed se personaliza al
 // seguir a otros médicos. Publicar abre la pantalla modal `NewPostScreen` (ruta /publicar); la
 // publicación nueva se pone arriba sin recargar. Editar (solo el texto) y borrar las propias
-// (borrar también un administrador) desde el menú «…» de la tarjeta. «Me gusta» y comentarios: F5.11.
+// (borrar también un administrador) desde el menú «…» de la tarjeta. «Me gusta» en la propia tarjeta
+// y comentarios en el detalle de la publicación (F5.11, ruta /publicacion/<id>), cuyos cambios se
+// aplican al volver sin recargar.
 
 type Visor = { fotos: string[]; inicio: number; titulo: string } | null;
 
 const abrirAutor = (id: string) => router.push(`/medico/${encodeURIComponent(id)}`);
 const abrirEventoDePublicacion = (id: string) => router.push(rutaEvento(id));
+// Sin comentarios, el detalle se abre con el teclado listo para escribir.
+const abrirComentarios = (p: Publicacion) => abrirPublicacion(p, { comentar: !(p.commentsCount > 0) });
 
 const HomeScreen = () => {
   const insets = useSafeAreaInsets();
@@ -49,8 +53,9 @@ const HomeScreen = () => {
   const [editando, setEditando] = useState<Publicacion | null>(null);
   const [borrando, setBorrando] = useState<string | null>(null);
 
-  const { insertar, actualizar, quitar } = feed;
+  const { insertar, actualizar, quitar, modificar } = feed;
   useRecibirPublicacion(insertar);
+  useRecibirCambiosPublicaciones(actualizar, quitar);
 
   const motivo = motivoSinPublicar(user);
   const anchoTarjeta = width - MARGEN * 2;
@@ -109,10 +114,13 @@ const HomeScreen = () => {
           alAbrirEvento={abrirEventoDePublicacion}
           alAbrirFoto={abrirFoto}
           alOpciones={puedeBorrarPublicacion(item, user) ? opciones : undefined}
+          usuario={user}
+          alCambiar={modificar}
+          alComentar={abrirComentarios}
         />
       </View>
     ),
-    [anchoTarjeta, catalogo, abrirFoto, opciones, user, borrando],
+    [anchoTarjeta, catalogo, abrirFoto, opciones, user, borrando, modificar],
   );
 
   const cabecera = (

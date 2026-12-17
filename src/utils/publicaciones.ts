@@ -119,14 +119,78 @@ export function fechaPublicacion(iso: string | null | undefined, ahora: Date = n
 const contador = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-// «3 me gusta · 1 comentario» (solo lectura hasta F5.11). '' si no hay ninguno.
-export function textoContadores(publicacion: { likesCount?: number; commentsCount?: number } | null | undefined): string {
-  const likes = contador(publicacion?.likesCount);
-  const comentarios = contador(publicacion?.commentsCount);
-  return [
-    likes > 0 ? `${likes} me gusta` : '',
-    comentarios > 0 ? plural(comentarios, 'comentario', 'comentarios') : '',
-  ].filter(Boolean).join(' · ');
+// ── «Me gusta» y comentarios (F5.11; API F5.03; como la web F5.07) ───────────────────────────
+// POST|DELETE /posts/:id/like → { likedByMe, likesCount }; GET /posts/:id/comments?page= (20 por
+// página, los últimos primero, cada uno con canDelete); POST { text } (1-1000); DELETE → 204.
+export const MAX_TEXTO_COMENTARIO = 1000;
+export const POR_PAGINA_COMENTARIOS = 20;
+
+// Por qué no puede dar «me gusta» ni comentar (null si puede): email y título verificados.
+export function motivoSinInteractuar(usuario: UsuarioPublicador): string | null {
+  if (!usuario) return 'Inicia sesión para dar «me gusta» y comentar.';
+  if (usuario.emailVerifiedAt === null) return 'Confirma tu email para dar «me gusta» y comentar.';
+  if (!usuario.isActive) return 'Para dar «me gusta» y comentar necesitas tener tu título de medicina verificado.';
+  return null;
+}
+
+type ConInteracciones = { likedByMe?: boolean; likesCount?: number; commentsCount?: number };
+
+// Cambio optimista: se pinta antes de que responda la API.
+export function conMeGusta<T extends ConInteracciones>(publicacion: T, dar: boolean): T {
+  const antes = Boolean(publicacion.likedByMe);
+  const n = contador(publicacion.likesCount);
+  if (antes === dar) return publicacion;
+  return { ...publicacion, likedByMe: dar, likesCount: dar ? n + 1 : Math.max(0, n - 1) };
+}
+// Lo que dice la API (manda sobre el cálculo optimista).
+export const conRespuestaMeGusta = <T extends ConInteracciones>(
+  publicacion: T,
+  r: { likedByMe?: boolean; likesCount?: number } | null | undefined,
+): T => ({ ...publicacion, likedByMe: Boolean(r?.likedByMe), likesCount: contador(r?.likesCount) });
+// Si falla: vuelve a como estaba (solo el «me gusta»; lo demás, como esté ahora).
+export const conMeGustaDe = <T extends ConInteracciones>(publicacion: T, antes: ConInteracciones): T => ({
+  ...publicacion, likedByMe: Boolean(antes.likedByMe), likesCount: contador(antes.likesCount),
+});
+
+// Contador de comentarios: { delta } suma o resta; { total } lo fija (total de la API al cargar).
+export function conComentarios<T extends ConInteracciones>(publicacion: T, { delta = 0, total }: { delta?: number; total?: number } = {}): T {
+  const n = total !== undefined ? contador(total) : Math.max(0, contador(publicacion.commentsCount) + delta);
+  return n === publicacion.commentsCount ? publicacion : { ...publicacion, commentsCount: n };
+}
+
+export function validarComentario(texto: string): string | null {
+  const t = recortar(texto);
+  if (!t) return 'Escribe el comentario.';
+  if (t.length > MAX_TEXTO_COMENTARIO) return `El comentario no puede superar ${MAX_TEXTO_COMENTARIO} caracteres (llevas ${t.length}).`;
+  return null;
+}
+
+// Página siguiente según los que ya hay en pantalla (los últimos primero): lo que uno añade o borra
+// desplaza las páginas de la API, así que se pide la que contiene el siguiente que falta y se une
+// sin repetir (por _id).
+export const paginaSiguienteComentarios = (cargados: number): number =>
+  Math.floor(Math.max(0, cargados) / POR_PAGINA_COMENTARIOS) + 1;
+export const unirComentarios = unirPublicaciones;
+
+// Textos de la barra de acciones de la tarjeta.
+export const textoMeGusta = (publicacion: ConInteracciones | null | undefined): string => {
+  const n = contador(publicacion?.likesCount);
+  return n > 0 ? `${n}` : 'Me gusta';
+};
+// Nombre accesible del botón (el estado lo da `selected`, así que no cambia al pulsarlo).
+export const etiquetaMeGusta = (publicacion: ConInteracciones | null | undefined): string => {
+  const n = contador(publicacion?.likesCount);
+  return n > 0 ? `Me gusta (${plural(n, 'persona', 'personas')})` : 'Me gusta';
+};
+export const textoBotonComentarios = (publicacion: ConInteracciones | null | undefined): string => {
+  const n = contador(publicacion?.commentsCount);
+  return n > 0 ? plural(n, 'comentario', 'comentarios') : 'Comentar';
+};
+// Contador de caracteres del comentario: solo cerca del límite ('' si queda margen).
+export function textoQuedanComentario(texto: string): string {
+  const quedan = MAX_TEXTO_COMENTARIO - recortar(texto).length;
+  if (quedan >= 200) return '';
+  return quedan < 0 ? `Sobran ${-quedan} caracteres` : `Quedan ${quedan} caracteres`;
 }
 
 // Eventos que se pueden asociar: los próximos publicados a los que voy y, si llega uno elegido de
@@ -222,6 +286,37 @@ export const mensajeErrorFeed = mensajePor({
   CURSOR_INVALIDO: 'La lista ha cambiado: se ha vuelto a cargar desde el principio.',
   LIMITE_INVALIDO: 'No se pudo cargar el feed.',
 }, 'No se pudieron cargar las publicaciones.');
+
+const SIN_VERIFICAR = {
+  NO_VERIFICADO: 'Para dar «me gusta» y comentar necesitas tener tu título de medicina verificado.',
+  EMAIL_NO_VERIFICADO: 'Confirma tu email para dar «me gusta» y comentar.',
+};
+// 404: la publicación se borró (o ya no se puede ver) mientras estaba en pantalla.
+const conNoDisponible = (f: (error: unknown) => string) => (error: unknown): string =>
+  ((error as ErrorConCodigo | null)?.status === 404 ? PUBLICACION_NO_DISPONIBLE : f(error));
+
+export const mensajeErrorMeGusta = conNoDisponible(mensajePor(SIN_VERIFICAR, 'No se pudo guardar el «me gusta». Inténtalo de nuevo.'));
+
+export const mensajeErrorComentar = conNoDisponible(mensajePor({
+  ...SIN_VERIFICAR,
+  COMENTARIO_INVALIDO: `Revisa el comentario: no puede estar vacío ni pasar de ${MAX_TEXTO_COMENTARIO} caracteres.`,
+  DEMASIADOS_COMENTARIOS: 'Has llegado al máximo de comentarios de las últimas 24 horas. Inténtalo más tarde.',
+}, 'No se pudo publicar el comentario.'));
+
+export const mensajeErrorBorrarComentario = mensajePor({
+  NO_ES_TU_COMENTARIO: 'Solo el autor del comentario o de la publicación pueden borrarlo.',
+}, 'No se pudo borrar el comentario.');
+
+export const mensajeErrorComentarios = conNoDisponible(mensajePor({
+  PAGINA_INVALIDA: 'No se pudieron cargar más comentarios.',
+}, 'No se pudieron cargar los comentarios.'));
+
+// Detalle de una publicación: id mal formado (400) o inexistente/no visible (404).
+export const mensajeErrorPublicacion = (error: unknown): string => {
+  const e = (error ?? {}) as ErrorConCodigo;
+  if (e.status === 404 || e.status === 400) return 'Esta publicación no existe o ya no está disponible.';
+  return (e.name === 'ErrorApi' && e.message) || 'No se pudo cargar la publicación.';
+};
 
 // 400 CURSOR_INVALIDO: el cursor ya no vale (p. ej. tras una actualización): se vuelve a la primera página.
 export const esCursorInvalido = (error: unknown): boolean => (error as ErrorConCodigo | null)?.code === 'CURSOR_INVALIDO';

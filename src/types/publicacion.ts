@@ -46,3 +46,20 @@ export type PaginaFeed = { resultados: Publicacion[]; nextCursor: string | null;
 
 // GET /profiles/:id/posts y GET /groups/:id/posts.
 export type PaginaPublicaciones = { resultados: Publicacion[]; total: number; pagina: number; paginas: number };
+
+// «Me gusta» (F5.03): respuesta de POST|DELETE /posts/:id/like.
+export type RespuestaMeGusta = { likedByMe: boolean; likesCount: number };
+
+// Comentario (F5.03, models/comment.model.js): sin respuestas anidadas ni edición.
+export type Comentario = {
+  _id: string;
+  post: string;
+  author: AutorPublicacion;
+  text: string; // 1-1000 caracteres
+  createdAt: string;
+  updatedAt: string;
+  canDelete: boolean; // autor del comentario, de la publicación o administrador
+};
+
+// GET /posts/:id/comments?page= : 20 por página, los últimos primero.
+export type PaginaComentarios = { resultados: Comentario[]; total: number; pagina: number; paginas: number };
