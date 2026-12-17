@@ -23,6 +23,7 @@ import {
   esPublicacionNoDisponible, mensajeErrorBorrar, motivoSinPublicar, PUBLICACION_NO_DISPONIBLE, puedeBorrarPublicacion,
   puedeEditarPublicacion,
 } from '../../../utils/publicaciones';
+import { abrirMedicos } from '../../doctors/navegacion';
 import { BotonSecundario, Estado, MARGEN, Separador } from '../../events/components/comunes';
 import { rutaEvento } from '../../events/navegacion';
 import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRecibirPublicacion } from '../navegacion';
@@ -34,7 +35,8 @@ import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRec
 // publicación nueva se pone arriba sin recargar. Editar (solo el texto) y borrar las propias
 // (borrar también un administrador) desde el menú «…» de la tarjeta. «Me gusta» en la propia tarjeta
 // y comentarios en el detalle de la publicación (F5.11, ruta /publicacion/<id>), cuyos cambios se
-// aplican al volver sin recargar.
+// aplican al volver sin recargar. El aviso de descubrimiento y el botón «Médicos» de la cabecera
+// abren el directorio de colegas para seguirlos (F5.12, ruta /medicos).
 
 type Visor = { fotos: string[]; inicio: number; titulo: string } | null;
 
@@ -147,8 +149,8 @@ const HomeScreen = () => {
             <Text style={styles.descubrimientoTexto}>
               Todavía no sigues a nadie: te mostramos publicaciones de colegas de tus especialidades. Sigue a otros médicos para personalizar tu feed.
             </Text>
-            <TouchableOpacity onPress={() => router.navigate('/events')} accessibilityRole="button" hitSlop={6}>
-              <Text style={styles.enlace}>Ver congresos y quién va</Text>
+            <TouchableOpacity onPress={() => abrirMedicos({ especialidad: user?.specialties?.[0] })} accessibilityRole="button" hitSlop={6}>
+              <Text style={styles.enlace}>Buscar médicos</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -197,6 +199,15 @@ const HomeScreen = () => {
           <Text style={styles.tituloTexto} accessibilityRole="header">Inicio</Text>
           <Text style={styles.saludo} numberOfLines={1}>{nombre ? `Hola, ${nombre}` : 'Hola'}</Text>
         </View>
+        <TouchableOpacity
+          style={styles.botonMedicos}
+          onPress={() => abrirMedicos()}
+          accessibilityRole="button"
+          accessibilityLabel="Médicos"
+          accessibilityHint="Busca colegas y síguelos"
+        >
+          <Ionicons name="people-outline" size={22} color={Colors.primaryDark} />
+        </TouchableOpacity>
         {!motivo ? (
           <TouchableOpacity style={styles.botonPublicar} onPress={() => abrirPublicar()} accessibilityRole="button" accessibilityLabel="Nueva publicación">
             <Ionicons name="add" size={20} color={Colors.textLight} />
@@ -260,6 +271,14 @@ const styles = StyleSheet.create({
   saludo: {
     color: Colors.textSecondary,
     fontSize: 14,
+  },
+  botonMedicos: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
   },
   botonPublicar: {
     flexDirection: 'row',

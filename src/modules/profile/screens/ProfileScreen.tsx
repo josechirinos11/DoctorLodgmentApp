@@ -35,6 +35,8 @@ import {
 // de verificación (VerificationScreen, F1.14). «Ver mi perfil público» abre /medico/<mi id> (F1.17).
 // «Mis alojamientos» (F2.11) abre /mis-alojamientos: lista, alta y edición de los alojamientos propios.
 // «Mis estancias» (F3.09) abre /estancias: las que pido y las que recibo como anfitrión.
+// «Médicos» (F5.12) abre el directorio /medicos y «Seguidores y seguidos» mis listas
+// (/medicos/<mi id>/seguidores).
 
 type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; ruta: string };
 
@@ -44,6 +46,8 @@ const OPCIONES: Opcion[] = [
   { id: 'my-listings', title: 'Mis alojamientos', subtitle: 'Publica y edita los alojamientos que ofreces', icon: 'home-outline', ruta: '/mis-alojamientos' },
   { id: 'my-photos', title: 'Mis fotos', subtitle: 'Las fotos de tu perfil público', icon: 'camera-outline', ruta: '/my-photos' },
   { id: 'public-profile', title: 'Ver mi perfil público', subtitle: 'Cómo te ven los demás médicos', icon: 'eye-outline', ruta: '/medico/[id]' }, // con mi id al pulsar
+  { id: 'doctors', title: 'Médicos', subtitle: 'Busca colegas y síguelos', icon: 'people-outline', ruta: '/medicos' },
+  { id: 'follows', title: 'Seguidores y seguidos', subtitle: 'Quién te sigue y a quién sigues', icon: 'people-circle-outline', ruta: '/medicos/[id]/seguidores' }, // con mi id al pulsar
   { id: 'settings', title: 'Configuración', subtitle: 'Ajustes y preferencias', icon: 'settings-outline', ruta: '/settings' },
   { id: 'change-password', title: 'Cambiar contraseña', subtitle: 'Actualiza tu contraseña', icon: 'lock-closed-outline', ruta: '/change-password' },
   { id: 'privacy', title: 'Privacidad', subtitle: 'Configuración de privacidad', icon: 'shield-outline', ruta: '/privacy' },
@@ -210,11 +214,11 @@ const ProfileScreen = () => {
         </View>
 
         <View style={styles.optionsSection}>
-          {OPCIONES.filter((o) => o.id !== 'public-profile' || user?._id).map((option) => (
+          {OPCIONES.filter((o) => !o.ruta.includes('[id]') || user?._id).map((option) => (
             <TouchableOpacity
               key={option.id}
               style={styles.optionItem}
-              onPress={() => router.push((option.id === 'public-profile' ? `/medico/${user?._id}` : option.ruta) as never)}
+              onPress={() => router.push((option.ruta.includes('[id]') ? option.ruta.replace('[id]', user?._id ?? '') : option.ruta) as never)}
               activeOpacity={0.8}
               accessibilityRole="button"
             >

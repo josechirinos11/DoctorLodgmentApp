@@ -22,6 +22,9 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verification" options={{ presentation: 'modal' }} />
         <Stack.Screen name="medico/[id]" />
+        <Stack.Screen name="medicos/index" />
+        <Stack.Screen name="medicos/[id]/seguidores" />
+        <Stack.Screen name="medicos/[id]/siguiendo" />
         <Stack.Screen name="alojamiento/[id]" />
         <Stack.Screen name="mis-alojamientos/index" />
         <Stack.Screen name="mis-alojamientos/[id]" />

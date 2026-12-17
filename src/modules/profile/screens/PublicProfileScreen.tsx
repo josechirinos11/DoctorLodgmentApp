@@ -17,15 +17,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import BotonSeguir from '../../../components/seguir/BotonSeguir';
 import { LineaValoracion, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
+import { abrirListaSeguimiento, useCambiosSeguimiento } from '../../doctors/navegacion';
 import { rutaAlojamiento } from '../../search/navegacion';
 import { mensajeDeError } from '../../../services/errores';
 import { perfilesService } from '../../../services/perfiles';
 import { referenciasService } from '../../../services/referencias';
-import type { AlojamientoPerfil, PerfilPublico, ReferenciaConAutor, ReferenciasRecibidas } from '../../../types';
+import type { AlojamientoPerfil, PerfilPublico, ReferenciaConAutor, ReferenciasRecibidas, Seguimiento } from '../../../types';
 import { conRespuesta, mediasAlojamiento, puedeResponder, resumenPerfil, textoNumValoraciones } from '../../../utils/valoraciones';
 import { miniatura } from '../../../utils/galeria';
 import { esUrl, nombreCompleto, nombreEspecialidad, nombreIdioma } from '../../../utils/perfil';
@@ -41,6 +43,7 @@ import {
   textoReferencias,
   textoTipoAlojamiento,
 } from '../../../utils/perfilPublico';
+import { textoSeguidores, textoSeguidos } from '../../../utils/seguir';
 
 // Perfil público de otro médico (F1.17), con la misma información que la web (Medico.jsx):
 // foto, nombre, verificación, especialidades, centro, ciudad, idiomas, «Sobre mí», galería,
@@ -50,10 +53,11 @@ import {
 // listado (búsqueda F2.09, alojamientos F2.x, chat F6.x, feed F5.x) solo tiene que hacer
 // router.push(`/medico/${id}`). Si la API responde 404 (no existe o está fuera del ámbito demo)
 // o 400, se muestra «Perfil no disponible».
+// Seguir (F5.12): contadores de seguidores y seguidos (abren sus listas), «Te sigue» y el botón
+// seguir/dejar de seguir con la respuesta de la API (nunca en el perfil propio).
 
-// Acciones preparadas, ocultas hasta que exista su función: chat (F6.09) y seguir (F5.12).
+// Acción preparada, oculta hasta que exista su función: chat (F6.09).
 const ESCRIBIR_DISPONIBLE = false;
-const SEGUIR_DISPONIBLE = false;
 
 const COLUMNAS = 3;
 const HUECO = 8;
@@ -234,6 +238,11 @@ const PublicProfileScreen: React.FC = () => {
     };
   }, [id, intento, isLoading, isAuthenticated]);
 
+  // Al volver de una lista donde se siguió o dejó a alguien, los contadores pueden haber cambiado
+  // (los míos o los de este médico): se recarga sin quitar lo que se ve.
+  const alVolverTrasSeguir = useCallback(() => setIntento((n) => n + 1), []);
+  const marcarVistos = useCambiosSeguimiento(alVolverTrasSeguir);
+
   const reintentar = useCallback(() => {
     setCarga({ estado: 'cargando' });
     setRefs({ estado: 'cargando' });
@@ -264,7 +273,7 @@ const PublicProfileScreen: React.FC = () => {
     );
   }
 
-  const { usuario: u, referencias: resumen, alojamientos } = carga.perfil;
+  const { usuario: u, referencias: resumen, alojamientos, seguimiento } = carga.perfil;
   const nombre = nombreCompleto(u) || 'Médico sin nombre';
   const esPropio = user?._id === u._id;
   const especialidades = u.specialties ?? [];
@@ -279,6 +288,11 @@ const PublicProfileScreen: React.FC = () => {
   // El resumen de /references/user/:id es el más reciente; si no ha llegado, el del perfil.
   const resumenRefs = refs.estado === 'listo' ? refs.datos.resumen : resumen;
   const medias = resumenPerfil(resumenRefs);
+  // Seguir/dejar: la respuesta trae los contadores ya actualizados.
+  const alSeguir = (nuevo: Seguimiento) => {
+    marcarVistos();
+    setCarga((c) => (c.estado === 'listo' ? { estado: 'listo', perfil: { ...c.perfil, seguimiento: nuevo } } : c));
+  };
   const alResponder = (nueva: ReferenciaConAutor | null) => {
     setRefs((r) => (r.estado === 'listo' ? { estado: 'listo', datos: { ...r.datos, referencias: conRespuesta(r.datos.referencias, nueva) } } : r));
   };
@@ -306,17 +320,35 @@ const PublicProfileScreen: React.FC = () => {
             </Text>
           </View>
           {esPropio ? <Text style={styles.textoTenue}>Así ven tu perfil los demás médicos.</Text> : null}
-          {!esPropio && (ESCRIBIR_DISPONIBLE || SEGUIR_DISPONIBLE) ? (
+          {seguimiento ? (
+            <View style={styles.seguimiento}>
+              <TouchableOpacity
+                onPress={() => abrirListaSeguimiento(u._id, 'seguidores')}
+                accessibilityRole="link"
+                accessibilityHint="Abre la lista de seguidores"
+                hitSlop={6}
+              >
+                <Text style={styles.contador}>{textoSeguidores(seguimiento.followersCount)}</Text>
+              </TouchableOpacity>
+              <Text style={styles.textoTenue} importantForAccessibility="no">·</Text>
+              <TouchableOpacity
+                onPress={() => abrirListaSeguimiento(u._id, 'siguiendo')}
+                accessibilityRole="link"
+                accessibilityHint="Abre la lista de médicos a los que sigue"
+                hitSlop={6}
+              >
+                <Text style={styles.contador}>{textoSeguidos(seguimiento.followingCount)}</Text>
+              </TouchableOpacity>
+              {!esPropio && seguimiento.followsYou ? <Text style={styles.chipTeSigue}>Te sigue</Text> : null}
+            </View>
+          ) : null}
+          {!esPropio ? (
             <View style={styles.acciones}>
+              {seguimiento ? <BotonSeguir perfil={u} estado={seguimiento} alCambiar={alSeguir} conMotivo /> : null}
               {ESCRIBIR_DISPONIBLE ? (
                 <TouchableOpacity style={styles.botonPrincipal} accessibilityRole="button">
                   <Ionicons name="chatbubble-outline" size={18} color={Colors.textLight} />
                   <Text style={styles.botonPrincipalTexto}>Escribir</Text>
-                </TouchableOpacity>
-              ) : null}
-              {SEGUIR_DISPONIBLE ? (
-                <TouchableOpacity style={styles.botonSecundario} accessibilityRole="button">
-                  <Text style={styles.botonSecundarioTexto}>Seguir</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -491,8 +523,34 @@ const styles = StyleSheet.create({
   },
   acciones: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 10,
     marginTop: 4,
+    paddingHorizontal: 16,
+  },
+  seguimiento: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  contador: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  chipTeSigue: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: Colors.surfaceGray,
   },
   botonPrincipal: {
     flexDirection: 'row',

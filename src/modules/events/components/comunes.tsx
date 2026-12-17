@@ -32,11 +32,12 @@ export const BotonSecundario = ({ texto, onPress }: { texto: string; onPress: ()
 export const Separador = () => <View style={styles.separador} />;
 
 // Pie de la lista: cargando más, error al cargar más (con «Reintentar») o «No hay más».
-export function PieLista({ masCargando, errorMas, alReintentar, fin }: {
+export function PieLista({ masCargando, errorMas, alReintentar, fin, textoFin = 'No hay más eventos.' }: {
   masCargando: boolean;
   errorMas: string | null;
   alReintentar: () => void;
   fin: boolean;
+  textoFin?: string;
 }): React.ReactElement | null {
   if (masCargando) return <ActivityIndicator style={styles.pie} color={Colors.primary} />;
   if (errorMas) {
@@ -47,7 +48,7 @@ export function PieLista({ masCargando, errorMas, alReintentar, fin }: {
       </View>
     );
   }
-  if (fin) return <Text style={[styles.pie, styles.textoTenue]}>No hay más eventos.</Text>;
+  if (fin) return <Text style={[styles.pie, styles.textoTenue]}>{textoFin}</Text>;
   return null;
 }
 
