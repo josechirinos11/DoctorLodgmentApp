@@ -56,6 +56,17 @@ export function formularioConArchivo(archivo: ArchivoLocal, campos: Record<strin
   return datos;
 }
 
+// Varias imágenes en el mismo campo (p. ej. `images` de POST /posts, F5.10) y campos de texto.
+export function formularioConArchivos(campo: string, archivos: readonly ArchivoLocal[], campos: Record<string, string> = {}): FormData {
+  const datos = new FormData();
+  for (const [clave, valor] of Object.entries(campos)) datos.append(clave, valor);
+  archivos.forEach((archivo, i) => {
+    const nombre = archivo.name || archivo.uri.split(/[?#]/)[0].split('/').pop() || `imagen-${i + 1}.jpg`;
+    datos.append(campo, { uri: archivo.uri, name: nombre, type: archivo.type || tipoImagen(nombre) } as unknown as Blob);
+  });
+  return datos;
+}
+
 export const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 // Opciones de una subida (F0.13): progreso y cancelación. Las usa el hook useSubidaImagen.

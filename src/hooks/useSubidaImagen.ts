@@ -232,9 +232,9 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     }
   }, [uso, ponerEstado]);
 
-  // Sube el archivo con la función del servicio (p. ej. usuariosService.subirFotoPerfil).
-  // Devuelve su respuesta, o `null` si se cancela o falla (ver `error`: 400 formato, 413 tamaño...).
-  const subir = useCallback(async <T>(archivo: ArchivoLocal, enviar: EnviarImagen<T>): Promise<T | null> => {
+  // Envío con progreso y cancelación sin un archivo concreto: p. ej. una publicación con varias
+  // fotos en UNA petición (F5.10). Devuelve la respuesta, o `null` si se cancela o falla (ver `error`).
+  const enviar = useCallback(async <T>(peticion: (opciones: OpcionesSubida) => Promise<T>): Promise<T | null> => {
     controlador.current?.abort();
     const actual = new AbortController();
     controlador.current = actual;
@@ -242,7 +242,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     setProgreso(0);
     ponerEstado('subiendo');
     try {
-      return await enviar(archivo, {
+      return await peticion({
         signal: actual.signal,
         alProgreso: (fraccion) => { if (montado.current) setProgreso(fraccion); },
       });
@@ -257,6 +257,13 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
       }
     }
   }, [ponerEstado, mensajeError]);
+
+  // Sube el archivo con la función del servicio (p. ej. usuariosService.subirFotoPerfil).
+  // Devuelve su respuesta, o `null` si se cancela o falla (ver `error`: 400 formato, 413 tamaño...).
+  const subir = useCallback(
+    <T>(archivo: ArchivoLocal, enviarImagen: EnviarImagen<T>): Promise<T | null> => enviar((opciones) => enviarImagen(archivo, opciones)),
+    [enviar],
+  );
 
   const elegirYSubir = useCallback(async <T>(enviar: EnviarImagen<T>, origen?: OrigenImagen): Promise<T | null> => {
     const archivo = await seleccionar(origen);
@@ -275,6 +282,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     seleccionarVarias,
     preparar,
     subir,
+    enviar,
     elegirYSubir,
     cancelar,
     limpiarError,
