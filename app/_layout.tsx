@@ -3,12 +3,15 @@ import React from 'react';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ChatProvider } from '../src/context/ChatContext';
+import { PushProvider } from '../src/context/PushContext';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
       {/* Chat en tiempo real y globo de Mensajes (F6.09): necesita la sesión. */}
       <ChatProvider>
+      {/* Notificaciones push (F6.10): registro del dispositivo y abrir la pantalla del aviso tocado. */}
+      <PushProvider>
       <Stack screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
@@ -41,6 +44,7 @@ export default function RootLayout() {
         <Stack.Screen name="publicacion/[id]" />
         <Stack.Screen name="mensajes/[id]" />
       </Stack>
+      </PushProvider>
       </ChatProvider>
     </AuthProvider>
   );

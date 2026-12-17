@@ -14,9 +14,22 @@ import {
   View
 } from 'react-native';
 import Colors from '../../../constants/Colors';
+import { usePush } from '../../../context/PushContext';
+import { textoEstadoPush } from '../../../utils/push';
 
 const Settings = () => {
-  const [notifications, setNotifications] = useState(true);
+  // Notificaciones push (F6.10): estado real del permiso de este dispositivo. Si aún no se ha
+  // pedido, se pide aquí; si ya se concedió o denegó, se cambia en los ajustes del teléfono.
+  const push = usePush();
+  const pulsarNotificaciones = () => {
+    if (!push.disponible) {
+      Alert.alert('Notificaciones', 'Esta versión de la app todavía no puede recibir notificaciones.');
+    } else if (push.estado === 'preguntar') {
+      push.activar();
+    } else {
+      push.abrirAjustesSistema();
+    }
+  };
   const [locationTracking, setLocationTracking] = useState(true);
   const [darkMode, setDarkMode] = useState(true);
   const [autoBackup, setAutoBackup] = useState(false);  const [biometricAuth, setBiometricAuth] = useState(false);
@@ -28,11 +41,10 @@ const Settings = () => {
         {
           id: 'notifications',
           title: 'Notificaciones',
-          subtitle: 'Recibir alertas y mensajes',
+          subtitle: textoEstadoPush(push.estado, push.disponible),
           icon: 'notifications-outline',
-          type: 'switch',
-          value: notifications,
-          onToggle: setNotifications,
+          type: 'navigate',
+          onPress: pulsarNotificaciones,
           color: '#FFB74D'
         },
         {

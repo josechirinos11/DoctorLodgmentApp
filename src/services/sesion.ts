@@ -118,9 +118,10 @@ api.interceptors.response.use(undefined, async (error) => {
 
 // Anula en el servidor el token que se está cerrando. Va con ese token explícito porque
 // la copia local se borra antes de llamar. Si falla (sin conexión), la sesión local se
-// cierra igual.
-export function anularEnServidor(token: string) {
-  return axios.post<void>(`${API_URL}/auth/logout`, null, {
+// cierra igual. `pushToken` (F6.10): el token de push de este dispositivo, para que la API lo borre
+// también (ya borra el registrado con esta sesión aunque no se mande).
+export function anularEnServidor(token: string, pushToken?: string | null) {
+  return axios.post<void>(`${API_URL}/auth/logout`, pushToken ? { pushToken } : null, {
     headers: { Authorization: `Bearer ${token}` },
     timeout: 5000,
   });

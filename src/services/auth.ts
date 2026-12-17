@@ -40,8 +40,9 @@ export const authService = {
   cambiarContrasena: (currentPassword: string, newPassword: string) =>
     pedir(api.post<{ message: string; token: string }>('/auth/change-password', { currentPassword, newPassword })),
 
-  // Anula en el servidor un token que se está cerrando (ver sesion.ts).
-  anularToken: async (token: string): Promise<void> => {
-    await pedir(anularEnServidor(token));
+  // Anula en el servidor un token que se está cerrando (ver sesion.ts) y, si se pasa, da de baja
+  // el token de push de este dispositivo (F6.10).
+  anularToken: async (token: string, pushToken?: string | null): Promise<void> => {
+    await pedir(anularEnServidor(token, pushToken));
   },
 };

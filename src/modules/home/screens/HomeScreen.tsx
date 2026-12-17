@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import AvisoPush from '../../../components/AvisoPush';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
 import GruposDestacados from '../../../components/grupos/GruposDestacados';
 import EditarPublicacion from '../../../components/publicaciones/EditarPublicacion';
@@ -91,6 +92,8 @@ const HomeScreen = () => {
 
   const cabecera = (
     <View style={styles.cabecera}>
+      {/* Pide el permiso de notificaciones explicando para qué (F6.10). */}
+      <AvisoPush />
       {motivo ? (
         <AvisoVerificacion accion="publicar en el feed" />
       ) : (

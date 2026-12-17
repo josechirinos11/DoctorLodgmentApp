@@ -114,12 +114,25 @@ Las carpetas `android/` e `ios/` **no se suben**: se generan desde `app.json` y 
 - **Apple Developer** (iOS en dispositivo, TestFlight, App Store) y **Google Play Console**: cuentas de José. Para builds internas de iOS hay que registrar cada iPhone con `npx eas-cli device:create`.
 - No hay workflow de EAS en GitHub Actions: las builds se lanzan a mano.
 
+### Notificaciones push (F6.10)
+
+La app usa `expo-notifications`: pide permiso desde la tarjeta «Activa las notificaciones» de Inicio (o en Ajustes → Notificaciones), registra el dispositivo en la API (`POST /notifications/devices`) al entrar y en cada arranque con sesión, lo da de baja al cerrar sesión y, al tocar un aviso, abre su pantalla (lógica en `src/utils/push.ts`, nativo en `src/services/push.ts` y `src/context/PushContext.tsx`). La API envía por el servicio de Expo (F6.05, `EXPO_PUSH_ACTIVO=1`).
+
+Sin `extra.eas.projectId` el push queda **desactivado** (no sale la tarjeta ni se pide permiso). Para activarlo:
+
+1. `npx eas-cli init` (escribe el projectId en `app.json`; si no pudiera por `app.config.js`, añadir `"extra": { "eas": { "projectId": "…" } }` a `app.json` o usar la variable `EAS_PROJECT_ID`).
+2. **Android (FCM)**: crear el proyecto en Firebase con el paquete `com.doctorlodgment.app`, descargar `google-services.json` y subirlo a EAS como variable de archivo: `npx eas-cli env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret` (en todos los entornos). `app.config.js` lo pone en `android.googleServicesFile`. Para una build local, basta con dejar el archivo en la raíz (está en `.gitignore`). Subir también la clave de la cuenta de servicio de FCM V1 con `npx eas-cli credentials` (Android → Push Notifications: FCM V1).
+3. **iOS (APNs)**: `npx eas-cli credentials` (iOS → Push Notifications) genera la clave de APNs con la cuenta de Apple Developer.
+4. Hacer una build nueva (`npm run eas:desarrollo:android`, etc.): el módulo es nativo y Expo Go no recibe push en Android.
+
+En desarrollo, `EXPO_PUBLIC_PUSH_TOKEN_PRUEBA=ExponentPushToken[prueba-local]` en el `.env` sustituye al token real (solo en entorno `desarrollo`) para probar el permiso y el registro contra la API local sin EAS.
+
 ## Estructura
 
 ```
 DoctorLodgmentApp/
 ├── app/                        # Rutas (Expo Router): solo enlazan cada ruta con su pantalla
-│   ├── _layout.tsx             # Pila raíz + AuthProvider + ChatProvider (tiempo real)
+│   ├── _layout.tsx             # Pila raíz + AuthProvider + ChatProvider (tiempo real) + PushProvider (push)
 │   ├── index.tsx               # Redirige a /home o /login según la sesión
 │   ├── login.tsx, signup.tsx
 │   ├── (tabs)/                 # Pestañas

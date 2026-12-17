@@ -46,3 +46,7 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# Firebase (push de Android, F6.10): va como variable de archivo en EAS, no en el repo
+google-services.json
+GoogleService-Info.plist

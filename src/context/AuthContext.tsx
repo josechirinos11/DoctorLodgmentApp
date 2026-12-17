@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { authService } from '../services/auth';
 import { ErrorApi } from '../services/errores';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
+import { tomarTokenRegistrado } from '../services/push';
 import { alFaltarEmailVerificado, alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
 import { usuariosService } from '../services/usuarios';
 import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
@@ -126,14 +127,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Cerrar sesión: primero se borra todo en el dispositivo (aunque no haya conexión, la
   // sesión se acaba aquí) y luego se anula el token en el servidor por si alguien lo
-  // hubiera copiado.
+  // hubiera copiado. Con el token va el de push de este dispositivo (F6.10) para que deje de
+  // recibir avisos de esta cuenta.
   const logout = async () => {
     setIsLoading(true);
     const token = await almacenToken.leer().catch(() => null);
+    const pushToken = tomarTokenRegistrado();
     await olvidarSesion();
     setIsLoading(false);
     if (token) {
-      authService.anularToken(token).catch((error) => console.warn('Logout en servidor:', describirError(error)));
+      authService.anularToken(token, pushToken).catch((error) => console.warn('Logout en servidor:', describirError(error)));
     }
   };
 
