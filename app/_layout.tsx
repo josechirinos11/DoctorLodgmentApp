@@ -25,6 +25,9 @@ export default function RootLayout() {
         <Stack.Screen name="medicos/index" />
         <Stack.Screen name="medicos/[id]/seguidores" />
         <Stack.Screen name="medicos/[id]/siguiendo" />
+        <Stack.Screen name="grupos/index" />
+        <Stack.Screen name="grupos/[id]/index" />
+        <Stack.Screen name="grupos/[id]/miembros" />
         <Stack.Screen name="alojamiento/[id]" />
         <Stack.Screen name="mis-alojamientos/index" />
         <Stack.Screen name="mis-alojamientos/[id]" />

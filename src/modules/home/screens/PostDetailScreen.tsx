@@ -23,6 +23,7 @@ import {
 } from '../../../utils/publicaciones';
 import { BotonSecundario, Estado, MARGEN } from '../../events/components/comunes';
 import { rutaEvento } from '../../events/navegacion';
+import { abrirGrupo } from '../../groups/navegacion';
 import { avisarCambioPublicacion, avisarPublicacionQuitada, tomarPublicacionVista } from '../navegacion';
 
 // Detalle de una publicación con sus comentarios (F5.11 sobre F5.03, como /publicaciones/:id y el
@@ -42,6 +43,7 @@ const volver = () => {
 };
 const abrirAutor = (id: string) => router.push(`/medico/${encodeURIComponent(id)}`);
 const abrirEvento = (id: string) => router.push(rutaEvento(id));
+const abrirGrupoDePublicacion = (id: string) => abrirGrupo(id);
 
 const Cabecera = () => (
   <View style={styles.header}>
@@ -301,6 +303,7 @@ const PostDetailScreen = () => {
         catalogo={especialidades.lista}
         alAbrirAutor={abrirAutor}
         alAbrirEvento={abrirEvento}
+        alAbrirGrupo={abrirGrupoDePublicacion}
         alAbrirFoto={abrirFoto}
         usuario={user}
         alCambiar={modificar}

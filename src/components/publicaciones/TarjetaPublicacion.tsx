@@ -21,7 +21,8 @@ import AvatarUsuario from '../AvatarUsuario';
 // ligera, se corrige con la respuesta de la API y, si falla, vuelve a como estaba; mientras hay una
 // petición en curso los toques se ignoran) y el botón de comentarios (`alComentar`). Los cambios se
 // piden a la lista con `alCambiar(id, cambio)`, que los aplica sobre la versión más reciente.
-// `alOpciones` solo se pasa si el que mira puede editarla o borrarla.
+// `alOpciones` solo se pasa si el que mira puede editarla o borrarla. Con `alAbrirGrupo` (F5.13) el chip
+// del grupo abre su página (en la propia página del grupo no se pasa).
 //
 // Con React.memo: las funciones que recibe deben ser estables (useCallback) para no repintar todo el
 // feed al cambiar una sola publicación.
@@ -37,6 +38,7 @@ type Props = {
   alAbrirAutor: (id: string) => void;
   alAbrirEvento: (id: string) => void;
   alAbrirFoto: (publicacion: Publicacion, indice: number) => void;
+  alAbrirGrupo?: (id: string) => void;
   alOpciones?: (publicacion: Publicacion) => void;
   usuario: Usuario | null;
   alCambiar: (id: string, cambio: (p: Publicacion) => Publicacion) => void;
@@ -46,7 +48,7 @@ type Props = {
 const esLargo = (texto: string) => texto.length > TEXTO_LARGO || texto.split('\n').length > LINEAS_CORTO;
 
 const TarjetaPublicacion = ({
-  publicacion: p, ancho, catalogo, alAbrirAutor, alAbrirEvento, alAbrirFoto, alOpciones, usuario, alCambiar, alComentar,
+  publicacion: p, ancho, catalogo, alAbrirAutor, alAbrirEvento, alAbrirFoto, alAbrirGrupo, alOpciones, usuario, alCambiar, alComentar,
 }: Props) => {
   const [expandido, setExpandido] = useState(false);
   const [meGustaOcupado, setMeGustaOcupado] = useState(false);
@@ -130,7 +132,17 @@ const TarjetaPublicacion = ({
               <Text style={styles.chipTexto} numberOfLines={1}>{p.event.title}</Text>
             </TouchableOpacity>
           ) : null}
-          {p.group ? (
+          {p.group && alAbrirGrupo ? (
+            <TouchableOpacity
+              style={styles.chip}
+              onPress={() => alAbrirGrupo(p.group!._id)}
+              accessibilityRole="link"
+              accessibilityLabel={`Publicado en el grupo ${nombreGrupo(p.group)}. Ver el grupo`}
+            >
+              <Ionicons name="people-outline" size={14} color={Colors.primaryDark} />
+              <Text style={styles.chipTexto} numberOfLines={1}>{nombreGrupo(p.group)}</Text>
+            </TouchableOpacity>
+          ) : p.group ? (
             <View style={styles.chip} accessibilityLabel={`Publicado en el grupo ${nombreGrupo(p.group)}`}>
               <Ionicons name="people-outline" size={14} color={Colors.primaryDark} />
               <Text style={styles.chipTexto} numberOfLines={1}>{nombreGrupo(p.group)}</Text>

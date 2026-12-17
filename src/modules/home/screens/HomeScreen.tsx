@@ -3,12 +3,13 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, type ListRenderItem, Pressable, RefreshControl, StyleSheet, Text, TouchableOpacity,
-  useWindowDimensions, View,
+  ActivityIndicator, FlatList, type ListRenderItem, Pressable, RefreshControl, StyleSheet, Text, TouchableOpacity, useWindowDimensions,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
+import GruposDestacados from '../../../components/grupos/GruposDestacados';
 import EditarPublicacion from '../../../components/publicaciones/EditarPublicacion';
 import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublicacion';
 import VisorFotos from '../../../components/VisorFotos';
@@ -16,16 +17,14 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useFeed } from '../../../hooks/useFeed';
-import { publicacionesService } from '../../../services/publicaciones';
+import { useOpcionesPublicacion } from '../../../hooks/useOpcionesPublicacion';
 import type { Publicacion } from '../../../types';
 import { nombreCompleto } from '../../../utils/perfil';
-import {
-  esPublicacionNoDisponible, mensajeErrorBorrar, motivoSinPublicar, PUBLICACION_NO_DISPONIBLE, puedeBorrarPublicacion,
-  puedeEditarPublicacion,
-} from '../../../utils/publicaciones';
+import { motivoSinPublicar, puedeBorrarPublicacion } from '../../../utils/publicaciones';
 import { abrirMedicos } from '../../doctors/navegacion';
 import { BotonSecundario, Estado, MARGEN, Separador } from '../../events/components/comunes';
 import { rutaEvento } from '../../events/navegacion';
+import { abrirGrupo, abrirGrupos } from '../../groups/navegacion';
 import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRecibirPublicacion } from '../navegacion';
 
 // Pestaña Inicio (F5.10): el feed real (GET /feed, F5.05) con scroll infinito por cursor y «tirar
@@ -36,12 +35,15 @@ import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRec
 // (borrar también un administrador) desde el menú «…» de la tarjeta. «Me gusta» en la propia tarjeta
 // y comentarios en el detalle de la publicación (F5.11, ruta /publicacion/<id>), cuyos cambios se
 // aplican al volver sin recargar. El aviso de descubrimiento y el botón «Médicos» de la cabecera
-// abren el directorio de colegas para seguirlos (F5.12, ruta /medicos).
+// abren el directorio de colegas para seguirlos (F5.12, ruta /medicos). Arriba, «Tus grupos» y el botón
+// «Grupos» de la cabecera llevan a los grupos por especialidad (F5.13, ruta /grupos); el chip de grupo
+// de cada publicación abre su página.
 
 type Visor = { fotos: string[]; inicio: number; titulo: string } | null;
 
 const abrirAutor = (id: string) => router.push(`/medico/${encodeURIComponent(id)}`);
 const abrirEventoDePublicacion = (id: string) => router.push(rutaEvento(id));
+const abrirGrupoDePublicacion = (id: string) => abrirGrupo(id);
 // Sin comentarios, el detalle se abre con el teclado listo para escribir.
 const abrirComentarios = (p: Publicacion) => abrirPublicacion(p, { comentar: !(p.commentsCount > 0) });
 
@@ -52,10 +54,9 @@ const HomeScreen = () => {
   const especialidades = useEspecialidades();
   const feed = useFeed();
   const [visor, setVisor] = useState<Visor>(null);
-  const [editando, setEditando] = useState<Publicacion | null>(null);
-  const [borrando, setBorrando] = useState<string | null>(null);
 
   const { insertar, actualizar, quitar, modificar } = feed;
+  const { opciones, borrando, editando, cerrarEdicion } = useOpcionesPublicacion(user, quitar);
   useRecibirPublicacion(insertar);
   useRecibirCambiosPublicaciones(actualizar, quitar);
 
@@ -67,44 +68,6 @@ const HomeScreen = () => {
     setVisor({ fotos: p.images.map((i) => i.url), inicio: indice, titulo: `la publicación de ${nombreCompleto(p.author) || 'un médico'}` });
   }, []);
 
-  const borrar = useCallback(async (p: Publicacion) => {
-    setBorrando(p._id);
-    try {
-      await publicacionesService.borrar(p._id);
-      quitar(p._id);
-    } catch (e) {
-      if (esPublicacionNoDisponible(e)) {
-        quitar(p._id);
-        Alert.alert('Publicación', PUBLICACION_NO_DISPONIBLE);
-      } else {
-        Alert.alert('No se pudo borrar', mensajeErrorBorrar(e));
-      }
-    } finally {
-      setBorrando(null);
-    }
-  }, [quitar]);
-
-  const opciones = useCallback((p: Publicacion) => {
-    const acciones: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
-    if (puedeEditarPublicacion(p, user)) acciones.push({ text: 'Editar el texto', onPress: () => setEditando(p) });
-    if (puedeBorrarPublicacion(p, user)) {
-      acciones.push({
-        text: 'Borrar',
-        style: 'destructive',
-        onPress: () => Alert.alert(
-          'Borrar la publicación',
-          'Se borrará con sus fotos, «me gusta» y comentarios. No se puede deshacer.',
-          [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Borrar', style: 'destructive', onPress: () => { borrar(p); } },
-          ],
-        ),
-      });
-    }
-    acciones.push({ text: 'Cancelar', style: 'cancel' });
-    Alert.alert('Publicación', undefined, acciones, { cancelable: true });
-  }, [user, borrar]);
-
   const renderItem: ListRenderItem<Publicacion> = useCallback(
     ({ item }) => (
       <View style={borrando === item._id ? styles.borrando : null}>
@@ -114,6 +77,7 @@ const HomeScreen = () => {
           catalogo={catalogo}
           alAbrirAutor={abrirAutor}
           alAbrirEvento={abrirEventoDePublicacion}
+          alAbrirGrupo={abrirGrupoDePublicacion}
           alAbrirFoto={abrirFoto}
           alOpciones={puedeBorrarPublicacion(item, user) ? opciones : undefined}
           usuario={user}
@@ -142,6 +106,7 @@ const HomeScreen = () => {
           <Ionicons name="images-outline" size={22} color={Colors.primaryDark} />
         </Pressable>
       )}
+      <GruposDestacados usuario={user} />
       {feed.descubrimiento && feed.publicaciones.length > 0 ? (
         <View style={styles.descubrimiento} accessibilityRole="summary">
           <Ionicons name="compass-outline" size={22} color={Colors.primaryDark} />
@@ -201,6 +166,15 @@ const HomeScreen = () => {
         </View>
         <TouchableOpacity
           style={styles.botonMedicos}
+          onPress={() => abrirGrupos()}
+          accessibilityRole="button"
+          accessibilityLabel="Grupos"
+          accessibilityHint="Grupos por especialidad"
+        >
+          <Ionicons name="chatbubbles-outline" size={22} color={Colors.primaryDark} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.botonMedicos}
           onPress={() => abrirMedicos()}
           accessibilityRole="button"
           accessibilityLabel="Médicos"
@@ -235,10 +209,10 @@ const HomeScreen = () => {
         publicacion={editando}
         alGuardar={(p) => {
           actualizar(p);
-          setEditando(null);
+          cerrarEdicion();
         }}
         alDesaparecer={quitar}
-        alCerrar={() => setEditando(null)}
+        alCerrar={cerrarEdicion}
       />
     </View>
   );

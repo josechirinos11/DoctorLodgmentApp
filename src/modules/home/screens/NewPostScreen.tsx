@@ -21,6 +21,7 @@ import { gruposService } from '../../../services/grupos';
 import type { ArchivoLocal } from '../../../services/peticion';
 import { publicacionesService } from '../../../services/publicaciones';
 import type { Evento, Grupo } from '../../../types';
+import { conGrupoInicial } from '../../../utils/grupos';
 import { idDeRuta } from '../../../utils/perfilPublico';
 import {
   avisoFotosSobran, camposPublicacion, excesoPeticion, huecosFotos, MAX_IMAGENES_PUBLICACION, MAX_TEXTO_PUBLICACION,
@@ -153,10 +154,11 @@ const SelectorOpcion = ({ etiqueta, icono, valor, opciones, textoNinguna, ayuda,
 const Formulario = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const params = useLocalSearchParams<{ evento?: string; grupo?: string }>();
   const eventoInicial = idDeRuta(params.evento);
   const grupoInicial = idDeRuta(params.grupo);
+  const esAdmin = user?.role === 'admin';
 
   const [texto, setTexto] = useState('');
   const [fotos, setFotos] = useState<FotoElegida[]>([]);
@@ -192,16 +194,20 @@ const Formulario = () => {
       .catch(() => {
         if (!control.signal.aborted) setEventos({ estado: 'error' });
       });
-    gruposService
-      .mios(1, control.signal)
-      .then((pagina) => {
-        if (!control.signal.aborted) setGrupos({ estado: 'listo', datos: pagina.resultados });
+    // El grupo que llega por parámetro (desde su página, F5.13) se pide aparte: puede no estar en la
+    // 1.ª página de los míos, y el administrador puede publicar sin ser miembro.
+    const grupoElegido: Promise<Grupo | null> = grupoInicial
+      ? gruposService.detalle(grupoInicial, control.signal).catch(() => null)
+      : Promise.resolve(null);
+    Promise.all([gruposService.mios(1, control.signal), grupoElegido])
+      .then(([pagina, inicial]) => {
+        if (!control.signal.aborted) setGrupos({ estado: 'listo', datos: conGrupoInicial(pagina.resultados, inicial, esAdmin) });
       })
       .catch(() => {
         if (!control.signal.aborted) setGrupos({ estado: 'error' });
       });
     return () => control.abort();
-  }, [eventoInicial, intentoListas]);
+  }, [eventoInicial, grupoInicial, esAdmin, intentoListas]);
 
   const opcionesGrupo = useMemo(
     () => (grupos.estado === 'listo' ? grupos.datos.map((g) => ({ valor: g._id, texto: nombreGrupo(g) })) : null),

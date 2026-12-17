@@ -30,3 +30,24 @@ export type Grupo = GrupoResumen & {
 };
 
 export type PaginaGrupos = { resultados: Grupo[]; total: number; pagina: number; paginas: number };
+
+// Filtros de GET /groups (F5.13): q (nombre, sin tildes), specialty (código), mine (solo los míos).
+export type FiltrosGrupos = { q?: string; specialty?: string; mine?: 'true'; page?: number };
+
+// POST|DELETE /groups/:id/membership.
+export type RespuestaMembresia = { member: boolean; membersCount: number };
+
+// Fila de GET /groups/:id/members (los últimos en unirse primero).
+export type MiembroGrupo = {
+  _id: string;
+  name: string;
+  lastName: string;
+  profileImage: string;
+  specialties: string[];
+  city: string;
+  country: string;
+  workplace: string;
+  isActive: boolean;
+  memberSince: string;
+};
+export type PaginaMiembrosGrupo = { resultados: MiembroGrupo[]; total: number; pagina: number; paginas: number };
