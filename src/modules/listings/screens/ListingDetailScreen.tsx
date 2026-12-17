@@ -60,6 +60,7 @@ import {
   textoNumValoraciones,
 } from '../../../utils/valoraciones';
 import { rutaEvento } from '../../events/navegacion';
+import { abrirConversacion } from '../../messages/navegacion';
 import { abrirMisEstancias } from '../../stays/navegacion';
 
 // Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
@@ -75,14 +76,13 @@ import { abrirMisEstancias } from '../../stays/navegacion';
 // de F2.08) o en el del formulario (components/SolicitudEstancia.tsx: huéspedes, motivo y mensaje);
 // los dos comparten las fechas. Tras enviarla, «Mis estancias» (F3.09, modules/stays/navegacion.ts).
 // Con la cuenta sin verificar o el anuncio inactivo, el botón sale desactivado con la explicación.
-// Escribir al anfitrión queda preparado hasta el chat (F6.09).
+// «Escribir» abre la conversación con el anfitrión (chat, F6.09).
 //
 // Con ?evento=<id> (F4.10, desde «Alojamientos cerca» del detalle de un evento, como la web F4.07):
 // se carga el evento y, si se puede vincular (publicado y presencial o híbrido), la llegada y la
 // salida salen rellenas con sus fechas (solo si no había otras) y la solicitud se envía con
 // `event`. Se puede quitar el evento (y volver a ponerlo) antes de enviarla.
 const SOLICITAR_DISPONIBLE = true;
-const ESCRIBIR_DISPONIBLE = false;
 
 const PROPORCION_FOTO = 0.66;
 const ALTO_MAPA = 220;
@@ -694,8 +694,13 @@ const ListingDetailScreen: React.FC = () => {
           {!puedeSolicitar ? <Text style={styles.pieTexto}>{explicacion}</Text> : null}
           {resumen ? <Text style={[styles.pieTexto, styles.pieFechas]}>{resumen}</Text> : null}
           <View style={styles.pieBotones}>
-            {ESCRIBIR_DISPONIBLE && host ? (
-              <TouchableOpacity style={styles.botonSecundario} accessibilityRole="button">
+            {host ? (
+              <TouchableOpacity
+                style={styles.botonSecundario}
+                onPress={() => abrirConversacion(host._id, host)}
+                accessibilityRole="button"
+                accessibilityLabel={`Escribir a ${nombreAnfitrion}`}
+              >
                 <Ionicons name="chatbubble-outline" size={18} color={Colors.primaryDark} />
                 <Text style={styles.botonSecundarioTexto}>Escribir</Text>
               </TouchableOpacity>

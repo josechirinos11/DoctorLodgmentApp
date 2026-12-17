@@ -2,10 +2,13 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
+import { ChatProvider } from '../src/context/ChatContext';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
+      {/* Chat en tiempo real y globo de Mensajes (F6.09): necesita la sesión. */}
+      <ChatProvider>
       <Stack screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
@@ -36,7 +39,9 @@ export default function RootLayout() {
         <Stack.Screen name="mis-eventos/[id]" />
         <Stack.Screen name="publicar" options={{ presentation: 'modal' }} />
         <Stack.Screen name="publicacion/[id]" />
+        <Stack.Screen name="mensajes/[id]" />
       </Stack>
+      </ChatProvider>
     </AuthProvider>
   );
 }

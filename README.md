@@ -119,7 +119,7 @@ Las carpetas `android/` e `ios/` **no se suben**: se generan desde `app.json` y 
 ```
 DoctorLodgmentApp/
 ├── app/                        # Rutas (Expo Router): solo enlazan cada ruta con su pantalla
-│   ├── _layout.tsx             # Pila raíz + AuthProvider
+│   ├── _layout.tsx             # Pila raíz + AuthProvider + ChatProvider (tiempo real)
 │   ├── index.tsx               # Redirige a /home o /login según la sesión
 │   ├── login.tsx, signup.tsx
 │   ├── (tabs)/                 # Pestañas
@@ -136,12 +136,12 @@ DoctorLodgmentApp/
 │   │   ├── home/        HomeScreen
 │   │   ├── search/      SearchScreen
 │   │   ├── events/      EventsScreen (+ components/ BuscarEventos, EventosQueVoy; navegacion.ts)
-│   │   ├── messages/    MessagesScreen
+│   │   ├── messages/    MessagesScreen (lista), ConversationScreen (/mensajes/<id>; navegacion.ts)
 │   │   ├── profile/     ProfileScreen, EditProfileScreen, MyPhotosScreen
 │   │   └── settings/    SettingsScreen, ChangePasswordScreen, PrivacyScreen
 │   ├── components/      # Componentes compartidos (Logo, Proximamente, AvisoEmail, SelectorEspecialidades...)
 │   ├── constants/       # Colores
-│   ├── context/         # AuthContext (sesión)
+│   ├── context/         # AuthContext (sesión), ChatContext (socket, mensajes sin leer)
 │   ├── services/        # sesion.ts (cliente `api`, token) + un servicio por dominio:
 │   │                    #   auth, usuarios, alojamientos, estancias, eventos, referencias, perfiles, chat, especialidades
 │   │                    #   errores.ts (ErrorApi) y peticion.ts (utilidades comunes)
@@ -168,7 +168,7 @@ DoctorLodgmentApp/
 | Inicio | `/home` | Próximamente: feed de publicaciones |
 | Buscar | `/search` | Próximamente: alojamientos con lista y mapa |
 | Congresos | `/events` | Eventos de `GET /events` con texto, lugar, fechas y filtros, en lista o mapa; «A los que voy» (`GET /events/attending`). Detalle: F4.10 (`/evento/<id>`) |
-| Mensajes | `/messages` | Próximamente: chat entre médicos |
+| Mensajes | `/messages` | Conversaciones con no leídos (globo en la pestaña) y hilo `/mensajes/<id>` con texto e imágenes, en tiempo real (Socket.IO, `src/services/tiempoReal.ts`) |
 | Perfil | `/profile` | Datos de la sesión, accesos a editar perfil, fotos, ajustes, contraseña y privacidad; cerrar sesión |
 
 Fuera de las pestañas: `/login`, `/signup` y los modales `/edit-profile`, `/my-photos`, `/settings`, `/change-password`, `/privacy`.

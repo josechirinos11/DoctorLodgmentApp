@@ -5,6 +5,8 @@ import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoEmail from '../../src/components/AvisoEmail';
 import Colors from '../../src/constants/Colors';
+import { useChat } from '../../src/context/ChatContext';
+import { etiquetaNoLeidos, globoPestana } from '../../src/utils/chat';
 
 // Pestañas definitivas de la app. Las que aún no tienen función muestran «Próximamente».
 const PESTANAS: {
@@ -21,6 +23,8 @@ const PESTANAS: {
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  // Mensajes sin leer (F6.09): globo en la pestaña Mensajes.
+  const { noLeidos } = useChat();
 
   return (
     <Tabs
@@ -55,6 +59,13 @@ export default function TabLayout() {
           options={{
             title,
             tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
+            ...(name === 'messages'
+              ? {
+                tabBarBadge: globoPestana(noLeidos),
+                tabBarBadgeStyle: { backgroundColor: Colors.primaryDark, color: Colors.textLight, fontSize: 11 },
+                tabBarAccessibilityLabel: noLeidos > 0 ? `${title}, ${etiquetaNoLeidos(noLeidos)}` : title,
+              }
+              : {}),
           }}
         />
       ))}

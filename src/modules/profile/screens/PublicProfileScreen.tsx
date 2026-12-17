@@ -23,6 +23,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { abrirListaSeguimiento, useCambiosSeguimiento } from '../../doctors/navegacion';
+import { abrirConversacion } from '../../messages/navegacion';
 import { rutaAlojamiento } from '../../search/navegacion';
 import { mensajeDeError } from '../../../services/errores';
 import { perfilesService } from '../../../services/perfiles';
@@ -56,8 +57,7 @@ import { textoSeguidores, textoSeguidos } from '../../../utils/seguir';
 // Seguir (F5.12): contadores de seguidores y seguidos (abren sus listas), «Te sigue» y el botón
 // seguir/dejar de seguir con la respuesta de la API (nunca en el perfil propio).
 
-// Acción preparada, oculta hasta que exista su función: chat (F6.09).
-const ESCRIBIR_DISPONIBLE = false;
+// «Escribir» (F6.09) abre la conversación con este médico.
 
 const COLUMNAS = 3;
 const HUECO = 8;
@@ -345,8 +345,13 @@ const PublicProfileScreen: React.FC = () => {
           {!esPropio ? (
             <View style={styles.acciones}>
               {seguimiento ? <BotonSeguir perfil={u} estado={seguimiento} alCambiar={alSeguir} conMotivo /> : null}
-              {ESCRIBIR_DISPONIBLE ? (
-                <TouchableOpacity style={styles.botonPrincipal} accessibilityRole="button">
+              {u._id ? (
+                <TouchableOpacity
+                  style={styles.botonPrincipal}
+                  onPress={() => abrirConversacion(u._id, u)}
+                  accessibilityRole="button"
+                  accessibilityHint="Abre la conversación con este médico"
+                >
                   <Ionicons name="chatbubble-outline" size={18} color={Colors.textLight} />
                   <Text style={styles.botonPrincipalTexto}>Escribir</Text>
                 </TouchableOpacity>

@@ -27,6 +27,8 @@ const OPCIONES: SecureStore.SecureStoreOptions = {
 let tokenEnMemoria: string | null = null;
 let alSesionInvalida: () => void = () => {};
 let alEmailNoVerificado: () => void = () => {};
+const oyentesToken = new Set<() => void>();
+const avisarCambioToken = () => { for (const fn of [...oyentesToken]) fn(); };
 
 export const almacenToken = {
   async leer(): Promise<string | null> {
@@ -44,18 +46,33 @@ export const almacenToken = {
     }
     return tokenEnMemoria;
   },
+  // El token ya leído (o guardado) en esta ejecución, sin ir al almacén: con sesión abierta siempre
+  // está (lo usa el socket de tiempo real, que necesita leerlo de forma síncrona).
+  actual(): string | null {
+    return tokenEnMemoria;
+  },
   async guardar(token: string): Promise<void> {
+    const cambia = token !== tokenEnMemoria;
     tokenEnMemoria = token;
     await SecureStore.setItemAsync(CLAVE, token, OPCIONES);
+    if (cambia) avisarCambioToken();
   },
   async borrar(): Promise<void> {
+    const habia = tokenEnMemoria !== null;
     tokenEnMemoria = null;
+    if (habia) avisarCambioToken();
     await SecureStore.deleteItemAsync(CLAVE, OPCIONES);
     await AsyncStorage.removeItem(CLAVE_ANTIGUA);
   },
 };
 
 export const alInvalidarSesion = (fn: () => void) => { alSesionInvalida = fn; };
+// Avisa cuando se guarda un token distinto o se borra (p. ej. tras cambiar la contraseña, el socket
+// de tiempo real se rehace con el nuevo). Devuelve la baja.
+export const alCambiarToken = (fn: () => void) => {
+  oyentesToken.add(fn);
+  return () => { oyentesToken.delete(fn); };
+};
 // La API respondió 403 EMAIL_NO_VERIFICADO (F1.05): el contexto muestra el aviso con reenvío.
 export const alFaltarEmailVerificado = (fn: () => void) => { alEmailNoVerificado = fn; };
 

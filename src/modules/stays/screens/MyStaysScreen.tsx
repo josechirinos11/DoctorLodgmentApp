@@ -38,6 +38,7 @@ import { nombreCompleto } from '../../../utils/perfil';
 import { lugarDe } from '../../../utils/perfilPublico';
 import { rutaMisAlojamientos } from '../../listings/screens/MyListingsScreen';
 import { rutaEvento } from '../../events/navegacion';
+import { abrirConversacion } from '../../messages/navegacion';
 import { rutaAlojamiento } from '../../search/navegacion';
 
 // «Mis estancias» (F3.09), como la página de estancias de la web (F3.06): las que pido (Mis viajes)
@@ -50,8 +51,7 @@ import { rutaAlojamiento } from '../../search/navegacion';
 // Se llega desde Perfil → «Mis estancias» y tras solicitar una estancia (abrirMisEstancias de
 // ../navegacion.ts). Ruta /estancias?rol=guest|host&aviso=… (deep link doctorlodgment://estancias).
 
-// F6.09 (chat): al existir, poner a true y darle destino en `escribir`.
-const ESCRIBIR_DISPONIBLE = false;
+// «Escribir» (F6.09) abre la conversación con el anfitrión o el huésped.
 // F3.10 (valoraciones): bloque «Valoraciones» de las estancias finalizadas (components/Valoraciones.tsx):
 // plazo y doble ciego, «Valorar» (sale con review.canReview), la mía y la del otro, y «Responder».
 const VALORAR_DISPONIBLE = true;
@@ -283,7 +283,7 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
       {hecho ? <Text style={styles.ok} accessibilityLiveRegion="polite">{hecho}</Text> : null}
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
-      {botones.length > 0 || ESCRIBIR_DISPONIBLE ? (
+      {botones.length > 0 || otro ? (
         <View style={styles.filaBotones}>
           {botones.map((b) => (
             <TouchableOpacity
@@ -302,8 +302,13 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
               </Text>
             </TouchableOpacity>
           ))}
-          {ESCRIBIR_DISPONIBLE && otro ? (
-            <TouchableOpacity style={styles.botonContorno} accessibilityRole="button">
+          {otro ? (
+            <TouchableOpacity
+              style={styles.botonContorno}
+              onPress={() => abrirConversacion(otro._id, otro)}
+              accessibilityRole="button"
+              accessibilityLabel={`Escribir a ${nombreCompleto(otro) || (rol === 'guest' ? 'el anfitrión' : 'el huésped')}`}
+            >
               <Ionicons name="chatbubble-outline" size={16} color={Colors.primaryDark} />
               <Text style={styles.botonContornoTexto}>Escribir</Text>
             </TouchableOpacity>
