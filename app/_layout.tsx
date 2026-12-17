@@ -3,6 +3,7 @@ import React from 'react';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ChatProvider } from '../src/context/ChatContext';
+import { NotificacionesProvider } from '../src/context/NotificacionesContext';
 import { PushProvider } from '../src/context/PushContext';
 
 export default function RootLayout() {
@@ -12,6 +13,8 @@ export default function RootLayout() {
       <ChatProvider>
       {/* Notificaciones push (F6.10): registro del dispositivo y abrir la pantalla del aviso tocado. */}
       <PushProvider>
+      {/* Total de notificaciones sin leer para la campana de Inicio (F6.11). */}
+      <NotificacionesProvider>
       <Stack screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
@@ -43,7 +46,10 @@ export default function RootLayout() {
         <Stack.Screen name="publicar" options={{ presentation: 'modal' }} />
         <Stack.Screen name="publicacion/[id]" />
         <Stack.Screen name="mensajes/[id]" />
+        <Stack.Screen name="notificaciones/index" />
+        <Stack.Screen name="notificaciones/preferencias" />
       </Stack>
+      </NotificacionesProvider>
       </PushProvider>
       </ChatProvider>
     </AuthProvider>

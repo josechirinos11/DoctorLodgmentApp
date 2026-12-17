@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import Colors from '../../../constants/Colors';
 import { usePush } from '../../../context/PushContext';
+import { abrirPreferenciasNotificacion } from '../../notifications/navegacion';
 import { textoEstadoPush } from '../../../utils/push';
 
 const Settings = () => {
@@ -45,6 +46,16 @@ const Settings = () => {
           icon: 'notifications-outline',
           type: 'navigate',
           onPress: pulsarNotificaciones,
+          color: '#FFB74D'
+        },
+        {
+          // Qué avisos llegan por móvil y por correo, por tipo (F6.11).
+          id: 'notification-types',
+          title: 'Tipos de aviso',
+          subtitle: 'Elige qué te avisamos por móvil y por correo',
+          icon: 'options-outline',
+          type: 'navigate',
+          onPress: abrirPreferenciasNotificacion,
           color: '#FFB74D'
         },
         {

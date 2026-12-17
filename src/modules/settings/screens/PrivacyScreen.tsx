@@ -27,7 +27,6 @@ const Privacy: React.FC = () => {
         allowReviews: true,
         dataCollection: false,
         marketingEmails: false,
-        pushNotifications: true,
     });
 
     useEffect(() => {
@@ -125,13 +124,6 @@ const Privacy: React.FC = () => {
           subtitle: 'Otros pueden escribir reseñas sobre ti',
           icon: 'star-outline',
           color: Colors.warning
-        },
-        {
-          key: 'pushNotifications',
-          title: 'Notificaciones Push',
-          subtitle: 'Recibir notificaciones en tu dispositivo',
-          icon: 'notifications-outline',
-          color: Colors.info
         }
       ]
     },

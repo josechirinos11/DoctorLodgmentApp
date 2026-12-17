@@ -42,6 +42,11 @@ export function rutaDePush(data: unknown): string | null {
   return null;
 }
 
+// Pantalla a la que lleva una notificación de la lista (F6.11): la misma que su push.
+export function rutaDeNotificacion(n: { type?: unknown; entity?: unknown } | null | undefined): string | null {
+  return n ? rutaDePush({ tipo: n.type, entidad: n.entity }) : null;
+}
+
 // Id de la notificación (F6.04) que hay que marcar como leída al tocar el push (null en el chat).
 export function notificacionDePush(data: unknown): string | null {
   const id = objeto(data).notificacion;

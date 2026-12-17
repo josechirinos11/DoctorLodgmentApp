@@ -16,16 +16,20 @@ import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublica
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
+import { useNotificaciones } from '../../../context/NotificacionesContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useFeed } from '../../../hooks/useFeed';
 import { useOpcionesPublicacion } from '../../../hooks/useOpcionesPublicacion';
 import type { Publicacion } from '../../../types';
+import { textoGlobo } from '../../../utils/chat';
+import { etiquetaNotificaciones } from '../../../utils/notificaciones';
 import { nombreCompleto } from '../../../utils/perfil';
 import { motivoSinPublicar, puedeBorrarPublicacion } from '../../../utils/publicaciones';
 import { abrirMedicos } from '../../doctors/navegacion';
 import { BotonSecundario, Estado, MARGEN, Separador } from '../../events/components/comunes';
 import { rutaEvento } from '../../events/navegacion';
 import { abrirGrupo, abrirGrupos } from '../../groups/navegacion';
+import { abrirNotificaciones } from '../../notifications/navegacion';
 import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRecibirPublicacion } from '../navegacion';
 
 // Pestaña Inicio (F5.10): el feed real (GET /feed, F5.05) con scroll infinito por cursor y «tirar
@@ -38,7 +42,8 @@ import { abrirPublicacion, abrirPublicar, useRecibirCambiosPublicaciones, useRec
 // aplican al volver sin recargar. El aviso de descubrimiento y el botón «Médicos» de la cabecera
 // abren el directorio de colegas para seguirlos (F5.12, ruta /medicos). Arriba, «Tus grupos» y el botón
 // «Grupos» de la cabecera llevan a los grupos por especialidad (F5.13, ruta /grupos); el chip de grupo
-// de cada publicación abre su página.
+// de cada publicación abre su página. La campana de la cabecera lleva el total real de notificaciones
+// sin leer y abre el centro de notificaciones (F6.11, ruta /notificaciones).
 
 type Visor = { fotos: string[]; inicio: number; titulo: string } | null;
 
@@ -54,6 +59,7 @@ const HomeScreen = () => {
   const { user } = useAuth();
   const especialidades = useEspecialidades();
   const feed = useFeed();
+  const { noLeidas } = useNotificaciones();
   const [visor, setVisor] = useState<Visor>(null);
 
   const { insertar, actualizar, quitar, modificar } = feed;
@@ -169,6 +175,20 @@ const HomeScreen = () => {
         </View>
         <TouchableOpacity
           style={styles.botonMedicos}
+          onPress={() => abrirNotificaciones()}
+          accessibilityRole="button"
+          accessibilityLabel={noLeidas > 0 ? `Notificaciones, ${etiquetaNotificaciones(noLeidas)}` : 'Notificaciones'}
+          accessibilityHint="Abre tus notificaciones"
+        >
+          <Ionicons name={noLeidas > 0 ? 'notifications' : 'notifications-outline'} size={22} color={Colors.primaryDark} />
+          {noLeidas > 0 ? (
+            <View style={styles.globo} pointerEvents="none">
+              <Text style={styles.globoTexto}>{textoGlobo(noLeidas)}</Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.botonMedicos}
           onPress={() => abrirGrupos()}
           accessibilityRole="button"
           accessibilityLabel="Grupos"
@@ -256,6 +276,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
+  },
+  globo: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.error,
+    borderWidth: 2,
+    borderColor: Colors.background,
+  },
+  globoTexto: {
+    color: Colors.textLight,
+    fontSize: 11,
+    fontWeight: '700',
   },
   botonPublicar: {
     flexDirection: 'row',
