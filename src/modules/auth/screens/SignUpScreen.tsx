@@ -15,11 +15,19 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { CasillaLegal } from "../../../components/legal/Legal";
 import Logo from "../../../components/Logo";
 import SelectorEspecialidades from "../../../components/SelectorEspecialidades";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
+import { useInfoLegal } from "../../../hooks/useInfoLegal";
 import { mensajeDeError } from "../../../services/errores";
+import {
+  esVersionCambiada,
+  mensajeErrorLegal,
+  validarAceptacionLegal,
+  versionesAceptadas,
+} from "../../../utils/legal";
 import {
   datosRegistro,
   type FormRegistro,
@@ -34,12 +42,16 @@ type CampoTexto = Exclude<keyof FormRegistro, "specialties">;
 // y hasta 3 especialidades del catálogo. Mismas validaciones que la web (utils/perfil.ts). Tras
 // crear la cuenta la API envía el correo para confirmar el email; el aviso con «Reenviar» sale
 // encima de las pestañas (components/AvisoEmail.tsx) hasta que se confirma.
+// F8.07: casilla obligatoria de los términos de uso y la política de privacidad (enlaces al navegador
+// integrado); se envían las versiones de GET /legal que se han mostrado (la API las exige, F8.03).
 const SignUp = () => {
   const [datos, setDatos] = useState<FormRegistro>(REGISTRO_VACIO);
   const [showPassword, setShowPassword] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   const { register, isLoading } = useAuth();
+  const legal = useInfoLegal();
+  const [acepta, setAcepta] = useState(false);
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
@@ -66,7 +78,7 @@ const SignUp = () => {
 
   const handleSignUp = async () => {
     if (isLoading) return;
-    const fallo = validarRegistro(datos);
+    const fallo = validarRegistro(datos) || validarAceptacionLegal(acepta, legal.info);
     if (fallo) {
       Alert.alert("Revisa el formulario", fallo);
       return;
@@ -75,12 +87,20 @@ const SignUp = () => {
     try {
       const email = datos.email.trim();
       // Entra directamente (AuthContext navega a las pestañas).
-      await register(datosRegistro(datos));
+      await register({ ...datosRegistro(datos), legal: versionesAceptadas(legal.info)! });
       Alert.alert(
         "Cuenta creada",
         `Te hemos enviado un correo a ${email} para confirmar tu email. Ábrelo y pulsa el enlace; si no llega, revisa el correo no deseado o pide otro con «Reenviar enlace».`
       );
     } catch (error) {
+      // Los textos cambiaron mientras se rellenaba el formulario: se cargan los nuevos y se pide
+      // aceptar otra vez.
+      if (esVersionCambiada(error)) {
+        setAcepta(false);
+        await legal.recargar();
+        Alert.alert("Error de registro", mensajeErrorLegal(error));
+        return;
+      }
       const errorMessage = mensajeDeError(
         error,
         "No se pudo completar el registro. Por favor intenta nuevamente."
@@ -227,6 +247,16 @@ const SignUp = () => {
                 ayuda="Puedes cambiarlas después en tu perfil."
               />
 
+              <CasillaLegal info={legal.info} marcada={acepta} alCambiar={setAcepta} desactivada={isLoading} />
+              {legal.error && !versionesAceptadas(legal.info) ? (
+                <Text style={styles.avisoLegal}>
+                  No se pudieron cargar los textos legales.{" "}
+                  <Text style={styles.loginLink} onPress={() => legal.recargar()}>
+                    Reintentar
+                  </Text>
+                </Text>
+              ) : null}
+
               <TouchableOpacity
                 style={styles.signupButton}
                 onPress={handleSignUp}
@@ -364,6 +394,11 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+  },
+  avisoLegal: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 8,
   },
   loginContainer: {
     flexDirection: "row",

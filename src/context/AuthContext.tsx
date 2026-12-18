@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/auth';
+import { cuentaService } from '../services/cuenta';
 import { ErrorApi } from '../services/errores';
+import { legalService } from '../services/legal';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
 import { tomarTokenRegistrado } from '../services/push';
 import { alFaltarEmailVerificado, alInvalidarSesion, almacenToken, describirError, esSesionInvalida } from '../services/sesion';
 import { usuariosService } from '../services/usuarios';
-import type { DatosPerfil, DatosRegistro, Usuario } from '../types';
+import type { DatosPerfil, DatosRegistro, Usuario, VersionesLegales } from '../types';
+import { despedidaBaja } from '../utils/legal';
 import { esUrl } from '../utils/perfil';
 
 // Sesión de la app. El token se guarda cifrado (ver services/sesion.ts) y el usuario solo
@@ -42,6 +45,13 @@ type AuthContextType = {
   // Cambia la contraseña (F1.15) y guarda el token nuevo: la sesión sigue abierta aquí y se
   // cierra en los demás dispositivos. Los errores se relanzan (ErrorApi).
   changePassword: (actual: string, nueva: string) => Promise<void>;
+  // Acepta las versiones vigentes de los términos y la privacidad (F8.03/F8.07) y guarda el `legal`
+  // nuevo en el usuario (deja de estar pendiente). 409 VERSION_LEGAL_DESACTUALIZADA si cambiaron.
+  aceptarLegal: (versiones: VersionesLegales) => Promise<void>;
+  // Borra la cuenta (F8.04/F8.07) con la contraseña. Tras 200/202 el token ya no vale: se olvida la
+  // sesión local SIN llamar a /auth/logout (la API ya borró sus dispositivos de push) y se devuelve
+  // el mensaje de despedida. Los errores se relanzan (ErrorApi) sin cerrar la sesión.
+  borrarCuenta: (password: string) => Promise<string>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -232,6 +242,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const aceptarLegal = useCallback(async (versiones: VersionesLegales) => {
+    const { legal } = await legalService.aceptar(versiones);
+    setUser((u) => (u ? { ...u, legal } : u));
+  }, []);
+
+  const borrarCuenta = useCallback(async (password: string) => {
+    const respuesta = await cuentaService.borrar(password);
+    // El token de push registrado en esta ejecución ya lo borró la API: solo se olvida aquí.
+    tomarTokenRegistrado();
+    await olvidarSesion();
+    return despedidaBaja(respuesta);
+  }, [olvidarSesion]);
+
   const value = {
     user,
     isLoading,
@@ -246,6 +269,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     removeGalleryImage,
     refreshUser,
     changePassword,
+    aceptarLegal,
+    borrarCuenta,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

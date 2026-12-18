@@ -1,3 +1,5 @@
+import type { EstadoLegal, VersionesLegales } from './legal';
+
 // Usuarios tal como los devuelve la API (DoctorLodgmentNODEjs: models/user.model.js).
 //
 // - Fechas: cadenas ISO 8601 (así las serializa MongoDB/Express).
@@ -50,6 +52,9 @@ export type Usuario = {
   emailVerifiedAt?: string | null;
   // Solo viene (y a true) en las cuentas de demostración (F0.07).
   esDemo?: boolean;
+  // Términos y privacidad aceptados (F8.03): solo en el propio usuario. `legal.pending` = hay que
+  // pedirle que acepte las versiones vigentes antes de seguir (PuertaLegal, F8.07).
+  legal?: EstadoLegal;
   createdAt: string;
   updatedAt: string;
 };
@@ -60,7 +65,11 @@ export type UsuarioPublico = Pick<
   Usuario,
   | '_id' | 'name' | 'lastName' | 'city' | 'country' | 'profileImage' | 'gallery' | 'isActive' | 'createdAt'
   | 'specialties' | 'bio' | 'languages' | 'workplace'
->;
+> & {
+  // F8.04: cuenta borrada (chat, valoraciones y estancias la mandan como «Usuario eliminado»; en las
+  // estancias con _id null). Ver esCuentaBorrada de utils/legal.ts.
+  cuentaBorrada?: boolean;
+};
 
 export type CampoColegiacion = 'licenseCountry' | 'licenseBody' | 'licenseNumber';
 
@@ -79,6 +88,8 @@ export type DatosPerfil = Partial<
 export type DatosRegistro = DatosPerfil & {
   email: string;
   password: string;
+  // Versiones de GET /legal que el usuario ha aceptado (obligatorio desde F8.03: si no, 400).
+  legal: VersionesLegales;
 };
 
 // El título antiguo (`titleMedicineImage`) no se toca desde la app: la verificación va por

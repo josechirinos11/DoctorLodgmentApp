@@ -18,6 +18,7 @@ import Colors from '../constants/Colors';
 import { referenciasService } from '../services/referencias';
 import type { EstanciaConDatos, ReferenciaConAutor, RolEstancia, Subpuntuacion, UsuarioPublico } from '../types';
 import { nombreCompleto } from '../utils/perfil';
+import { tienePerfil } from '../utils/legal';
 import { fechaCorta, TEXTO_EXPERIENCIA, textoRolAutor } from '../utils/perfilPublico';
 import {
   alojamientoValorado,
@@ -326,9 +327,11 @@ export const TarjetaValoracion = ({
           <TouchableOpacity
             style={[styles.fila, styles.flex]}
             onPress={() => router.push(`/medico/${autor._id}` as never)}
+            // F8.04: el autor borró su cuenta («Usuario eliminado»): sin perfil al que ir.
+            disabled={!tienePerfil(autor)}
             accessibilityRole="button"
             accessibilityLabel={`${nombreCompleto(autor) || 'Médico'}, ${textoRolAutor(r.authorRole)}`}
-            accessibilityHint="Abre su perfil"
+            accessibilityHint={tienePerfil(autor) ? 'Abre su perfil' : undefined}
           >
             <AvatarUsuario usuario={autor} tamano={36} />
             <View style={styles.flex}>

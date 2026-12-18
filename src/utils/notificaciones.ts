@@ -66,7 +66,10 @@ export function textoNotificacion(n: NotificacionParcial | null | undefined): { 
     case 'estancia_rechazada': return { texto: `${quien(n)} ha rechazado tu solicitud en ${alojamiento}`, detalle: fechas };
     case 'estancia_confirmada': return { texto: `${quien(n)} ha confirmado la estancia en ${alojamiento}`, detalle: fechas };
     case 'estancia_cancelada': return {
-      texto: n.actor ? `${quien(n)} ha cancelado la estancia en ${alojamiento}` : `Se ha cancelado la estancia en ${alojamiento}`,
+      // F8.04: la otra parte borró su cuenta (actor null, data.cuentaBorrada).
+      texto: n.actor ? `${quien(n)} ha cancelado la estancia en ${alojamiento}`
+        : d.cuentaBorrada ? `La otra persona borró su cuenta: se ha cancelado la estancia en ${alojamiento}`
+          : `Se ha cancelado la estancia en ${alojamiento}`,
       detalle: fechas,
     };
     case 'estancia_caducada': return { texto: `La solicitud de estancia en ${alojamiento} ha caducado sin respuesta`, detalle: fechas };

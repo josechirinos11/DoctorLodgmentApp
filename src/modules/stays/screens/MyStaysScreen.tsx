@@ -35,6 +35,7 @@ import {
 import { resumenEventoEstancia } from '../../../utils/eventos';
 import { miniatura } from '../../../utils/galeria';
 import { nombreCompleto } from '../../../utils/perfil';
+import { tienePerfil } from '../../../utils/legal';
 import { lugarDe } from '../../../utils/perfilPublico';
 import { rutaMisAlojamientos } from '../../listings/screens/MyListingsScreen';
 import { rutaEvento } from '../../events/navegacion';
@@ -256,9 +257,11 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
         <TouchableOpacity
           style={styles.persona}
           onPress={() => router.push(`/medico/${otro._id}` as never)}
+          // F8.04: una cuenta borrada llega como «Usuario eliminado» con _id null: sin perfil.
+          disabled={!tienePerfil(otro)}
           accessibilityRole="button"
           accessibilityLabel={`${rol === 'guest' ? 'Anfitrión' : 'Huésped'}: ${nombreCompleto(otro)}`}
-          accessibilityHint="Abre su perfil"
+          accessibilityHint={tienePerfil(otro) ? 'Abre su perfil' : undefined}
         >
           <AvatarUsuario usuario={otro} tamano={34} />
           <View style={styles.flex}>
@@ -302,7 +305,7 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
               </Text>
             </TouchableOpacity>
           ))}
-          {otro ? (
+          {otro && tienePerfil(otro) ? (
             <TouchableOpacity
               style={styles.botonContorno}
               onPress={() => abrirConversacion(otro._id, otro)}

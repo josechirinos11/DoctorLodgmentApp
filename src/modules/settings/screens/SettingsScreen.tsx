@@ -1,27 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   View
 } from 'react-native';
+import { EnlacesLegales } from '../../../components/legal/Legal';
 import Colors from '../../../constants/Colors';
 import { usePush } from '../../../context/PushContext';
+import { useInfoLegal } from '../../../hooks/useInfoLegal';
 import { abrirPreferenciasNotificacion } from '../../notifications/navegacion';
 import { textoEstadoPush } from '../../../utils/push';
+
+// Ajustes. Solo opciones reales (F8.07 quitó las de prueba: ubicación, modo oscuro, idioma, biometría,
+// 2FA, respaldo, almacenamiento, ayuda y contacto, que no hacían nada): notificaciones (F6.10/F6.11),
+// contraseña (F1.15), bloqueados (F7.09), privacidad y datos (descargar/borrar, F8.07) y las páginas
+// legales en el navegador integrado.
+type Opcion = {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  peligro?: boolean;
+};
+
+const VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
 const Settings = () => {
   // Notificaciones push (F6.10): estado real del permiso de este dispositivo. Si aún no se ha
   // pedido, se pide aquí; si ya se concedió o denegó, se cambia en los ajustes del teléfono.
   const push = usePush();
+  const { info } = useInfoLegal();
   const pulsarNotificaciones = () => {
     if (!push.disponible) {
       Alert.alert('Notificaciones', 'Esta versión de la app todavía no puede recibir notificaciones.');
@@ -31,22 +49,17 @@ const Settings = () => {
       push.abrirAjustesSistema();
     }
   };
-  const [locationTracking, setLocationTracking] = useState(true);
-  const [darkMode, setDarkMode] = useState(true);
-  const [autoBackup, setAutoBackup] = useState(false);  const [biometricAuth, setBiometricAuth] = useState(false);
 
-  const settingsGroups = [
+  const settingsGroups: { title: string; items: Opcion[] }[] = [
     {
-      title: 'Preferencias',
+      title: 'Notificaciones',
       items: [
         {
           id: 'notifications',
           title: 'Notificaciones',
           subtitle: textoEstadoPush(push.estado, push.disponible),
           icon: 'notifications-outline',
-          type: 'navigate',
           onPress: pulsarNotificaciones,
-          color: '#FFB74D'
         },
         {
           // Qué avisos llegan por móvil y por correo, por tipo (F6.11).
@@ -54,60 +67,18 @@ const Settings = () => {
           title: 'Tipos de aviso',
           subtitle: 'Elige qué te avisamos por móvil y por correo',
           icon: 'options-outline',
-          type: 'navigate',
           onPress: abrirPreferenciasNotificacion,
-          color: '#FFB74D'
         },
-        {
-          id: 'location',
-          title: 'Seguimiento de Ubicación',
-          subtitle: 'Permitir acceso a tu ubicación',
-          icon: 'location-outline',
-          type: 'switch',
-          value: locationTracking,
-          onToggle: setLocationTracking,
-          color: '#64B5F6'
-        },
-        {
-          id: 'dark-mode',
-          title: 'Modo Oscuro',
-          subtitle: 'Tema de la aplicación',
-          icon: 'moon-outline',
-          type: 'switch',
-          value: darkMode,
-          onToggle: setDarkMode,
-          color: '#9575CD'
-        },
-        {
-          id: 'language',
-          title: 'Idioma',
-          subtitle: 'Español',
-          icon: 'language-outline',
-          type: 'navigate',
-          color: '#81C784',
-          onPress: () => Alert.alert('Idioma', 'Funcionalidad en desarrollo')
-        }
       ]
     },
     {
-      title: 'Seguridad',
+      title: 'Cuenta y seguridad',
       items: [
         {
-          id: 'biometric',
-          title: 'Autenticación Biométrica',
-          subtitle: 'Usar huella o Face ID',
-          icon: 'finger-print-outline',
-          type: 'switch',
-          value: biometricAuth,
-          onToggle: setBiometricAuth,
-          color: '#F06292'
-        },        {
           id: 'password',
-          title: 'Cambiar Contraseña',
+          title: 'Cambiar contraseña',
           subtitle: 'Actualizar tu contraseña',
           icon: 'key-outline',
-          type: 'navigate',
-          color: '#FF8A65',
           onPress: () => router.push('/change-password')
         },
         {
@@ -116,113 +87,44 @@ const Settings = () => {
           title: 'Usuarios bloqueados',
           subtitle: 'Ver y desbloquear a quien has bloqueado',
           icon: 'ban-outline',
-          type: 'navigate',
-          color: '#E57373',
           onPress: () => router.push('/bloqueados')
         },
         {
-          id: 'two-factor',
-          title: 'Autenticación de Dos Factores',
-          subtitle: 'Seguridad adicional',
-          icon: 'shield-checkmark-outline',
-          type: 'navigate',
-          color: '#A5D6A7',
-          onPress: () => Alert.alert('2FA', 'Funcionalidad en desarrollo')
-        }
+          id: 'privacy',
+          title: 'Privacidad y datos',
+          subtitle: 'Descarga una copia de tus datos',
+          icon: 'shield-outline',
+          onPress: () => router.push('/privacy')
+        },
+        {
+          id: 'delete-account',
+          title: 'Borrar mi cuenta',
+          subtitle: 'Borra tu cuenta y tus datos para siempre',
+          icon: 'trash-outline',
+          peligro: true,
+          onPress: () => router.push('/borrar-cuenta')
+        },
       ]
     },
-    {
-      title: 'Datos y Almacenamiento',
-      items: [
-        {
-          id: 'auto-backup',
-          title: 'Respaldo Automático',
-          subtitle: 'Guardar datos en la nube',
-          icon: 'cloud-upload-outline',
-          type: 'switch',
-          value: autoBackup,
-          onToggle: setAutoBackup,
-          color: '#81D4FA'
-        },
-        {
-          id: 'storage',
-          title: 'Gestión de Almacenamiento',
-          subtitle: 'Ver uso de espacio',
-          icon: 'folder-outline',
-          type: 'navigate',
-          color: '#FFCC02',
-          onPress: () => Alert.alert('Almacenamiento', 'Funcionalidad en desarrollo')
-        },
-        {
-          id: 'export',
-          title: 'Exportar Datos',
-          subtitle: 'Descargar tu información',
-          icon: 'download-outline',
-          type: 'navigate',
-          color: '#CE93D8',
-          onPress: () => Alert.alert('Exportar', 'Funcionalidad en desarrollo')
-        }
-      ]
-    },
-    {
-      title: 'Soporte',
-      items: [
-        {
-          id: 'help',
-          title: 'Centro de Ayuda',
-          subtitle: 'Preguntas frecuentes',
-          icon: 'help-circle-outline',
-          type: 'navigate',
-          color: '#90CAF9',
-          onPress: () => Alert.alert('Ayuda', 'Funcionalidad en desarrollo')
-        },
-        {
-          id: 'contact',
-          title: 'Contactar Soporte',
-          subtitle: 'Enviar mensaje al equipo',
-          icon: 'mail-outline',
-          type: 'navigate',
-          color: '#80CBC4',
-          onPress: () => Alert.alert('Contacto', 'Funcionalidad en desarrollo')
-        },
-        {
-          id: 'about',
-          title: 'Acerca de',
-          subtitle: 'Versión 1.0.0',
-          icon: 'information-circle-outline',
-          type: 'navigate',
-          color: '#BCAAA4',
-          onPress: () => Alert.alert('Acerca de', 'Doctor Lodgment App v1.0.0\n\nDesarrollado para conectar profesionales de la salud.')
-        }
-      ]
-    }
   ];
 
-  const renderSettingItem = (item: any) => {
+  const renderSettingItem = (item: Opcion) => {
     return (
       <TouchableOpacity
         key={item.id}
         style={styles.settingItem}
         onPress={item.onPress}
-        activeOpacity={item.type === 'switch' ? 1 : 0.7}
+        activeOpacity={0.7}
+        accessibilityRole="button"
       >
-        <View style={[styles.settingIcon, { backgroundColor: Colors.primary }]}>
+        <View style={[styles.settingIcon, { backgroundColor: item.peligro ? Colors.error : Colors.primary }]}>
           <Ionicons name={item.icon} size={24} color={Colors.neumorphicBase} />
         </View>
         <View style={styles.settingContent}>
-          <Text style={styles.settingTitle}>{item.title}</Text>
+          <Text style={[styles.settingTitle, item.peligro && { color: Colors.error }]}>{item.title}</Text>
           <Text style={styles.settingSubtitle}>{item.subtitle}</Text>
         </View>
-        {item.type === 'switch' ? (
-          <Switch
-            value={item.value}
-            onValueChange={item.onToggle}
-            trackColor={{ false: Colors.neumorphicDark, true: Colors.primary }}
-            thumbColor={item.value ? Colors.neumorphicLight : Colors.neumorphicDark}
-          />
-        ) : (
-          <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
-        )}
+        <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
       </TouchableOpacity>
     );
   };
@@ -235,7 +137,7 @@ const Settings = () => {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={Colors.neumorphicText} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Configuraciones</Text>
+        <Text style={styles.headerTitle}>Configuración</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -249,13 +151,19 @@ const Settings = () => {
           </View>
         ))}
 
+        {/* Páginas legales (F8.01), en el navegador integrado. */}
+        <View style={styles.settingGroup}>
+          <Text style={styles.groupTitle}>Información legal</Text>
+          <EnlacesLegales info={info} estilo={styles.groupContainer} />
+        </View>
+
         {/* App Info */}
         <View style={styles.appInfo}>
           <Text style={styles.appInfoText}>
-            Doctor Lodgment App
+            DoctorLodgment
           </Text>
           <Text style={styles.appVersion}>
-            Versión 1.0.0 • Build 001
+            {`Versión ${VERSION}`}
           </Text>
         </View>
       </ScrollView>

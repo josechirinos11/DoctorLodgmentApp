@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import React from 'react';
+import PuertaLegal from '../src/components/legal/PuertaLegal';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ChatProvider } from '../src/context/ChatContext';
@@ -49,7 +50,10 @@ export default function RootLayout() {
         <Stack.Screen name="notificaciones/index" />
         <Stack.Screen name="notificaciones/preferencias" />
         <Stack.Screen name="bloqueados" />
+        <Stack.Screen name="borrar-cuenta" options={{ presentation: 'modal' }} />
       </Stack>
+      {/* Términos y privacidad pendientes de aceptar (F8.07): tapa toda la app hasta aceptarlos. */}
+      <PuertaLegal />
       </NotificacionesProvider>
       </PushProvider>
       </ChatProvider>

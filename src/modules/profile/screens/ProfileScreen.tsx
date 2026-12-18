@@ -50,7 +50,7 @@ const OPCIONES: Opcion[] = [
   { id: 'follows', title: 'Seguidores y seguidos', subtitle: 'Quién te sigue y a quién sigues', icon: 'people-circle-outline', ruta: '/medicos/[id]/seguidores' }, // con mi id al pulsar
   { id: 'settings', title: 'Configuración', subtitle: 'Ajustes y preferencias', icon: 'settings-outline', ruta: '/settings' },
   { id: 'change-password', title: 'Cambiar contraseña', subtitle: 'Actualiza tu contraseña', icon: 'lock-closed-outline', ruta: '/change-password' },
-  { id: 'privacy', title: 'Privacidad', subtitle: 'Configuración de privacidad', icon: 'shield-outline', ruta: '/privacy' },
+  { id: 'privacy', title: 'Privacidad y datos', subtitle: 'Tus datos, documentos legales y borrar la cuenta', icon: 'shield-outline', ruta: '/privacy' },
 ];
 
 const ICONO_VERIFICACION: Record<EstadoColegiacion, { icono: keyof typeof Ionicons.glyphMap; color: string }> = {

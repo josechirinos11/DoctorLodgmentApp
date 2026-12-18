@@ -16,6 +16,8 @@ export type DatosNotificacion = {
   extracto?: string;
   comment?: string;
   startDate?: string;
+  // estancia_cancelada sin actor porque la otra parte borró su cuenta (F8.04).
+  cuentaBorrada?: boolean;
 };
 
 // Una notificación de GET /notifications (y del evento notificacion:nueva).

@@ -92,6 +92,8 @@ export const esAdmin = (usuario: ConRol) => usuario?.role === 'admin';
 // Nunca lo propio ni siendo administrador (la API responde 400 NO_PUEDES_DENUNCIARTE / 403 ADMIN_NO_DENUNCIA).
 export function puedeDenunciar(usuario: ConRol, responsable: ConId | unknown): boolean {
   if (!usuario?._id || esAdmin(usuario)) return false;
+  // F8.04: lo de una cuenta borrada ya está anonimizado y no hay a quién aplicar una medida.
+  if (responsable && typeof responsable === 'object' && (responsable as { cuentaBorrada?: unknown }).cuentaBorrada) return false;
   const otro = idDe(responsable);
   return !otro || otro !== idDe(usuario);
 }
@@ -101,7 +103,7 @@ export function puedeDenunciar(usuario: ConRol, responsable: ConId | unknown): b
 export function puedeBloquear(usuario: ConRol, otro: ConId | unknown): boolean {
   const id = idDe(otro);
   if (!usuario?._id || esAdmin(usuario) || !id || id === idDe(usuario)) return false;
-  return !(otro && typeof otro === 'object' && esAdmin(otro as ConRol));
+  return !(otro && typeof otro === 'object' && (esAdmin(otro as ConRol) || (otro as { cuentaBorrada?: unknown }).cuentaBorrada));
 }
 
 // Qué pasa al bloquear (texto de la confirmación). Los efectos son para los dos (F7.01).

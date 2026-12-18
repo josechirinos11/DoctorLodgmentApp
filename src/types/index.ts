@@ -6,6 +6,7 @@ export * from './estancia';
 export * from './evento';
 export * from './geo';
 export * from './grupo';
+export * from './legal';
 export * from './moderacion';
 export * from './notificacion';
 export * from './perfil';

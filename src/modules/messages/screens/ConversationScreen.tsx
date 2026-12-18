@@ -28,6 +28,7 @@ import {
   SONDEO_SIN_CONEXION, sinLeerDe, textoContador, unirMensajes, validarMensaje,
 } from '../../../utils/chat';
 import { miniatura } from '../../../utils/galeria';
+import { CHAT_CUENTA_BORRADA, esCuentaBorrada } from '../../../utils/legal';
 import { esUrl, nombreCompleto } from '../../../utils/perfil';
 import { textoBloqueado } from '../../../utils/moderacion';
 import { EVENTOS_TIEMPO_REAL } from '../../../utils/tiempoReal';
@@ -144,6 +145,9 @@ const ConversationScreen = () => {
   const pidiendoAnteriores = useRef(false);
   const nombreOtro = otro ? nombreCompleto(otro) || 'Médico' : 'tu contacto';
   const valido = esIdUsuario(id);
+  // F8.04: la otra persona borró su cuenta (llega así desde la lista de conversaciones). El hilo se
+  // lee, pero no tiene perfil (404) ni se le puede escribir, denunciar o bloquear.
+  const borrada = esCuentaBorrada(otro);
 
   // El hilo abierto (para el globo de la pestaña y, en F6.10, para no avisar por push de él).
   useEffect(() => {
@@ -153,7 +157,7 @@ const ConversationScreen = () => {
 
   // Datos del interlocutor (cabecera). 400/404 = no existe o fuera del ámbito demo.
   useEffect(() => {
-    if (!valido) return undefined;
+    if (!valido || borrada) return undefined;
     const control = new AbortController();
     perfilesService.ver(id, control.signal).then(
       (p) => {
@@ -165,7 +169,7 @@ const ConversationScreen = () => {
       },
     );
     return () => control.abort();
-  }, [id, valido, intentoPerfil]);
+  }, [id, valido, borrada, intentoPerfil]);
 
   // Bloquear desde la cabecera o con «Bloquear también» al denunciar un mensaje: se sale del hilo
   // (la lista ya la quita con el aviso de bloqueo) y se explica dónde deshacerlo.
@@ -430,10 +434,10 @@ const ConversationScreen = () => {
         <TouchableOpacity
           style={styles.headerPersona}
           onPress={() => router.push({ pathname: '/medico/[id]', params: { id } })}
-          disabled={!valido || hilo.noDisponible}
+          disabled={!valido || hilo.noDisponible || borrada}
           accessibilityRole="link"
           accessibilityLabel={otro ? `Conversación con ${nombreOtro}` : 'Conversación'}
-          accessibilityHint="Abre su perfil"
+          accessibilityHint={borrada ? undefined : 'Abre su perfil'}
         >
           {otro ? <AvatarUsuario usuario={otro} tamano={38} /> : null}
           <View style={styles.flex}>
@@ -441,7 +445,7 @@ const ConversationScreen = () => {
             {!conectado && !hilo.noDisponible ? <Text style={styles.headerSub}>Conectando…</Text> : null}
           </View>
         </TouchableOpacity>
-        {otro && valido ? (
+        {otro && valido && !borrada ? (
           <MenuModeracion
             tipo="user"
             id={id}
@@ -460,7 +464,13 @@ const ConversationScreen = () => {
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {cuerpo}
-        {!hilo.noDisponible && valido ? (
+        {borrada && !hilo.noDisponible ? (
+          <View style={[styles.cuentaBorrada, { paddingBottom: insets.bottom + 12 }]} accessibilityRole="text" testID="chat-cuenta-borrada">
+            <Ionicons name="person-remove-outline" size={20} color={Colors.textSecondary} />
+            <Text style={styles.cuentaBorradaTexto}>{CHAT_CUENTA_BORRADA}</Text>
+          </View>
+        ) : null}
+        {!hilo.noDisponible && valido && !borrada ? (
           <View style={[styles.formulario, { paddingBottom: insets.bottom + 8 }]}>
             {hilo.error && mensajes ? <Text style={styles.error} accessibilityRole="alert">{hilo.error}</Text> : null}
             {errorEnvio ? <Text style={styles.error} accessibilityRole="alert">{errorEnvio}</Text> : null}
@@ -660,6 +670,21 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 14,
     textAlign: 'center',
+  },
+  cuentaBorrada: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.divider,
+    backgroundColor: Colors.background,
+  },
+  cuentaBorradaTexto: {
+    flex: 1,
+    fontSize: 14,
+    color: Colors.textSecondary,
   },
   formulario: {
     paddingHorizontal: 10,
