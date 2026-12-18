@@ -5,6 +5,8 @@ import type { Publicacion } from '../types';
 import {
   esCursorInvalido, insertarArriba, mensajeErrorFeed, sinPublicacion, sustituir, unirPublicaciones,
 } from '../utils/publicaciones';
+import { sinAutor } from '../utils/moderacion';
+import { useAlBloquear } from './useAlBloquear';
 
 // Feed de publicaciones por cursor (F5.10 sobre GET /feed, F5.05), como useListaPublicaciones de
 // la web (F5.06):
@@ -14,7 +16,8 @@ import {
 //   - 400 CURSOR_INVALIDO al pedir más: se vuelve a la primera página con un aviso;
 //   - `insertar` (la recién publicada, arriba), `actualizar` (editada) y `quitar` (borrada) sin recargar;
 //   - `modificar(id, cambio)` aplica un cambio sobre la versión más reciente de una publicación
-//     («me gusta» optimista y la respuesta que llega después, F5.11).
+//     («me gusta» optimista y la respuesta que llega después, F5.11);
+//   - al bloquear a alguien (F7.09) sus publicaciones desaparecen al momento.
 
 export function useFeed() {
   const [publicaciones, setPublicaciones] = useState<Publicacion[]>([]);
@@ -101,6 +104,8 @@ export function useFeed() {
         if (!control.signal.aborted && version.current === deVersion) setMasCargando(false);
       });
   }, [cargada, cargando, masCargando, siguiente, errorMas]);
+
+  useAlBloquear((usuarioId) => setPublicaciones((lista) => sinAutor(lista, usuarioId)));
 
   const insertar = useCallback((p: Publicacion) => setPublicaciones((lista) => insertarArriba(lista, p)), []);
   const actualizar = useCallback((p: Publicacion) => setPublicaciones((lista) => sustituir(lista, p)), []);

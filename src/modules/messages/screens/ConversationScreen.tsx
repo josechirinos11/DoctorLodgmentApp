@@ -5,12 +5,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, type ListRenderItem, PixelRatio, Platform, Pressable, StyleSheet, Text,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, type ListRenderItem, PixelRatio, Platform, Pressable, StyleSheet, Text,
   TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import { BloqueadoPorMi, MenuModeracion, useModeracion } from '../../../components/moderacion/Moderacion';
 import ProgresoSubida from '../../../components/ProgresoSubida';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
@@ -28,6 +29,7 @@ import {
 } from '../../../utils/chat';
 import { miniatura } from '../../../utils/galeria';
 import { esUrl, nombreCompleto } from '../../../utils/perfil';
+import { textoBloqueado } from '../../../utils/moderacion';
 import { EVENTOS_TIEMPO_REAL } from '../../../utils/tiempoReal';
 import { tomarUsuarioVisto } from '../navegacion';
 
@@ -42,6 +44,9 @@ import { tomarUsuarioVisto } from '../navegacion';
 //     la pantalla delante y la app en primer plano.
 //   - Texto (máx. 2000, contador desde 1800) y/o una imagen (selector de F0.13, perfil «chat»,
 //     con progreso y cancelar). Las imágenes se ven en grande al tocarlas.
+//   - Bloquear y denunciar (F7.09): «…» en la cabecera (bloquear o denunciar el perfil) y pulsación larga
+//     en un mensaje recibido (denunciarlo). Tras bloquear se sale del hilo (la conversación ya no sale en
+//     la lista). Con alguien a quien bloqueé el hilo da 404: se ofrece «Desbloquear».
 
 const ANCHO_IMAGEN = 220;
 
@@ -53,20 +58,27 @@ const volver = () => {
 
 type Hilo = { mensajes: Mensaje[] | null; error: string | null; noDisponible: boolean; hayMas: boolean };
 
-const Burbuja = ({ mensaje: m, mio, nombreOtro, alAbrirImagen }: {
+const Burbuja = ({ mensaje: m, mio, nombreOtro, alAbrirImagen, alDenunciar }: {
   mensaje: Mensaje;
   mio: boolean;
   nombreOtro: string;
   alAbrirImagen: (url: string) => void;
+  // Solo en los recibidos (F7.09): pulsación larga → hoja con «Denunciar este mensaje».
+  alDenunciar?: (m: Mensaje) => void;
 }) => {
   const hora = horaMensaje(m.createdAt);
   const imagen = esUrl(m.image) ? m.image : null;
   const estado = mio ? (m.readAt ? 'Leído' : 'Enviado') : '';
   return (
-    <View
+    <Pressable
       style={[styles.burbuja, mio ? styles.burbujaMia : styles.burbujaSuya]}
+      onLongPress={alDenunciar ? () => alDenunciar(m) : undefined}
+      delayLongPress={400}
       accessible={!imagen}
       accessibilityLabel={!imagen ? [mio ? 'Tú' : nombreOtro, m.content, hora, estado].filter(Boolean).join(', ') : undefined}
+      accessibilityHint={alDenunciar && !imagen ? 'Mantén pulsado para denunciar este mensaje' : undefined}
+      accessibilityActions={alDenunciar ? [{ name: 'longpress', label: 'Denunciar este mensaje' }] : undefined}
+      onAccessibilityAction={alDenunciar ? () => alDenunciar(m) : undefined}
     >
       {imagen ? (
         <Pressable
@@ -96,7 +108,7 @@ const Burbuja = ({ mensaje: m, mio, nombreOtro, alAbrirImagen }: {
           />
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 };
 
@@ -113,6 +125,10 @@ const ConversationScreen = () => {
   visibleRef.current = visible;
 
   const [otro, setOtro] = useState<UsuarioPublico | null>(() => tomarUsuarioVisto(id));
+  // F7.09: lo he bloqueado yo (GET /profiles/:id → bloqueo.blocked); el hilo da 404 mientras dure.
+  const [bloqueadoPorMi, setBloqueadoPorMi] = useState(false);
+  const [intentoPerfil, setIntentoPerfil] = useState(0);
+  const moderacion = useModeracion();
   const [hilo, setHilo] = useState<Hilo>({ mensajes: null, error: null, noDisponible: !esIdUsuario(id), hayMas: false });
   const [anteriores, setAnteriores] = useState<{ cargando: boolean; error: string | null }>({ cargando: false, error: null });
   const [texto, setTexto] = useState('');
@@ -140,13 +156,28 @@ const ConversationScreen = () => {
     if (!valido) return undefined;
     const control = new AbortController();
     perfilesService.ver(id, control.signal).then(
-      (p) => setOtro(p.usuario),
+      (p) => {
+        setOtro(p.usuario);
+        setBloqueadoPorMi(Boolean(p.bloqueo?.blocked));
+      },
       (e) => {
         if (e instanceof ErrorApi && (e.status === 404 || e.status === 400)) setHilo((h) => ({ ...h, noDisponible: true }));
       },
     );
     return () => control.abort();
-  }, [id, valido]);
+  }, [id, valido, intentoPerfil]);
+
+  // Bloquear desde la cabecera o con «Bloquear también» al denunciar un mensaje: se sale del hilo
+  // (la lista ya la quita con el aviso de bloqueo) y se explica dónde deshacerlo.
+  const alBloquear = useCallback(() => {
+    volver();
+    Alert.alert('Usuario bloqueado', textoBloqueado(nombreCompleto(otro) || 'este usuario'));
+  }, [otro]);
+
+  const abrirModeracion = moderacion.abrir;
+  const denunciarMensaje = useCallback((m: Mensaje) => {
+    abrirModeracion({ tipo: 'message', id: m._id, responsable: otro ?? id, nombreResponsable: nombreOtro, alBloquear });
+  }, [abrirModeracion, otro, id, nombreOtro, alBloquear]);
 
   // Últimos mensajes (al abrir, al reconectar y en el sondeo), fusionados por _id con lo que ya hay.
   const cargarUltimos = useCallback(async (signal?: AbortSignal) => {
@@ -172,6 +203,15 @@ const ConversationScreen = () => {
     const control = new AbortController();
     cargarUltimos(control.signal);
     return () => control.abort();
+  }, [cargarUltimos]);
+
+  // Tras desbloquear (F7.09): vuelve el historial (se piden de nuevo el perfil y el hilo).
+  const alDesbloquear = useCallback(() => {
+    setBloqueadoPorMi(false);
+    cargado.current = false;
+    setHilo({ mensajes: null, error: null, noDisponible: false, hayMas: false });
+    setIntentoPerfil((n) => n + 1);
+    cargarUltimos();
   }, [cargarUltimos]);
   useSondeo(cargarUltimos, enFoco ? (conectado ? SONDEO_CON_CONEXION : SONDEO_SIN_CONEXION) : null);
   const conexionInicial = useRef(conexiones);
@@ -284,9 +324,18 @@ const ConversationScreen = () => {
   const fotos = useMemo(() => (mensajes ?? []).map((m) => m.image).filter((u): u is string => esUrl(u)), [mensajes]);
   const abrirImagen = useCallback((url: string) => setVisor(Math.max(0, fotos.indexOf(url))), [fotos]);
 
-  const renderItem: ListRenderItem<Mensaje> = useCallback(({ item }) => (
-    <Burbuja mensaje={item} mio={idDe(item.sender) === yo} nombreOtro={nombreOtro} alAbrirImagen={abrirImagen} />
-  ), [yo, nombreOtro, abrirImagen]);
+  const renderItem: ListRenderItem<Mensaje> = useCallback(({ item }) => {
+    const mio = idDe(item.sender) === yo;
+    return (
+      <Burbuja
+        mensaje={item}
+        mio={mio}
+        nombreOtro={nombreOtro}
+        alAbrirImagen={abrirImagen}
+        alDenunciar={mio ? undefined : denunciarMensaje}
+      />
+    );
+  }, [yo, nombreOtro, abrirImagen, denunciarMensaje]);
 
   // Arriba de todo (pie de la lista invertida): cargando, error o botón de anteriores.
   let tope: React.ReactElement | null = null;
@@ -316,7 +365,13 @@ const ConversationScreen = () => {
   const puedeEnviar = !ocupado && (texto.trim().length > 0 || Boolean(adjunto));
 
   let cuerpo: React.ReactElement;
-  if (hilo.noDisponible) {
+  if (hilo.noDisponible && bloqueadoPorMi) {
+    cuerpo = (
+      <View style={styles.centro}>
+        <BloqueadoPorMi usuarioId={id} nombre={nombreOtro} alDesbloquear={alDesbloquear} estilo={styles.bloqueado} />
+      </View>
+    );
+  } else if (hilo.noDisponible) {
     cuerpo = (
       <View style={styles.centro}>
         <Ionicons name="person-remove-outline" size={48} color={Colors.accent} />
@@ -386,6 +441,21 @@ const ConversationScreen = () => {
             {!conectado && !hilo.noDisponible ? <Text style={styles.headerSub}>Conectando…</Text> : null}
           </View>
         </TouchableOpacity>
+        {otro && valido ? (
+          <MenuModeracion
+            tipo="user"
+            id={id}
+            responsable={otro}
+            nombreResponsable={nombreOtro}
+            conBloquear
+            bloqueado={bloqueadoPorMi}
+            alBloquear={alBloquear}
+            estilo={styles.headerBoton}
+            tamano={24}
+            color={Colors.text}
+            etiqueta={`Más opciones sobre ${nombreOtro}`}
+          />
+        ) : null}
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -451,6 +521,7 @@ const ConversationScreen = () => {
       </KeyboardAvoidingView>
 
       <VisorFotos fotos={fotos} inicio={visor} titulo={`Conversación con ${nombreOtro}`} cerrar={() => setVisor(null)} />
+      {moderacion.elementos}
     </View>
   );
 };
@@ -478,6 +549,9 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  bloqueado: {
+    alignSelf: 'stretch',
   },
   headerPersona: {
     flex: 1,

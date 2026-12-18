@@ -8,14 +8,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import { MenuModeracion } from '../../../components/moderacion/Moderacion';
 import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublicacion';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
+import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { useComentarios } from '../../../hooks/useComentarios';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { publicacionesService } from '../../../services/publicaciones';
 import type { Comentario, Publicacion } from '../../../types';
+import { idDe, textoBloqueado } from '../../../utils/moderacion';
 import { nombreCompleto } from '../../../utils/perfil';
 import {
   conComentarios, fechaPublicacion, MAX_TEXTO_COMENTARIO, mensajeErrorBorrarComentario, mensajeErrorComentar,
@@ -82,6 +85,17 @@ const FilaComentario = ({ comentario: c, borrando, alBorrar }: {
               <Ionicons name="trash-outline" size={18} color={Colors.textSecondary} />
             </TouchableOpacity>
           ) : null}
+          {/* F7.09: denunciar (no sale en los propios ni a los administradores; el autor de la
+              publicación puede borrar el comentario y también denunciarlo). */}
+          <MenuModeracion
+            tipo="comment"
+            id={c._id}
+            responsable={c.author}
+            nombreResponsable={nombre}
+            estilo={styles.comentarioBorrar}
+            tamano={18}
+            etiqueta={`Más opciones del comentario de ${nombre}`}
+          />
         </View>
         <Text style={styles.comentarioTexto} selectable>{c.text}</Text>
       </View>
@@ -203,6 +217,14 @@ const PostDetailScreen = () => {
     avisarPublicacionQuitada(id);
     setCarga({ estado: 'no_disponible', mensaje: 'Esta publicación ya no está disponible.' });
   }, [comentarios.noDisponible, id]);
+
+  // F7.09: si se bloquea al autor (desde la tarjeta con «Bloquear también»), la publicación deja de
+  // estar disponible; los comentarios de otros bloqueados los quita useComentarios.
+  useAlBloquear((usuarioId) => {
+    if (!publicacion || idDe(publicacion.author) !== usuarioId) return;
+    avisarPublicacionQuitada(id);
+    setCarga({ estado: 'no_disponible', mensaje: textoBloqueado(nombreCompleto(publicacion.author)) });
+  });
 
   // La versión más reciente (recargada o cambiada aquí) se lleva al feed, que la aplica al volver.
   useEffect(() => {

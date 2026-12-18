@@ -13,6 +13,7 @@ import {
   motivoSinInteractuar, nombreGrupo, textoBotonComentarios, textoMeGusta,
 } from '../../utils/publicaciones';
 import AvatarUsuario from '../AvatarUsuario';
+import { MenuModeracion } from '../moderacion/Moderacion';
 
 // Tarjeta de una publicación del feed (F5.10, como TarjetaPublicacion de la web F5.06): autor (abre
 // su perfil), fecha («editada» si se cambió el texto), evento y grupo, texto («Ver más» si es largo),
@@ -23,6 +24,8 @@ import AvatarUsuario from '../AvatarUsuario';
 // piden a la lista con `alCambiar(id, cambio)`, que los aplica sobre la versión más reciente.
 // `alOpciones` solo se pasa si el que mira puede editarla o borrarla. Con `alAbrirGrupo` (F5.13) el chip
 // del grupo abre su página (en la propia página del grupo no se pasa).
+// Sin `alOpciones`, el «…» abre «Denunciar esta publicación» (F7.09; no sale en las propias ni a los
+// administradores); con «Bloquear también», las listas la quitan solas (useAlBloquear).
 //
 // Con React.memo: las funciones que recibe deben ser estables (useCallback) para no repintar todo el
 // feed al cambiar una sola publicación.
@@ -116,7 +119,16 @@ const TarjetaPublicacion = ({
           >
             <Ionicons name="ellipsis-horizontal" size={22} color={Colors.textSecondary} />
           </TouchableOpacity>
-        ) : null}
+        ) : (
+          <MenuModeracion
+            tipo="post"
+            id={p._id}
+            responsable={autor}
+            nombreResponsable={nombre}
+            estilo={styles.opciones}
+            etiqueta={`Más opciones de la publicación de ${nombre}`}
+          />
+        )}
       </View>
 
       {p.event || p.group ? (

@@ -111,6 +111,16 @@ const Settings = () => {
           onPress: () => router.push('/change-password')
         },
         {
+          // Usuarios que he bloqueado, para desbloquearlos (F7.09).
+          id: 'blocked-users',
+          title: 'Usuarios bloqueados',
+          subtitle: 'Ver y desbloquear a quien has bloqueado',
+          icon: 'ban-outline',
+          type: 'navigate',
+          color: '#E57373',
+          onPress: () => router.push('/bloqueados')
+        },
+        {
           id: 'two-factor',
           title: 'Autenticación de Dos Factores',
           subtitle: 'Seguridad adicional',

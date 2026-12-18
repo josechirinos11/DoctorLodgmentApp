@@ -10,12 +10,14 @@ import AvatarUsuario from '../../../components/AvatarUsuario';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat, useSondeo } from '../../../context/ChatContext';
+import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { chatService } from '../../../services/chat';
 import type { Conversacion, EventoLeido, Mensaje } from '../../../types';
 import {
   conLeidoEnConversaciones, conMensajeEnConversaciones, etiquetaNoLeidos, horaConversacion, idDe, mensajeErrorChat,
   SONDEO_CON_CONEXION, SONDEO_SIN_CONEXION, textoGlobo, textoUltimoMensaje,
 } from '../../../utils/chat';
+import { sinUsuario } from '../../../utils/moderacion';
 import { nombreCompleto } from '../../../utils/perfil';
 import { EVENTOS_TIEMPO_REAL } from '../../../utils/tiempoReal';
 import { abrirMedicos } from '../../doctors/navegacion';
@@ -126,6 +128,11 @@ const MessagesScreen = () => {
   useEffect(() => escuchar<EventoLeido>(EVENTOS_TIEMPO_REAL.leido, (e) => {
     setCarga((c) => ({ ...c, datos: conLeidoEnConversaciones(c.datos, e, yo) }));
   }), [escuchar, yo]);
+
+  // Al bloquear a alguien (F7.09) su conversación desaparece al momento (la API ya no la devuelve).
+  useAlBloquear((usuarioId) => {
+    setCarga((c) => (c.datos ? { ...c, datos: sinUsuario(c.datos, usuarioId) } : c));
+  });
 
   const tirar = useCallback(async () => {
     setRefrescando(true);

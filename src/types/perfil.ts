@@ -1,4 +1,5 @@
 import type { AlojamientoPerfil } from './alojamiento';
+import type { EstadoBloqueo } from './moderacion';
 import type { ResumenReferencias } from './referencia';
 import type { UsuarioPublico } from './usuario';
 
@@ -19,6 +20,8 @@ export type PerfilPublico = {
   referencias: ResumenReferencias;
   alojamientos: AlojamientoPerfil[];
   seguimiento?: Seguimiento;
+  // F7.01: si lo he bloqueado (sigo viendo su perfil para desbloquearlo; seguir, chat y sus listas dan 404).
+  bloqueo?: EstadoBloqueo;
 };
 
 // Directorio de médicos: GET /profiles?q=&specialty=&country=&page= (F1.02). Solo verificados,

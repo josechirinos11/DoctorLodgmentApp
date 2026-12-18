@@ -17,10 +17,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
+import { BloqueadoPorMi, MenuModeracion } from '../../../components/moderacion/Moderacion';
 import BotonSeguir from '../../../components/seguir/BotonSeguir';
 import { LineaValoracion, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
+import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { abrirListaSeguimiento, useCambiosSeguimiento } from '../../doctors/navegacion';
 import { abrirConversacion } from '../../messages/navegacion';
@@ -58,6 +60,8 @@ import { textoSeguidores, textoSeguidos } from '../../../utils/seguir';
 // seguir/dejar de seguir con la respuesta de la API (nunca en el perfil propio).
 
 // «Escribir» (F6.09) abre la conversación con este médico.
+// Bloquear y denunciar (F7.09): «…» en la cabecera. Si lo he bloqueado (`bloqueo.blocked`), sigo viendo su
+// perfil para desbloquearlo, pero sin seguir, escribir, contadores ni alojamientos (la API da 404 en todo eso).
 
 const COLUMNAS = 3;
 const HUECO = 8;
@@ -83,13 +87,13 @@ const volver = () => {
   else router.replace('/home');
 };
 
-const Cabecera = ({ titulo }: { titulo: string }) => (
+const Cabecera = ({ titulo, acciones }: { titulo: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
     <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
-    <View style={styles.headerHueco} />
+    <View style={styles.headerHueco}>{acciones}</View>
   </View>
 );
 
@@ -243,6 +247,12 @@ const PublicProfileScreen: React.FC = () => {
   const alVolverTrasSeguir = useCallback(() => setIntento((n) => n + 1), []);
   const marcarVistos = useCambiosSeguimiento(alVolverTrasSeguir);
 
+  // F7.09: si se le bloquea (aquí, desde el chat o al denunciar algo suyo), se vuelve a pedir el perfil:
+  // llega con bloqueo.blocked y sin seguimiento.
+  useAlBloquear((usuarioId) => {
+    if (usuarioId === id) setIntento((n) => n + 1);
+  });
+
   const reintentar = useCallback(() => {
     setCarga({ estado: 'cargando' });
     setRefs({ estado: 'cargando' });
@@ -273,9 +283,11 @@ const PublicProfileScreen: React.FC = () => {
     );
   }
 
-  const { usuario: u, referencias: resumen, alojamientos, seguimiento } = carga.perfil;
+  const { usuario: u, referencias: resumen, alojamientos, seguimiento: seguimientoApi, bloqueo } = carga.perfil;
   const nombre = nombreCompleto(u) || 'Médico sin nombre';
   const esPropio = user?._id === u._id;
+  const bloqueado = Boolean(bloqueo?.blocked);
+  const seguimiento = bloqueado ? undefined : seguimientoApi;
   const especialidades = u.specialties ?? [];
   const idiomas = (u.languages ?? []).map(nombreIdioma).filter(Boolean);
   const centro = (u.workplace ?? '').trim();
@@ -300,7 +312,23 @@ const PublicProfileScreen: React.FC = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <Cabecera titulo={nombre} />
+      <Cabecera
+        titulo={nombre}
+        acciones={!esPropio ? (
+          <MenuModeracion
+            tipo="user"
+            id={u._id}
+            responsable={u}
+            nombreResponsable={nombre}
+            conBloquear
+            bloqueado={bloqueado}
+            estilo={styles.headerBoton}
+            tamano={24}
+            color={Colors.text}
+            etiqueta={`Más opciones sobre ${nombre}`}
+          />
+        ) : null}
+      />
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
@@ -342,7 +370,7 @@ const PublicProfileScreen: React.FC = () => {
               {!esPropio && seguimiento.followsYou ? <Text style={styles.chipTeSigue}>Te sigue</Text> : null}
             </View>
           ) : null}
-          {!esPropio ? (
+          {!esPropio && !bloqueado ? (
             <View style={styles.acciones}>
               {seguimiento ? <BotonSeguir perfil={u} estado={seguimiento} alCambiar={alSeguir} conMotivo /> : null}
               {u._id ? (
@@ -359,6 +387,8 @@ const PublicProfileScreen: React.FC = () => {
             </View>
           ) : null}
         </View>
+
+        {bloqueado ? <BloqueadoPorMi usuarioId={u._id} nombre={nombre} alDesbloquear={recargar} /> : null}
 
         <View style={styles.tarjeta}>
           {especialidades.length > 0 ? (
@@ -400,7 +430,7 @@ const PublicProfileScreen: React.FC = () => {
           </Seccion>
         ) : null}
 
-        {alojamientos.length > 0 ? (
+        {alojamientos.length > 0 && !bloqueado ? (
           <Seccion titulo="Alojamientos">
             {alojamientos.map((a) => <TarjetaAlojamiento key={a._id} alojamiento={a} />)}
           </Seccion>

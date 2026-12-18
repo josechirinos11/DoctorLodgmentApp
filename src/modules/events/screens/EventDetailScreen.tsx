@@ -20,6 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
+import { MenuModeracion } from '../../../components/moderacion/Moderacion';
 import MapaZonas from '../../../components/mapa/MapaZonas';
 import TarjetaAlojamiento from '../../../components/TarjetaAlojamiento';
 import Colors from '../../../constants/Colors';
@@ -74,13 +75,13 @@ const abrirMapa = (p: { lat: number; lng: number }) => {
   Linking.openURL(enlaceMapa(p, Platform.OS)).catch(() => Linking.openURL(enlaceMapa(p)).catch(() => {}));
 };
 
-const Cabecera = ({ titulo }: { titulo: string }) => (
+const Cabecera = ({ titulo, acciones }: { titulo: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
     <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
-    <View style={styles.headerHueco} />
+    <View style={styles.headerHueco}>{acciones}</View>
   </View>
 );
 
@@ -555,7 +556,22 @@ const EventDetailScreen: React.FC = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <Cabecera titulo={titulo} />
+      <Cabecera
+        titulo={titulo}
+        acciones={!pendiente ? (
+          // F7.09: denunciar un evento publicado o cancelado (no a quien lo propuso ni a los administradores).
+          // Los importados no tienen autor: se denuncian sin «Bloquear también».
+          <MenuModeracion
+            tipo="event"
+            id={evento._id}
+            responsable={evento.createdBy ?? null}
+            estilo={styles.headerBoton}
+            tamano={24}
+            color={Colors.text}
+            etiqueta="Más opciones de este evento"
+          />
+        ) : null}
+      />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}

@@ -163,3 +163,17 @@ test('mensajes de error', () => {
   assert.equal(mensajeErrorNotificaciones({ message: 'Sin conexión' }), 'Sin conexión');
   assert.equal(mensajeErrorNotificaciones(null, 'Por defecto'), 'Por defecto');
 });
+
+test('denuncia_revisada (F7.04/F7.09): texto neutro, icono, sin destino y nombre en preferencias', () => {
+  const n = noti('denuncia_revisada', { entity: { kind: 'report', id: ID }, data: { targetKind: 'post' } });
+  assert.deepEqual(textoNotificacion(n), { texto: 'Hemos revisado tu denuncia', detalle: 'Gracias por ayudarnos a cuidar la comunidad.' });
+  assert.equal(iconoNotificacion('denuncia_revisada'), 'flag-outline');
+  assert.equal(rutaDeNotificacion(n), null);
+  const [seccion] = seccionesPreferencias({
+    preferencias: {},
+    catalogo: [{ tipo: 'denuncia_revisada', grupo: 'cuenta', canales: ['push'], porDefecto: { push: true } }],
+    grupos: ['cuenta'],
+  });
+  assert.equal(seccion.filas[0].texto, 'Revisamos una denuncia que enviaste');
+  assert.equal(seccion.filas[0].canales.email, null);
+});

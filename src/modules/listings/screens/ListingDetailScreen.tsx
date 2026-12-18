@@ -22,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
+import { MenuModeracion } from '../../../components/moderacion/Moderacion';
 import CalendarioDisponibilidad from '../../../components/CalendarioDisponibilidad';
 import MapaZona from '../../../components/mapa/MapaZona';
 import SolicitudEstancia from '../../../components/SolicitudEstancia';
@@ -52,6 +53,7 @@ import {
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
 import { fechasEstanciaEvento, idEvento, lugarEvento, motivoSinVincular, textoFechasEvento } from '../../../utils/eventos';
 import { miniatura } from '../../../utils/galeria';
+import { textoBloqueado } from '../../../utils/moderacion';
 import { posicion } from '../../../utils/mapa';
 import { estadoVerificacion, nombreCompleto, nombreIdioma } from '../../../utils/perfil';
 import { idDeRuta, lugarDe, textoHuespedes, textoReferencias, textoTipoAlojamiento } from '../../../utils/perfilPublico';
@@ -111,13 +113,13 @@ const volverDesde = (eventoId: string) => {
   else router.replace('/search');
 };
 
-const Cabecera = ({ titulo, eventoId = '' }: { titulo: string; eventoId?: string }) => (
+const Cabecera = ({ titulo, eventoId = '', acciones }: { titulo: string; eventoId?: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
     <TouchableOpacity style={styles.headerBoton} onPress={() => volverDesde(eventoId)} accessibilityRole="button" accessibilityLabel="Volver">
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
-    <View style={styles.headerHueco} />
+    <View style={styles.headerHueco}>{acciones}</View>
   </View>
 );
 
@@ -466,6 +468,10 @@ const ListingDetailScreen: React.FC = () => {
     setIntento((n) => n + 1);
   }, []);
 
+  // F7.09: «Bloquear también» al denunciar el alojamiento. El anfitrión deja de verse (al recargar, 404):
+  // se avisa aquí y ya no se ofrece solicitar ni escribir.
+  const [anfitrionBloqueado, setAnfitrionBloqueado] = useState(false);
+
   // Solicitud enviada (F3.08): se cierra el formulario y se va a «Mis estancias» (F3.09).
   const alEnviada = useCallback(() => {
     setSolicitando(false);
@@ -544,7 +550,24 @@ const ListingDetailScreen: React.FC = () => {
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <Cabecera titulo={titulo} eventoId={eventoId} />
+      <Cabecera
+        titulo={titulo}
+        eventoId={eventoId}
+        acciones={!propio ? (
+          <MenuModeracion
+            tipo="listing"
+            id={a._id}
+            responsable={host ?? a.host}
+            nombreResponsable={nombreAnfitrion || undefined}
+            bloqueado={anfitrionBloqueado}
+            alBloquear={() => setAnfitrionBloqueado(true)}
+            estilo={styles.headerBoton}
+            tamano={24}
+            color={Colors.text}
+            etiqueta="Más opciones de este alojamiento"
+          />
+        ) : null}
+      />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
@@ -570,6 +593,11 @@ const ListingDetailScreen: React.FC = () => {
             {!a.isActive ? (
               <Text style={styles.avisoInactivo}>
                 {propio ? 'Tu alojamiento está desactivado: no sale en la búsqueda.' : 'Este alojamiento no está disponible ahora mismo.'}
+              </Text>
+            ) : null}
+            {anfitrionBloqueado ? (
+              <Text style={styles.avisoInactivo} accessibilityRole="alert">
+                {`${textoBloqueado(nombreAnfitrion)} Sus alojamientos dejarán de salirte.`}
               </Text>
             ) : null}
           </View>
@@ -689,7 +717,7 @@ const ListingDetailScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {!propio ? (
+      {!propio && !anfitrionBloqueado ? (
         <View style={[styles.pie, { paddingBottom: insets.bottom + 12 }]}>
           {!puedeSolicitar ? <Text style={styles.pieTexto}>{explicacion}</Text> : null}
           {resumen ? <Text style={[styles.pieTexto, styles.pieFechas]}>{resumen}</Text> : null}

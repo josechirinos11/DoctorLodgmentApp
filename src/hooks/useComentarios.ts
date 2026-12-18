@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { publicacionesService } from '../services/publicaciones';
+import { sinAutor } from '../utils/moderacion';
+import { useAlBloquear } from './useAlBloquear';
 import type { Comentario } from '../types';
 import { mensajeErrorComentarios, paginaSiguienteComentarios, unirComentarios } from '../utils/publicaciones';
 
@@ -11,7 +13,8 @@ import { mensajeErrorComentarios, paginaSiguienteComentarios, unirComentarios } 
 //     borra desplaza las páginas de la API;
 //   - `anadir` (el recién publicado, arriba) y `quitar` (borrado) sin recargar;
 //   - `alCambiarContador` recibe { total } al cargar y { delta } al añadir/borrar, para mantener al
-//     día `commentsCount` de la publicación.
+//     día `commentsCount` de la publicación;
+//   - al bloquear a alguien (F7.09) sus comentarios desaparecen al momento (y bajan los contadores).
 
 type CambioContador = { delta?: number; total?: number };
 
@@ -65,6 +68,14 @@ export function useComentarios(postId: string, alCambiarContador?: (cambio: Camb
     setTotal((t) => Math.max(0, (t ?? 1) - 1));
     contador.current?.({ delta: -1 });
   }, []);
+
+  useAlBloquear((usuarioId) => {
+    const quitados = comentarios.length - sinAutor(comentarios, usuarioId).length;
+    if (!quitados) return;
+    setComentarios((lista) => sinAutor(lista, usuarioId));
+    setTotal((t) => Math.max(0, (t ?? quitados) - quitados));
+    contador.current?.({ delta: -quitados });
+  });
 
   const verMas = useCallback(() => cargar(false), [cargar]);
   const reintentar = useCallback(() => cargar(cargados.current === 0), [cargar]);

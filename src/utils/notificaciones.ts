@@ -83,6 +83,8 @@ export function textoNotificacion(n: NotificacionParcial | null | undefined): { 
       detalle: motivo,
     };
     case 'evento_cancelado': return { texto: `Se ha cancelado el evento ${titulo(n, 'al que ibas')}`, detalle: motivo };
+    // F7.04/F7.09: neutra, igual sea cual sea la decisión (nunca se dice qué se hizo con lo denunciado).
+    case 'denuncia_revisada': return { texto: 'Hemos revisado tu denuncia', detalle: 'Gracias por ayudarnos a cuidar la comunidad.' };
     default: return { texto: 'Tienes una notificación nueva', detalle: '' };
   }
 }
@@ -90,7 +92,7 @@ export function textoNotificacion(n: NotificacionParcial | null | undefined): { 
 // Icono de Ionicons de cada tipo (solo, si no hay actor, o como insignia sobre su foto).
 export type IconoNotificacion =
   | 'star-outline' | 'calendar-outline' | 'shield-checkmark-outline' | 'megaphone-outline' | 'person-add-outline'
-  | 'heart-outline' | 'chatbubble-outline' | 'notifications-outline';
+  | 'heart-outline' | 'chatbubble-outline' | 'flag-outline' | 'notifications-outline';
 export function iconoNotificacion(tipo = ''): IconoNotificacion {
   if (tipo === 'estancia_finalizada') return 'star-outline';
   if (tipo.startsWith('estancia_')) return 'calendar-outline';
@@ -99,6 +101,7 @@ export function iconoNotificacion(tipo = ''): IconoNotificacion {
   if (tipo === 'nuevo_seguidor') return 'person-add-outline';
   if (tipo === 'me_gusta') return 'heart-outline';
   if (tipo === 'comentario') return 'chatbubble-outline';
+  if (tipo === 'denuncia_revisada') return 'flag-outline';
   return 'notifications-outline';
 }
 
@@ -176,6 +179,7 @@ export const NOMBRES_AVISO: Readonly<Record<string, string>> = {
   evento_cancelado: 'Se cancela un evento al que vas',
   verificacion_aprobada: 'Tu colegiación queda verificada',
   verificacion_rechazada: 'Se rechaza tu verificación',
+  denuncia_revisada: 'Revisamos una denuncia que enviaste',
 };
 
 const nombreAviso = (tipo: string) => NOMBRES_AVISO[tipo] ?? tipo.replace(/_/g, ' ');

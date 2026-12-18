@@ -30,6 +30,8 @@ export function rutaDePush(data: unknown): string | null {
   const tipo = typeof d.tipo === 'string' ? d.tipo : '';
   if (tipo === 'chat') return esId(d.usuario) ? ruta('/mensajes', d.usuario) : null;
   if (tipo.startsWith('verificacion_')) return '/verification';
+  // F7.04/F7.09: la app no tiene pantalla de «mis denuncias»: el aviso solo abre la app.
+  if (tipo === 'denuncia_revisada') return null;
   const id = objeto(d.entidad).id;
   if (!esId(id)) return null;
   if (tipo.startsWith('estancia_')) {

@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="mensajes/[id]" />
         <Stack.Screen name="notificaciones/index" />
         <Stack.Screen name="notificaciones/preferencias" />
+        <Stack.Screen name="bloqueados" />
       </Stack>
       </NotificacionesProvider>
       </PushProvider>

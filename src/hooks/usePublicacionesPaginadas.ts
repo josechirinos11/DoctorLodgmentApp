@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { PaginaPublicaciones, Publicacion } from '../types';
+import { sinAutor } from '../utils/moderacion';
+import { useAlBloquear } from './useAlBloquear';
 import { insertarArriba, sinPublicacion, sustituir, unirPublicaciones } from '../utils/publicaciones';
 
 // Lista de publicaciones paginada por número de página (F5.13: publicaciones de un grupo,
@@ -11,7 +13,8 @@ import { insertarArriba, sinPublicacion, sustituir, unirPublicaciones } from '..
 //   - siguiente con `pedirMas` (tras un error, solo con «Reintentar»); las páginas se unen sin
 //     repetir (si se publica algo mientras tanto, la página siguiente puede traer una ya vista);
 //   - `insertar` (la recién publicada, arriba), `actualizar`, `quitar` y `modificar(id, cambio)`
-//     («me gusta» optimista) sin recargar.
+//     («me gusta» optimista) sin recargar;
+//   - al bloquear a alguien (F7.09) sus publicaciones desaparecen al momento.
 
 type Opciones = {
   clave: string;
@@ -107,6 +110,8 @@ export function usePublicacionesPaginadas({ clave, cargar, mensaje, activa = tru
         if (!control.signal.aborted && version.current === deVersion) setMasCargando(false);
       });
   }, [cargada, cargando, masCargando, pagina, paginas, errorMas]);
+
+  useAlBloquear((usuarioId) => setPublicaciones((lista) => sinAutor(lista, usuarioId)));
 
   const insertar = useCallback((p: Publicacion) => setPublicaciones((lista) => insertarArriba(lista, p)), []);
   const actualizar = useCallback((p: Publicacion) => setPublicaciones((lista) => sustituir(lista, p)), []);

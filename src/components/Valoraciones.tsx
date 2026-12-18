@@ -43,6 +43,7 @@ import {
   validarValoracion,
 } from '../utils/valoraciones';
 import AvatarUsuario from './AvatarUsuario';
+import { MenuModeracion } from './moderacion/Moderacion';
 
 // Valoraciones (F3.10), como los componentes de la web (src/componentes/valoraciones.jsx, F3.07):
 // estrellas, selector de puntuación, bloque de valoración de una estancia finalizada (doble ciego,
@@ -340,6 +341,17 @@ export const TarjetaValoracion = ({
           <Estrellas valor={r.rating as number} tamano={14} />
         ) : r.experience ? (
           <Text style={styles.chip}>{TEXTO_EXPERIENCIA[r.experience] ?? r.experience}</Text>
+        ) : null}
+        {/* F7.09: denunciar una valoración visible (no la propia ni siendo administrador). */}
+        {r.author ? (
+          <MenuModeracion
+            tipo="reference"
+            id={r._id}
+            responsable={r.author}
+            nombreResponsable={autor ? nombreCompleto(autor) || undefined : undefined}
+            etiqueta="Más opciones de esta valoración"
+            tamano={20}
+          />
         ) : null}
       </View>
       {etiqueta ? (
