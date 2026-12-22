@@ -27,6 +27,10 @@ type AuthContextType = {
   user: Usuario | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  // Hay sesión guardada pero no se pudo comprobar al arrancar (sin conexión, API caída o lenta): la
+  // app muestra «Reintentar» en vez de mandar al login. El token se conserva.
+  sinConexion: boolean;
+  reintentarSesion: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (userData: DatosRegistro) => Promise<void>;
   logout: () => Promise<void>;
@@ -56,12 +60,24 @@ type AuthContextType = {
   borrarCuenta: (password: string) => Promise<string>;
 };
 
+// Tiempo máximo para comprobar la sesión guardada al arrancar.
+const ESPERA_SESION_MS = 8000;
+
+// Sin respuesta (sin conexión, tiempo agotado) o error del servidor: la sesión puede seguir siendo
+// buena, así que no se manda al login.
+function sinRespuestaValida(error: unknown): boolean {
+  const status = error instanceof ErrorApi ? error.status : (error as { response?: { status?: number } })?.response?.status ?? 0;
+  return status === 0 || status >= 500;
+}
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<Usuario | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [sinConexion, setSinConexion] = useState(false);
+  const [intentoSesion, setIntentoSesion] = useState(0);
 
   // Olvida la sesión en este dispositivo (el token ya se borró o se borra aquí).
   const olvidarSesion = useCallback(async () => {
@@ -83,33 +99,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     alFaltarEmailVerificado(() => setUser((u) => (u ? { ...u, emailVerifiedAt: null } : u)));
   }, []);
 
-  // Al arrancar: si hay token guardado, se comprueba con el servidor.
+  // Al arrancar (y al pulsar «Reintentar»): si hay token guardado, se comprueba con el servidor.
+  // Con un límite corto: con la API lenta no se deja al usuario mucho rato en «Cargando…».
   useEffect(() => {
     const cargar = async () => {
+      const limite = new AbortController();
+      const reloj = setTimeout(() => limite.abort(), ESPERA_SESION_MS);
       try {
         const token = await almacenToken.leer();
         if (!token) return;
-        setUser(await authService.perfil());
+        setUser(await authService.perfil(limite.signal));
         setIsAuthenticated(true);
+        setSinConexion(false);
         // Con sesión, el enlace con el que se abrió la app (F10.03) ya muestra su pantalla.
         destinoPendiente.olvidar();
       } catch (error) {
-        // Sesión inválida → se borra. Sin conexión → se conserva para el próximo arranque,
-        // pero no se entra con un token que no se ha podido comprobar.
+        // Sesión inválida → se borra. Sin conexión o API caída (sin respuesta o 5xx) → se conserva y
+        // se ofrece reintentar; no se entra con un token que no se ha podido comprobar.
         if (esSesionInvalida(error)) await olvidarSesion();
+        else if (sinRespuestaValida(error)) setSinConexion(true);
         console.warn('Sesión: no se pudo restaurar:', describirError(error));
       } finally {
+        clearTimeout(reloj);
         setIsLoading(false);
       }
     };
     cargar();
-  }, [olvidarSesion]);
+  }, [olvidarSesion, intentoSesion]);
+
+  const reintentarSesion = useCallback(() => {
+    setSinConexion(false);
+    setIsLoading(true);
+    setIntentoSesion((n) => n + 1);
+  }, []);
 
   const entrarCon = async (token: string, perfil?: Usuario) => {
     await almacenToken.guardar(token);
     const datos = perfil ?? (await authService.perfil());
     setUser(datos);
     setIsAuthenticated(true);
+    setSinConexion(false);
     // Enlace de la web abierto sin sesión (F10.03): tras entrar se va a su pantalla, con Inicio
     // debajo para poder volver.
     const destino = destinoPendiente.tomar();
@@ -120,7 +149,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     try {
       setIsLoading(true);
-      const { token } = await authService.login(email, password);
+      // El autocompletado del teclado suele dejar un espacio al final del email.
+      const { token } = await authService.login(email.trim(), password);
       await entrarCon(token);
     } catch (error) {
       console.warn('Login fallido:', describirError(error));
@@ -268,6 +298,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     isLoading,
     isAuthenticated,
+    sinConexion,
+    reintentarSesion,
     login,
     register,
     logout,

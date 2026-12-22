@@ -36,7 +36,6 @@ import { mensajeDeError } from '../../../services/errores';
 import { referenciasService } from '../../../services/referencias';
 import type { DetalleAlojamiento, Evento, ReferenciaConAutor } from '../../../types';
 import {
-  avisoSolicitudEnviada,
   esAlojamientoNoDisponible,
   type FechasEstancia,
   fotosDe,
@@ -478,7 +477,7 @@ const ListingDetailScreen: React.FC = () => {
   const alEnviada = useCallback(() => {
     setSolicitando(false);
     setFechas(SIN_FECHAS);
-    abrirMisEstancias({ rol: 'guest', aviso: avisoSolicitudEnviada() });
+    abrirMisEstancias({ rol: 'guest', aviso: 'solicitud-enviada' });
   }, []);
   // El anfitrión ha cambiado las noches o lo ha desactivado: se recarga sin quitar lo que se ve.
   const alAnuncioCambiado = useCallback(() => setIntento((n) => n + 1), []);

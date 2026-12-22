@@ -2,22 +2,26 @@ import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Colors from '../src/constants/Colors';
+import SesionSinConexion from '../src/components/SesionSinConexion';
 import { useAuth } from '../src/context/AuthContext';
 import { t } from '../src/i18n';
 
 export default function Index() {
   const router = useRouter();
-  const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading, isAuthenticated, sinConexion } = useAuth();
 
   useEffect(() => {
-    if (!isLoading) {
+    // Sesión guardada sin comprobar (sin conexión): se queda aquí con «Reintentar».
+    if (!isLoading && !sinConexion) {
       if (isAuthenticated) {
         router.replace('/home');
       } else {
         router.replace('/login');
       }
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, isAuthenticated, sinConexion, router]);
+
+  if (!isLoading && sinConexion) return <SesionSinConexion />;
   
   // Mientras se carga el contexto de autenticación, mostrar un loader
   return (

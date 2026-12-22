@@ -54,7 +54,7 @@ const Login = () => {
   }, []);
 
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       Alert.alert(t('Error'), t('Por favor ingresa tu email y contraseña'));
       return;
     }

@@ -3,6 +3,7 @@ import { BottomTabBar, Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoEmail from '../../src/components/AvisoEmail';
+import RequiereSesion from '../../src/components/RequiereSesion';
 import Colors from '../../src/constants/Colors';
 import { useChat } from '../../src/context/ChatContext';
 import { t } from '../../src/i18n';
@@ -27,7 +28,9 @@ export default function TabLayout() {
   // Mensajes sin leer (F6.09): globo en la pestaña Mensajes.
   const { noLeidos } = useChat();
 
+  // Sin sesión (p. ej. enlace a /mensajes o /eventos), al login: ninguna pestaña se monta sin sesión.
   return (
+    <RequiereSesion>
     <Tabs
       // Aviso de email sin confirmar (F1.12) encima de la barra, en todas las pestañas.
       tabBar={(props) => (
@@ -71,5 +74,6 @@ export default function TabLayout() {
         />
       ))}
     </Tabs>
+    </RequiereSesion>
   );
 }

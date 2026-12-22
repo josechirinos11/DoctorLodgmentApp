@@ -44,6 +44,7 @@ import { rutaMisAlojamientos } from '../../listings/screens/MyListingsScreen';
 import { rutaEvento } from '../../events/navegacion';
 import { abrirConversacion } from '../../messages/navegacion';
 import { rutaAlojamiento } from '../../search/navegacion';
+import { textoAvisoMisEstancias } from '../navegacion';
 
 // «Mis estancias» (F3.09), como la página de estancias de la web (F3.06): las que pido (Mis viajes)
 // y las que recibo como anfitrión (Solicitudes recibidas), cada una con su estado, fechas,
@@ -53,7 +54,7 @@ import { rutaAlojamiento } from '../../search/navegacion';
 // estancia confirmada o en curso.
 //
 // Se llega desde Perfil → «Mis estancias» y tras solicitar una estancia (abrirMisEstancias de
-// ../navegacion.ts). Ruta /estancias?rol=guest|host&aviso=… (deep link doctorlodgment://estancias).
+// ../navegacion.ts). Ruta /estancias?rol=guest|host&aviso=<clave> (solo claves conocidas, ver navegacion.ts; deep link doctorlodgment://estancias).
 
 // «Escribir» (F6.09) abre la conversación con el anfitrión o el huésped.
 // F3.10 (valoraciones): bloque «Valoraciones» de las estancias finalizadas (components/Valoraciones.tsx):
@@ -75,11 +76,6 @@ const COLOR_TONO: Record<TonoEstado, { fondo: string; texto: string }> = {
   mal: { fondo: 'rgba(0, 0, 0, 0.08)', texto: Colors.textSecondary },
 };
 
-// Aviso que llega por la ruta (tras solicitar una estancia), recortado.
-const textoAviso = (v: string | string[] | undefined): string | null => {
-  const a = (Array.isArray(v) ? v[0] : v)?.trim();
-  return a ? a.slice(0, 300) : null;
-};
 
 const abrirMapa = (p: { lat: number; lng: number }) => {
   Linking.openURL(enlaceMapa(p, Platform.OS)).catch(() => Linking.openURL(enlaceMapa(p)).catch(() => {}));
@@ -340,7 +336,7 @@ const MyStaysScreen: React.FC = () => {
   const { isLoading, isAuthenticated } = useAuth();
   const params = useLocalSearchParams<{ rol?: string | string[]; aviso?: string | string[] }>();
   const rolRuta = rolDeParametro(params.rol);
-  const avisoRuta = textoAviso(params.aviso);
+  const avisoRuta = textoAvisoMisEstancias(params.aviso);
   const [rol, setRol] = useState<RolEstancia>(rolRuta);
   const [aviso, setAviso] = useState<string | null>(avisoRuta);
   const [lista, setLista] = useState<EstanciaConDatos[] | null>(null);

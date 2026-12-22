@@ -97,11 +97,15 @@ export function describirError(error: unknown): string {
   return status ? `${status} ${mensaje}` : mensaje;
 }
 
+const SIN_SESION = new Set(['/auth/login', '/auth/register']);
+
 // eslint-disable-next-line import/no-named-as-default-member -- uso documentado de axios (instancia propia)
 export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await almacenToken.leer();
+  // El login y el registro van sin sesión: con un token viejo guardado (arranque sin conexión), una
+  // contraseña mala daría un 401 «con sesión» que borraría el token y recargaría el login.
+  const token = SIN_SESION.has(config.url ?? '') ? null : await almacenToken.leer();
   if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`; // i18n-ignorar
   // F9.10: con la captura de errores activa, cada petición lleva su id para enlazar el error de la app
   // con el de la API en Sentry (sin captura no se añade nada).
