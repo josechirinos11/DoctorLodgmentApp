@@ -3,6 +3,7 @@ import axios, { AxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
 import { API_URL } from '../config/entorno';
+import { idPeticion } from './capturaErrores';
 import { ErrorApi } from './errores';
 
 // Sesión segura de la app.
@@ -101,6 +102,10 @@ export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
 api.interceptors.request.use(async (config) => {
   const token = await almacenToken.leer();
   if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
+  // F9.10: con la captura de errores activa, cada petición lleva su id para enlazar el error de la app
+  // con el de la API en Sentry (sin captura no se añade nada).
+  const id = idPeticion();
+  if (id && !config.headers['X-Request-Id']) config.headers['X-Request-Id'] = id;
   return config;
 });
 

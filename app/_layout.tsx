@@ -1,11 +1,22 @@
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import React from 'react';
+import PantallaFallo from '../src/components/PantallaFallo';
 import PuertaLegal from '../src/components/legal/PuertaLegal';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ChatProvider } from '../src/context/ChatContext';
 import { NotificacionesProvider } from '../src/context/NotificacionesContext';
 import { PushProvider } from '../src/context/PushContext';
+import { iniciarCaptura } from '../src/services/capturaErrores';
+
+// Errores a Sentry (F9.10): antes de pintar nada. Sin EXPO_PUBLIC_SENTRY_DSN no hace nada.
+iniciarCaptura();
+
+// Un fallo al pintar cualquier pantalla muestra «Algo ha fallado» (y se envía a Sentry) en lugar de
+// cerrar la app.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <PantallaFallo error={error} retry={retry} />;
+}
 
 export default function RootLayout() {
   return (

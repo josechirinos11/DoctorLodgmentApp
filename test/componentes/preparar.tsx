@@ -66,6 +66,14 @@ jest.mock('react-native-webview', () => {
   return { __esModule: true, default: WebView, WebView };
 });
 
+// @sentry/react-native (F9.10) es nativo: funciones vacías que las pruebas pueden mirar. Sin
+// EXPO_PUBLIC_SENTRY_DSN la app ni siquiera las llama.
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  captureException: jest.fn(() => '0123456789abcdef0123456789abcdef'),
+  setTag: jest.fn(),
+}));
+
 // Los avisos de la app (console.warn con describirError, y el de expo-notifications al cargarse
 // fuera de una build) no ensucian la salida. Las pruebas pueden mirar `console.warn` (jest.Mock).
 jest.spyOn(console, 'warn').mockImplementation(() => {});

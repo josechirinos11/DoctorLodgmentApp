@@ -138,6 +138,22 @@ Sin `extra.eas.projectId` el push queda **desactivado** (no sale la tarjeta ni s
 
 En desarrollo, `EXPO_PUBLIC_PUSH_TOKEN_PRUEBA=ExponentPushToken[prueba-local]` en el `.env` sustituye al token real (solo en entorno `desarrollo`) para probar el permiso y el registro contra la API local sin EAS.
 
+### Errores (Sentry, F9.10)
+
+La app envía sus fallos a Sentry (región UE) con `@sentry/react-native`: cierres inesperados nativos de Android/iOS, errores de JavaScript sin capturar, promesas rechazadas sin `catch` y fallos al pintar una pantalla (el `ErrorBoundary` de `app/_layout.tsx` muestra «Algo ha fallado» con la referencia del error y «Reintentar»). Cada error lleva la versión y la build de la app (`com.doctorlodgment.app@<versión>+<build>`), el entorno (`desarrollo`, `pruebas`, `produccion`), el modelo y el sistema del móvil, y las últimas peticiones a la API (ruta sin parámetros, código y su `X-Request-Id`, para enlazarlo con el error de la API: etiqueta `peticion`).
+
+**Sin datos personales** (`src/utils/capturaErrores.ts`, con pruebas): nunca usuario, IP, token, cuerpos, campos de formularios, contenido, consola, toques, capturas de pantalla ni jerarquía de vistas; los mensajes se limpian de emails, tokens, ids, coordenadas y teléfonos, y las URL van sin query. Sin sesiones ni rendimiento (no es analítica). Los errores de la API (`ErrorApi`) no se envían: ya los registra el servidor.
+
+Configuración (variables de EAS, `npx eas-cli env:create`, en los entornos `preview` y `production` de `eas.json`):
+
+| Variable | Qué es | Sin ella |
+| --- | --- | --- |
+| `EXPO_PUBLIC_SENTRY_DSN` | DSN del proyecto **de la app** en Sentry (no es secreto: va dentro de la app) | No se inicia Sentry ni se manda nada |
+| `SENTRY_AUTH_TOKEN` (secreto) + `SENTRY_ORG` + `SENTRY_PROJECT` | Token de organización de Sentry y slugs, para subir los source maps y símbolos en la build | La build no sube nada y los errores llegan con la pila sin traducir |
+| `SENTRY_URL` (opcional) | Servidor de Sentry | `https://de.sentry.io/` (región UE) |
+
+En Sentry: crear la organización en la región de la UE, aceptar el DPA y activar en el proyecto «Prevent Storing of IP Addresses» y el «Data Scrubber». `metro.config.js` añade a cada bundle su «debug ID» para que Sentry encuentre su source map. El módulo es nativo: hace falta una build nueva (no funciona en Expo Go). En local se puede probar poniendo `EXPO_PUBLIC_SENTRY_DSN` en el `.env`.
+
 ## Estructura
 
 ```

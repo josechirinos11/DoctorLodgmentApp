@@ -29,6 +29,8 @@ export type Peticion = {
   datos: unknown;
   // Cabecera Authorization con la que salió la petición (o undefined).
   autorizacion: string | undefined;
+  // Cabecera X-Request-Id (F9.10: solo con la captura de errores activa).
+  idPeticion: string | undefined;
 };
 
 const MARCA = Symbol('respuesta');
@@ -68,6 +70,7 @@ export function simularApi(rutas: Record<string, Manejador>) {
       params: (config.params ?? {}) as Record<string, unknown>,
       datos,
       autorizacion: (cabeceras.Authorization as string | undefined) ?? undefined,
+      idPeticion: (cabeceras['X-Request-Id'] as string | undefined) ?? undefined,
     };
     peticiones.push(peticion);
 
