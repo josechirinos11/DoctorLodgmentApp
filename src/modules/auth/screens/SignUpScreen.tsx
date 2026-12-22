@@ -19,6 +19,7 @@ import { CasillaLegal } from "../../../components/legal/Legal";
 import Logo from "../../../components/Logo";
 import SelectorEspecialidades from "../../../components/SelectorEspecialidades";
 import Colors from "../../../constants/Colors";
+import { Medidas } from "../../../constants/Medidas";
 import { useAuth } from "../../../context/AuthContext";
 import { useInfoLegal } from "../../../hooks/useInfoLegal";
 import { t } from '../../../i18n';
@@ -358,9 +359,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: Colors.surface,
     borderRadius: 12,
-    marginBottom: 16,
-    paddingHorizontal: 16,
-    height: 56,
+    marginBottom: Medidas.separacionCampos,
+    paddingHorizontal: Medidas.rellenoCampo,
+    height: Medidas.altoControl,
     borderWidth: 1,
     borderColor: Colors.divider,
   },
@@ -371,14 +372,15 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: Colors.text,
+    alignSelf: "stretch",
   },
   passwordToggle: {
     padding: 4,
   },
   signupButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 12,
-    height: 56,
+    borderRadius: Medidas.radioCampo,
+    height: Medidas.altoControl,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 24,

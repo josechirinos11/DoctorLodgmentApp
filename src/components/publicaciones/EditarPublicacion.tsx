@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../../constants/Colors';
+import { Medidas } from '../../constants/Medidas';
 import { publicacionesService } from '../../services/publicaciones';
 import { t, tn } from '../../i18n';
 import type { Publicacion } from '../../types';
@@ -124,10 +125,10 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   cabeceraTitulo: { color: Colors.text, fontSize: 18, fontWeight: '700' },
-  icono: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  icono: { width: Medidas.botonIcono, height: Medidas.botonIcono, alignItems: 'center', justifyContent: 'center' },
   contenido: { padding: 16, gap: 12 },
   entrada: {
-    minHeight: 160,
+    minHeight: Medidas.altoMultilineaGrande,
     borderWidth: 1,
     borderColor: Colors.divider,
     borderRadius: 12,
@@ -143,9 +144,9 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonPrincipalTexto: { color: Colors.textLight, fontSize: 16, fontWeight: '600' },
   inactivo: { opacity: 0.6 },

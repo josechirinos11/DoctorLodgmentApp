@@ -14,6 +14,7 @@ import AvisoEmail from '../../../components/AvisoEmail';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
 import ProgresoSubida from '../../../components/ProgresoSubida';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { tamanoArchivo } from '../../../hooks/tamanoArchivo';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
@@ -358,7 +359,7 @@ const Formulario = () => {
                       style={styles.previaQuitar}
                       onPress={() => quitarFoto(f.id)}
                       disabled={ocupado}
-                      hitSlop={6}
+                      hitSlop={10}
                       accessibilityRole="button"
                       accessibilityLabel={t('Quitar la foto {n}', { n: i + 1 })}
                     >
@@ -431,12 +432,12 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   cabeceraTitulo: { color: Colors.text, fontSize: 18, fontWeight: '700' },
-  icono: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  icono: { width: Medidas.botonIcono, height: Medidas.botonIcono, alignItems: 'center', justifyContent: 'center' },
   contenido: { padding: 16, gap: 16 },
   bloqueo: { alignItems: 'center', gap: 8, paddingVertical: 16 },
   bloqueoTitulo: { color: Colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   entrada: {
-    minHeight: 140,
+    minHeight: Medidas.altoMultilineaGrande,
     borderWidth: 1,
     borderColor: Colors.divider,
     borderRadius: 12,
@@ -454,8 +455,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    height: 36,
-    borderRadius: 18,
+    height: Medidas.altoControlSm,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   previas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   previa: { width: LADO_PREVIA, height: LADO_PREVIA },
   previaImagen: { width: LADO_PREVIA, height: LADO_PREVIA, borderRadius: 10, backgroundColor: Colors.surfaceGray },
-  previaQuitar: {
+  previaQuitar: { // medida-libre: aspa de 24 sobre la miniatura; con hitSlop 10 el área táctil es 44
     position: 'absolute',
     top: 4,
     right: 4,
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -514,9 +515,9 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonPrincipalTexto: { color: Colors.textLight, fontSize: 16, fontWeight: '600' },
   inactivo: { opacity: 0.5 },

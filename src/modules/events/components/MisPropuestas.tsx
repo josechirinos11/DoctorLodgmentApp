@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import TarjetaEvento from '../../../components/TarjetaEvento';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
@@ -252,8 +253,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 16,
-    height: 40,
-    borderRadius: 20,
+    height: Medidas.altoControlSm,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },

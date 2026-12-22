@@ -11,6 +11,7 @@ import EditarPublicacion from '../../../components/publicaciones/EditarPublicaci
 import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublicacion';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useOpcionesPublicacion } from '../../../hooks/useOpcionesPublicacion';
@@ -307,9 +308,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,

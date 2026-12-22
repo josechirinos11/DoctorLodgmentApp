@@ -15,6 +15,7 @@ import EditarPublicacion from '../../../components/publicaciones/EditarPublicaci
 import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublicacion';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotificaciones } from '../../../context/NotificacionesContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
@@ -271,9 +272,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   botonMedicos: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -303,8 +304,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingLeft: 10,
     paddingRight: 14,
-    height: 38,
-    borderRadius: 19,
+    height: Medidas.altoControlSm,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.primaryDark,
   },
   botonPublicarTexto: {

@@ -15,6 +15,7 @@ import { BloqueadoPorMi, MenuModeracion, useModeracion } from '../../../componen
 import ProgresoSubida from '../../../components/ProgresoSubida';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat, useSondeo } from '../../../context/ChatContext';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
@@ -556,8 +557,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -639,11 +640,12 @@ const styles = StyleSheet.create({
   },
   botonTope: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
     backgroundColor: Colors.background,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   botonTopeTexto: {
     color: Colors.primaryDark,
@@ -701,27 +703,27 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   botonAdjuntar: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
   entrada: {
     flex: 1,
-    minHeight: 44,
+    minHeight: Medidas.altoControlSm,
     maxHeight: 130,
     paddingHorizontal: 14,
     paddingTop: 11,
     paddingBottom: 11,
-    borderRadius: 22,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.surfaceGray,
     color: Colors.text,
     fontSize: 15,
   },
   enviar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,

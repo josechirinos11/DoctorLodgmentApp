@@ -22,6 +22,7 @@ import AvatarUsuario from '../../../components/AvatarUsuario';
 import MapaUbicacion from '../../../components/mapa/MapaUbicacion';
 import { ValoracionEstancia } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { t } from '../../../i18n';
 import { tx } from '../../../i18n/react';
@@ -528,9 +529,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -547,8 +548,8 @@ const styles = StyleSheet.create({
   },
   pestana: {
     flex: 1,
-    minHeight: 40,
-    borderRadius: 20,
+    minHeight: Medidas.altoControlSm,
+    borderRadius: Medidas.altoControlSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
@@ -649,9 +650,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.primaryDark,
   },
   botonRellenoTexto: { color: Colors.textLight, fontSize: 14, fontWeight: '600' },
@@ -659,9 +660,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 14,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },
@@ -671,8 +672,8 @@ const styles = StyleSheet.create({
   botonPrincipal: {
     marginTop: 8,
     paddingHorizontal: 24,
-    height: 50,
-    borderRadius: 25,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,

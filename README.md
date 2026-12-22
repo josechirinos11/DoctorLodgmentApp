@@ -42,6 +42,7 @@ npm test                                   # todas las pruebas (las dos de abajo
 npm run test:logica                        # lógica pura con node --test (test/*.test.mjs)
 npm run test:componentes                   # sesión, servicios y pantallas con Jest (test/componentes/**/*.test.tsx)
 npm run i18n                               # textos sin traducir o sin traducción al inglés (también en npm test)
+npm run auditar:medidas                    # controles con altos sueltos en vez de Medidas (también en npm test)
 npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
 ```
 
@@ -64,6 +65,24 @@ La app está en **español e inglés** (inglés británico), con los mismos crit
 - Textos de permisos de iOS y nombre de la app por idioma: `locales/es.json` y `locales/en.json` (`expo.locales` de `app.json`; se aplican en la build nativa).
 - `npm run i18n` (y `npm test`, vía `test/i18n.test.mjs`) revisa todo el código con el compilador de TypeScript: cada `t()` tiene traducción con las mismas `{llaves}`, ningún `t()` se ejecuta al cargar un módulo y no quedan textos visibles sin traducir (texto en JSX, `placeholder`, `accessibilityLabel`, `Alert.alert`…). Si una cadena que parece española no es texto visible (un `code`, un valor que se envía a la API), se marca con `// i18n-ignorar` en su línea.
 - Pruebas: las de componentes van en español (`preparar.tsx` simula un dispositivo `es-ES`); para probar en inglés, `fijarIdioma('en')` antes de montar y volver a `'es'` al terminar (ver `test/componentes/idiomas.test.tsx`).
+
+## Medidas de los controles (F9.13)
+
+Todas las pantallas usan las medidas comunes de `src/constants/Medidas.ts` (mismo criterio que la web, F9.12, con los mínimos táctiles del móvil: 44 pt iOS / 48 dp Android):
+
+| Medida | Valor | Para |
+| --- | --- | --- |
+| `Medidas.altoControl` | 48 | campos de una línea, selectores (fecha, lista, ubicación) y botones normales |
+| `Medidas.altoControlSm` | 44 | botones pequeños (tarjetas, avisos, seguir, grupo), pestañas y la barra de escribir de chat y comentarios |
+| `Medidas.botonIcono` | 44 | botones de solo icono: cabecera (atrás, acciones), visores, contadores, adjuntar |
+| `Medidas.botonIconoSm` / `Medidas.altoChip` | 36 | botones de icono compactos y chips seleccionables, siempre con `hitSlop={AREA_TOQUE_SM}` (área táctil 44) |
+| `Medidas.altoMultilinea` / `altoMultilineaGrande` | 120 / 140 | campos de varias líneas / texto de una publicación |
+| `radioCampo`, `rellenoCampo`, `separacionCampos`, `separacionEtiqueta`… | | resto de medidas de formularios |
+
+- En los estilos de un control (`entrada`, `boton…`, `headerBoton`, `chip`, `pestana`, `conmutador…`, `selector`, `buscador`, `inputContainer`/`campoTexto`) **no** se ponen `height`/`minHeight`/`width` numéricos ni se dimensiona el control solo con `paddingVertical`: se usa `Medidas`. Un campo con icono es una caja (`inputContainer`) con el alto y un `TextInput` con `alignSelf: 'stretch'`.
+- `npm run auditar:medidas` (y `npm test`, vía `test/medidas.test.mjs`) lo comprueba en todo `src/` y `app/` con el compilador de TypeScript. Excepción justificada: `// medida-libre: <motivo>` en la línea del estilo o de la propiedad.
+- `test/componentes/medidas.test.tsx` renderiza los formularios de acceso, registro y cambiar contraseña (en español e inglés) y comprueba que campos y botón miden lo mismo y empiezan en el mismo borde.
+- El radio de las esquinas no se ha uniformado (los botones píldora siguen siéndolo: `borderRadius: Medidas.altoControl / 2`).
 
 ## Identidad de la app
 

@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import Logo from "../../../components/Logo";
 import Colors from "../../../constants/Colors";
+import { Medidas } from "../../../constants/Medidas";
 import { useAuth } from "../../../context/AuthContext";
 import { t } from '../../../i18n';
 import { mensajeDeError } from "../../../services/errores";
@@ -251,20 +252,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     borderWidth: 1,
     borderColor: Colors.divider,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    marginBottom: 15,
+    borderRadius: Medidas.radioCampo,
+    paddingHorizontal: Medidas.rellenoCampo,
+    marginBottom: Medidas.separacionCampos,
     alignItems: "center",
     backgroundColor: Colors.surface,
+    height: Medidas.altoControl,
   },
   inputIcon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    height: 50,
     color: Colors.text,
     fontSize: 16,
+    alignSelf: "stretch",
   },
   passwordToggle: {
     padding: 10,
@@ -280,8 +282,8 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 10,
-    height: 50,
+    borderRadius: Medidas.radioCampo,
+    height: Medidas.altoControl,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,

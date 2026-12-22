@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../../constants/Colors';
+import { Medidas } from '../../constants/Medidas';
 import { useAuth } from '../../context/AuthContext';
 import { avisarCambioGrupo } from '../../modules/groups/navegacion';
 import { gruposService } from '../../services/grupos';
@@ -103,13 +104,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 20,
     borderRadius: 22,
     borderWidth: 1,
   },
   compacto: {
-    minHeight: 34,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 12,
     borderRadius: 18,
   },

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../constants/Medidas';
 import { abrirGrupo, abrirGrupos, useCambiosGrupos } from '../../modules/groups/navegacion';
 import { gruposService } from '../../services/grupos';
 import { t } from '../../i18n';
@@ -49,6 +50,7 @@ const GruposDestacados = ({ usuario }: Props) => {
             <TouchableOpacity
               key={g._id}
               style={styles.chip}
+              hitSlop={AREA_TOQUE_SM}
               onPress={() => abrirGrupo(g._id, g)}
               accessibilityRole="button"
               accessibilityLabel={t('Grupo {nombre}', { nombre: nombreGrupo(g) })}
@@ -57,7 +59,7 @@ const GruposDestacados = ({ usuario }: Props) => {
             </TouchableOpacity>
           ))}
           {resto > 0 ? (
-            <TouchableOpacity style={[styles.chip, styles.chipNeutro]} onPress={() => abrirGrupos({ soloMios: true })} accessibilityRole="button">
+            <TouchableOpacity hitSlop={AREA_TOQUE_SM} style={[styles.chip, styles.chipNeutro]} onPress={() => abrirGrupos({ soloMios: true })} accessibilityRole="button">
               <Text style={[styles.chipTexto, styles.chipTextoNeutro]}>{t('y {n} más', { n: resto })}</Text>
             </TouchableOpacity>
           ) : null}
@@ -104,9 +106,10 @@ const styles = StyleSheet.create({
   chip: {
     maxWidth: 260,
     paddingHorizontal: 12,
-    paddingVertical: 7,
     borderRadius: 16,
     backgroundColor: 'rgba(139, 195, 74, 0.2)',
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipNeutro: {
     backgroundColor: Colors.surfaceGray,

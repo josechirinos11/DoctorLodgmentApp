@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TarjetaGrupo from '../../../components/grupos/TarjetaGrupo';
 import SelectorEspecialidades from '../../../components/SelectorEspecialidades';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { gruposService } from '../../../services/grupos';
@@ -301,9 +302,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -345,12 +346,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.divider,
+    minHeight: Medidas.altoControl,
   },
   entrada: {
     flex: 1,
-    minHeight: 44,
     color: Colors.text,
     fontSize: 15,
+    alignSelf: 'stretch',
   },
   quitar: {
     alignSelf: 'flex-end',

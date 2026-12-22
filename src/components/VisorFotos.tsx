@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 
 // Fotos en grande (URL original), deslizando entre ellas (F5.10; mismo visor que el detalle del
@@ -69,8 +70,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   boton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },

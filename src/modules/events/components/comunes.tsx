@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { t } from '../../../i18n';
 
 // Piezas comunes de las listas de la pestaña Congresos (F4.09): estados de carga, vacío y error,
@@ -87,7 +88,8 @@ export const estilosLista = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   conmutadorActivo: {
     backgroundColor: Colors.primaryDark,
@@ -135,10 +137,11 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   botonSecundarioTexto: {
     color: Colors.primaryDark,

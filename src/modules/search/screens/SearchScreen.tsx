@@ -19,6 +19,7 @@ import MapaZonas from '../../../components/mapa/MapaZonas';
 import SelectorFechas from '../../../components/SelectorFechas';
 import TarjetaAlojamiento from '../../../components/TarjetaAlojamiento';
 import Colors from '../../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../../constants/Medidas';
 import { TEXTO_UBICACION, ubicacionActual } from '../../../hooks/ubicacionActual';
 import { t } from '../../../i18n';
 import { alojamientosService } from '../../../services/alojamientos';
@@ -61,6 +62,7 @@ const Chip = ({ icono, texto, activo, onPress, insignia, etiqueta }: {
 }) => (
   <TouchableOpacity
     style={[styles.chip, activo && styles.chipActivo]}
+    hitSlop={AREA_TOQUE_SM}
     onPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={etiqueta ?? texto}
@@ -326,6 +328,7 @@ const SearchScreen = () => {
             <TouchableOpacity
               key={v}
               style={[styles.conmutadorBoton, vista === v && styles.conmutadorActivo]}
+              hitSlop={AREA_TOQUE_SM}
               onPress={() => verVista(v)}
               accessibilityRole="tab"
               accessibilityState={{ selected: vista === v }}
@@ -448,9 +451,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   botonCerca: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: Medidas.altoControl,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -491,11 +494,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     borderColor: Colors.primaryDark,
@@ -548,7 +552,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   conmutadorActivo: {
     backgroundColor: Colors.primaryDark,
@@ -619,10 +624,11 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   botonSecundarioTexto: {
     color: Colors.primaryDark,
@@ -677,9 +683,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -10,
     right: -6,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
+    borderRadius: Medidas.botonIconoSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.background,

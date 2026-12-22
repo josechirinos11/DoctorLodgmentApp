@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextIn
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 import { anadir, filtrarOpciones, type OpcionLista, quitar } from '../utils/perfil';
 
@@ -159,18 +160,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
     paddingLeft: 12,
     paddingRight: 8,
     borderRadius: 16,
     backgroundColor: Colors.surfaceGray,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipTexto: { fontSize: 14, color: Colors.text },
   boton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 48,
+    height: Medidas.altoControl,
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
@@ -199,8 +201,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     margin: 16,
-    paddingHorizontal: 12,
-    height: 44,
+    paddingHorizontal: Medidas.rellenoCampo,
+    height: Medidas.altoControl,
     borderRadius: 10,
     backgroundColor: Colors.surface,
     borderWidth: 1,

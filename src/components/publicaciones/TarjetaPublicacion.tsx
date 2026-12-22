@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import React, { memo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../../constants/Colors';
+import { Medidas } from '../../constants/Medidas';
 import { publicacionesService } from '../../services/publicaciones';
 import { t } from '../../i18n';
 import type { Especialidad, Publicacion, Usuario } from '../../types';
@@ -280,8 +281,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   opciones: {
-    width: 36,
-    height: 36,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -343,9 +344,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 8,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
   },
   accionTexto: {
     color: Colors.textSecondary,

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { ubicacionActual } from '../hooks/ubicacionActual';
 import { t } from '../i18n';
 import type { Lugar } from '../types';
@@ -251,9 +252,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexDirection: 'row',
     gap: 6,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
     paddingHorizontal: 18,
-    borderRadius: 23,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,
@@ -264,9 +265,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   botonSecundario: {
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
     paddingHorizontal: 18,
-    borderRadius: 23,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -299,12 +300,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buscador: {
+  buscador: { // medida-libre: contenedor del BuscadorLugar, no un campo
     padding: 12,
     gap: 6,
   },
@@ -312,9 +313,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
     paddingHorizontal: 12,
-    borderRadius: 23,
+    borderRadius: Medidas.altoControl / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },

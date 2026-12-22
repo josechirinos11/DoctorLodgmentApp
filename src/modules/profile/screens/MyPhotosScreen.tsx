@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProgresoSubida from '../../../components/ProgresoSubida';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
 import { mensajeDeError } from '../../../services/errores';
@@ -319,9 +320,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -369,9 +370,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 6,
     right: 6,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
+    borderRadius: Medidas.botonIconoSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
@@ -438,8 +439,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   visorBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -462,8 +463,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 24,
+    minHeight: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     backgroundColor: Colors.error,
   },
   visorBorrarTexto: {

@@ -22,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProgresoSubida from '../../../components/ProgresoSubida';
 import Colors from '../../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { elegirPdf, preguntarOrigenDocumento } from '../../../hooks/elegirDocumento';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
@@ -195,11 +196,11 @@ const FilaDocumento = ({ kind, nombre, opcional, documento, subiendo, ocupado, q
       {documento ? (
         <TouchableOpacity
           style={[styles.botonIcono, ocupado && styles.botonInactivo]}
+          hitSlop={AREA_TOQUE_SM}
           onPress={() => quitar(documento)}
           disabled={ocupado}
           accessibilityRole="button"
           accessibilityLabel={t('Quitar: {nombre}', { nombre })}
-          hitSlop={6}
         >
           {quitando ? <ActivityIndicator size="small" color={Colors.error} /> : <Ionicons name="trash-outline" size={18} color={Colors.error} />}
         </TouchableOpacity>
@@ -549,9 +550,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -656,9 +657,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: 36,
+    height: Medidas.altoControlSm,
     paddingHorizontal: 12,
-    borderRadius: 18,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.surfaceGray,
   },
   botonPequenoTexto: {
@@ -670,9 +671,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: 36,
+    height: Medidas.altoControlSm,
     paddingHorizontal: 12,
-    borderRadius: 18,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.primaryDark,
   },
   botonPequenoPrincipalTexto: {
@@ -681,9 +682,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   botonIcono: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
+    borderRadius: Medidas.botonIconoSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(244, 67, 54, 0.08)',
@@ -708,7 +709,7 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   entrada: {
-    minHeight: 50,
+    minHeight: Medidas.altoControl,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -743,7 +744,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   botonPrincipal: {
-    height: 54,
+    height: Medidas.altoControl,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -757,9 +758,9 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     alignSelf: 'flex-start',
-    height: 40,
+    height: Medidas.altoControlSm,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     justifyContent: 'center',
     backgroundColor: Colors.surfaceGray,
   },

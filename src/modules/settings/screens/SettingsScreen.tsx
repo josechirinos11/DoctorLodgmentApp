@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { EnlacesLegales } from '../../../components/legal/Legal';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { usePush } from '../../../context/PushContext';
 import { useIdioma } from '../../../context/IdiomaContext';
 import { useInfoLegal } from '../../../hooks/useInfoLegal';
@@ -221,9 +222,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     backgroundColor: Colors.neumorphicCard,
     alignItems: 'center',
     justifyContent: 'center',

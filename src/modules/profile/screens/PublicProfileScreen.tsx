@@ -21,6 +21,7 @@ import { BloqueadoPorMi, MenuModeracion } from '../../../components/moderacion/M
 import BotonSeguir from '../../../components/seguir/BotonSeguir';
 import { LineaValoracion, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
@@ -491,9 +492,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -593,9 +594,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 20,
-    paddingVertical: 10,
     borderRadius: 22,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   botonPrincipalTexto: {
     color: Colors.textLight,
@@ -604,10 +606,11 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     paddingHorizontal: 20,
-    paddingVertical: 10,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   botonSecundarioTexto: {
     color: Colors.primaryDark,
@@ -745,8 +748,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   visorBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },

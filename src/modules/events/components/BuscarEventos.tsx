@@ -9,6 +9,7 @@ import MapaZonas from '../../../components/mapa/MapaZonas';
 import SelectorFechas from '../../../components/SelectorFechas';
 import TarjetaEvento from '../../../components/TarjetaEvento';
 import Colors from '../../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../../constants/Medidas';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { t } from '../../../i18n';
@@ -43,6 +44,7 @@ const Chip = ({ icono, texto, activo, onPress, insignia, etiqueta }: {
 }) => (
   <TouchableOpacity
     style={[styles.chip, activo && styles.chipActivo]}
+    hitSlop={AREA_TOQUE_SM}
     onPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={etiqueta ?? texto}
@@ -198,6 +200,7 @@ const BuscarEventos = () => {
             <TouchableOpacity
               key={v}
               style={[estilosLista.conmutadorBoton, vista === v && estilosLista.conmutadorActivo]}
+              hitSlop={AREA_TOQUE_SM}
               onPress={() => verVista(v)}
               accessibilityRole="tab"
               accessibilityState={{ selected: vista === v }}
@@ -332,17 +335,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
-    borderRadius: 23,
+    borderRadius: Medidas.altoControl / 2,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
   },
   entrada: {
     flex: 1,
     color: Colors.text,
     fontSize: 15,
-    paddingVertical: 10,
+    paddingVertical: 0,
+    alignSelf: 'stretch',
   },
   ayuda: {
     color: Colors.textSecondary,
@@ -360,11 +364,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     borderColor: Colors.primaryDark,
@@ -445,9 +450,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -10,
     right: -6,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
+    borderRadius: Medidas.botonIconoSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.background,

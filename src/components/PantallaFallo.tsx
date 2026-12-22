@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 import { capturarError } from '../services/capturaErrores';
 
@@ -81,8 +82,9 @@ const styles = StyleSheet.create({
     marginTop: 24,
     backgroundColor: Colors.primary,
     borderRadius: 12,
-    paddingVertical: 12,
     paddingHorizontal: 32,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   textoBoton: {
     color: Colors.secondary,

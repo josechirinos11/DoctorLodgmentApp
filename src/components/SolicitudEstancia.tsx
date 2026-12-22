@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../constants/Medidas';
 import { useAuth } from '../context/AuthContext';
 import { t, tn } from '../i18n';
 import { mensajeDeError } from '../services/errores';
@@ -105,6 +106,7 @@ const Motivos = ({ valor, cambiar }: { valor: MotivoEstancia; cambiar: (m: Motiv
       <TouchableOpacity
         key={m}
         style={[styles.chip, m === valor && styles.chipActivo]}
+        hitSlop={AREA_TOQUE_SM}
         onPress={() => cambiar(m)}
         accessibilityRole="radio"
         accessibilityState={{ checked: m === valor }}
@@ -278,8 +280,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -324,9 +326,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   contadorBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
     alignItems: 'center',
@@ -346,11 +348,12 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     borderColor: Colors.primaryDark,
@@ -402,8 +405,8 @@ const styles = StyleSheet.create({
   boton: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     backgroundColor: Colors.primaryDark,
   },
   botonTexto: {

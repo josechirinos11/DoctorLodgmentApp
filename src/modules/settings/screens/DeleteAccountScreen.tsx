@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import {
   mensajeErrorBaja, QUE_SE_ANONIMIZA, QUE_SE_BORRA, TEXTOS_BAJA,
@@ -170,9 +171,9 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     backgroundColor: Colors.neumorphicCard,
     alignItems: 'center',
     justifyContent: 'center',
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.neumorphicCard,
     borderRadius: 14,
     paddingHorizontal: 14,
-    height: 52,
+    height: Medidas.altoControl,
     borderWidth: 1,
     borderColor: Colors.neumorphicDark,
   },
@@ -276,7 +277,7 @@ const styles = StyleSheet.create({
   botonPeligro: {
     backgroundColor: Colors.error,
     borderRadius: 14,
-    height: 52,
+    height: Medidas.altoControl,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 22,

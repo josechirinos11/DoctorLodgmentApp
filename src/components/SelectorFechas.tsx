@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 import {
   DIAS_SEMANA,
@@ -189,8 +190,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -270,10 +271,11 @@ const styles = StyleSheet.create({
   botonSecundario: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   botonSecundarioTexto: {
     color: Colors.primaryDark,
@@ -283,9 +285,10 @@ const styles = StyleSheet.create({
   botonPrincipal: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   botonPrincipalTexto: {
     color: Colors.textLight,

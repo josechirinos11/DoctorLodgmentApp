@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t, tn } from '../i18n';
 import { referenciasService } from '../services/referencias';
 import type { EstanciaConDatos, ReferenciaConAutor, RolEstancia, Subpuntuacion, UsuarioPublico } from '../types';
@@ -531,12 +532,12 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   cabeceraTitulo: { color: Colors.text, fontSize: 18, fontWeight: '700' },
-  icono: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  icono: { width: Medidas.botonIcono, height: Medidas.botonIcono, alignItems: 'center', justifyContent: 'center' },
   contenido: { padding: 16, gap: 18 },
   grupo: { gap: 8 },
   grupoTitulo: { color: Colors.text, fontSize: 16, fontWeight: '700' },
   entrada: {
-    minHeight: 120,
+    minHeight: Medidas.altoMultilinea,
     borderWidth: 1,
     borderColor: Colors.divider,
     borderRadius: 12,
@@ -552,9 +553,9 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonPrincipalTexto: { color: Colors.textLight, fontSize: 16, fontWeight: '600' },
   inactivo: { opacity: 0.6 },
@@ -563,9 +564,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.primaryDark,
   },
   botonRellenoTexto: { color: Colors.textLight, fontSize: 14, fontWeight: '600' },
@@ -574,9 +575,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 14,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },

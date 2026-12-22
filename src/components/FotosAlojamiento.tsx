@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Image, PixelRatio, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../constants/Medidas';
 import { useSubidaImagen } from '../hooks/useSubidaImagen';
 import { t } from '../i18n';
 import { alojamientosService } from '../services/alojamientos';
@@ -41,9 +42,9 @@ const BotonIcono = ({ icono, etiqueta, onPress, disabled, color = Colors.text }:
 }) => (
   <TouchableOpacity
     style={[styles.botonIcono, disabled && styles.inactivo]}
+    hitSlop={AREA_TOQUE_SM}
     onPress={onPress}
     disabled={disabled}
-    hitSlop={4}
     accessibilityRole="button"
     accessibilityLabel={etiqueta}
     accessibilityState={{ disabled: Boolean(disabled) }}
@@ -289,9 +290,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   botonIcono: {
-    width: 40,
-    height: 36,
-    borderRadius: 18,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
+    borderRadius: Medidas.botonIconoSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.background,
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
+    height: Medidas.altoControl,
     borderRadius: 12,
     borderWidth: 2,
     borderStyle: 'dashed',

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 import { geoService } from '../services/geo';
 import type { Lugar } from '../types';
@@ -221,13 +222,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.divider,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
   },
   entrada: {
     flex: 1,
     color: Colors.text,
     fontSize: 15,
-    paddingVertical: 10,
+    paddingVertical: 0,
+    alignSelf: 'stretch',
   },
   error: {
     color: Colors.error,

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { t, tn } from '../i18n';
 import { alojamientosService } from '../services/alojamientos';
 import { mensajeDeError } from '../services/errores';
@@ -366,8 +367,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -466,7 +467,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   entrada: {
-    minHeight: 48,
+    minHeight: Medidas.altoControl,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -483,8 +484,8 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: 6,
-    height: 46,
-    borderRadius: 23,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,
@@ -496,8 +497,8 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     paddingHorizontal: 18,
-    height: 46,
-    borderRadius: 23,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

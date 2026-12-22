@@ -7,6 +7,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../constants/Medidas';
 import { useAuth } from '../../context/AuthContext';
 import { avisarBloqueo, moderacionService } from '../../services/moderacion';
 import { t } from '../../i18n';
@@ -115,8 +116,8 @@ export function MenuModeracion({ etiqueta, estilo, tamano = 22, color = Colors.t
     <>
       <TouchableOpacity
         style={[styles.botonMenu, estilo]}
+        hitSlop={AREA_TOQUE_SM}
         onPress={() => abrir(objetivo)}
-        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={etiqueta ?? etiquetaMasOpciones(objetivo.tipo)}
       >
@@ -440,8 +441,8 @@ export function BloqueadoPorMi({ usuarioId, nombre, alDesbloquear, estilo }: {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   botonMenu: {
-    minWidth: 32,
-    minHeight: 32,
+    minWidth: Medidas.botonIconoSm,
+    minHeight: Medidas.botonIconoSm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -552,7 +553,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   entrada: {
-    minHeight: 90,
+    minHeight: Medidas.altoMultilinea,
     maxHeight: 160,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -587,8 +588,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     backgroundColor: Colors.primaryDark,
     marginTop: 8,
   },
@@ -604,9 +605,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'center',
     gap: 8,
-    minHeight: 44,
+    minHeight: Medidas.altoControlSm,
     paddingHorizontal: 22,
-    borderRadius: 22,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
   },

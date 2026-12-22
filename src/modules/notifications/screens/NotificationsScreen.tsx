@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat } from '../../../context/ChatContext';
 import { useNotificaciones } from '../../../context/NotificacionesContext';
@@ -323,8 +324,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },

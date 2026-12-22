@@ -5,6 +5,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { t } from '../../../i18n';
 import BuscarEventos from '../components/BuscarEventos';
 import { MARGEN } from '../components/comunes';
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingLeft: 10,
     paddingRight: 14,
-    height: 38,
-    borderRadius: 19,
+    height: Medidas.altoControlSm,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.primaryDark,
   },
   proponerTexto: {
@@ -124,8 +125,9 @@ const styles = StyleSheet.create({
   pestana: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
     borderRadius: 17,
+    minHeight: Medidas.altoControlSm,
+    justifyContent: 'center',
   },
   pestanaActiva: {
     backgroundColor: Colors.background,

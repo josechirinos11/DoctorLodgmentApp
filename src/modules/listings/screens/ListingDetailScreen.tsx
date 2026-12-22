@@ -28,6 +28,7 @@ import MapaZona from '../../../components/mapa/MapaZona';
 import SolicitudEstancia from '../../../components/SolicitudEstancia';
 import { BarrasSubpuntuaciones, Estrellas, MediaValoracion, TarjetaValoracion } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
 import { eventosService } from '../../../services/eventos';
@@ -798,9 +799,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -1043,9 +1044,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonPrincipalTexto: {
     color: Colors.textLight,
@@ -1058,10 +1059,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 20,
-    paddingVertical: 12,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonSecundarioTexto: {
     color: Colors.primaryDark,
@@ -1082,8 +1083,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   visorBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { abrirPaginaLegal, EnlacesLegales } from '../../../components/legal/Legal';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useInfoLegal } from '../../../hooks/useInfoLegal';
 import { cuentaService } from '../../../services/cuenta';
 import { mensajeDeError } from '../../../services/errores';
@@ -179,9 +180,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.neumorphicBase,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     backgroundColor: Colors.neumorphicCard,
     alignItems: 'center',
     justifyContent: 'center',
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     letterSpacing: 0.3,
   },
-  actionButton: {
+  actionButton: { // medida-libre: fila de menú (icono, título y descripción), no un botón de formulario
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.neumorphicCard,

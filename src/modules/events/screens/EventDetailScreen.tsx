@@ -24,6 +24,7 @@ import { MenuModeracion } from '../../../components/moderacion/Moderacion';
 import MapaZonas from '../../../components/mapa/MapaZonas';
 import TarjetaAlojamiento from '../../../components/TarjetaAlojamiento';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
@@ -693,9 +694,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -780,9 +781,9 @@ const styles = StyleSheet.create({
   opcionTextoActiva: { color: Colors.textLight, fontWeight: '700' },
   contador: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   contadorBoton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
     alignItems: 'center',
@@ -802,7 +803,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 46,
+    minHeight: Medidas.altoControl,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
   },
@@ -813,10 +814,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 20,
-    paddingVertical: 11,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
   },
   botonSecundarioTexto: { color: Colors.primaryDark, fontSize: 15, fontWeight: '600' },
   inactivo: { opacity: 0.45 },

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SelectorEspecialidades from '../../../components/SelectorEspecialidades';
 import FilaMedico from '../../../components/seguir/FilaMedico';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
@@ -229,9 +230,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -265,12 +266,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.divider,
+    minHeight: Medidas.altoControl,
   },
   entrada: {
     flex: 1,
-    minHeight: 44,
     color: Colors.text,
     fontSize: 15,
+    alignSelf: 'stretch',
   },
   enlace: {
     color: Colors.primaryDark,

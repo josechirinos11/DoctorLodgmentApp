@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import TarjetaEvento from '../../../components/TarjetaEvento';
 import Colors from '../../../constants/Colors';
+import { AREA_TOQUE_SM } from '../../../constants/Medidas';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { t } from '../../../i18n';
@@ -62,6 +63,7 @@ const EventosQueVoy = ({ alVerTodos }: { alVerTodos: () => void }) => {
             <TouchableOpacity
               key={p}
               style={[estilosLista.conmutadorBoton, period === p && estilosLista.conmutadorActivo]}
+              hitSlop={AREA_TOQUE_SM}
               onPress={() => setPeriod(p)}
               accessibilityRole="tab"
               accessibilityState={{ selected: period === p }}

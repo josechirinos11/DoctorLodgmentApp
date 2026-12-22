@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TouchableOpaci
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { usePush } from '../../../context/PushContext';
 import { t } from '../../../i18n';
@@ -202,8 +203,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },

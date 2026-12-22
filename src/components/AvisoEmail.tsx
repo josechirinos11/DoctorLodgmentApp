@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../constants/Colors';
+import { Medidas } from '../constants/Medidas';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/auth';
 import { idiomaActual, t } from '../i18n';
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
   texto: { flex: 1, fontSize: 13, lineHeight: 18, color: Colors.secondary },
   negrita: { fontWeight: '700' },
   acciones: { flexDirection: 'row', gap: 8 },
-  boton: { flex: 1, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  boton: { flex: 1, height: Medidas.altoControlSm, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   botonPrincipal: { backgroundColor: Colors.primary },
   botonSecundario: { backgroundColor: Colors.surfaceGray },
   botonTexto: { fontSize: 13, fontWeight: '600', color: Colors.secondary },

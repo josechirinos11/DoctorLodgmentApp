@@ -12,6 +12,7 @@ import { MenuModeracion } from '../../../components/moderacion/Moderacion';
 import TarjetaPublicacion from '../../../components/publicaciones/TarjetaPublicacion';
 import VisorFotos from '../../../components/VisorFotos';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { useComentarios } from '../../../hooks/useComentarios';
@@ -428,9 +429,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -491,8 +492,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   comentarioBorrar: {
-    width: 32,
-    height: 32,
+    width: Medidas.botonIconoSm,
+    height: Medidas.botonIconoSm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -526,12 +527,12 @@ const styles = StyleSheet.create({
   },
   entrada: {
     flex: 1,
-    minHeight: 44,
+    minHeight: Medidas.altoControlSm,
     maxHeight: 120,
     paddingHorizontal: 14,
     paddingTop: 11,
     paddingBottom: 11,
-    borderRadius: 22,
+    borderRadius: Medidas.altoControlSm / 2,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
@@ -539,9 +540,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   enviar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,

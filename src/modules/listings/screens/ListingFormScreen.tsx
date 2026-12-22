@@ -24,6 +24,7 @@ import SelectorFechas from '../../../components/SelectorFechas';
 import SelectorLista from '../../../components/SelectorLista';
 import SelectorUbicacion from '../../../components/SelectorUbicacion';
 import Colors from '../../../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { alojamientosService } from '../../../services/alojamientos';
 import { mensajeDeError } from '../../../services/errores';
@@ -132,6 +133,7 @@ const Opciones = <T extends string>({ etiqueta, opciones, elegidas, alPulsar, un
           <TouchableOpacity
             key={o.valor}
             style={[styles.chip, activa && styles.chipActivo]}
+            hitSlop={AREA_TOQUE_SM}
             onPress={() => alPulsar(o.valor)}
             accessibilityRole={unica ? 'radio' : 'checkbox'}
             accessibilityState={unica ? { selected: activa } : { checked: activa }}
@@ -722,9 +724,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -810,7 +812,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   entrada: {
-    minHeight: 50,
+    minHeight: Medidas.altoControl,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -821,7 +823,7 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   entradaMultilinea: {
-    minHeight: 120,
+    minHeight: Medidas.altoMultilinea,
     textAlignVertical: 'top',
   },
   ayuda: {
@@ -840,9 +842,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   contadorBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -866,11 +868,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     backgroundColor: Colors.primaryDark,
@@ -920,7 +923,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 50,
+    minHeight: Medidas.altoControl,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
@@ -952,16 +955,16 @@ const styles = StyleSheet.create({
   },
   botonPrincipal: {
     flex: 1,
-    height: 50,
-    borderRadius: 25,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,
   },
   botonPrincipalSuelto: {
     paddingHorizontal: 24,
-    height: 50,
-    borderRadius: 25,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,
@@ -973,8 +976,8 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     paddingHorizontal: 22,
-    height: 50,
-    borderRadius: 25,
+    height: Medidas.altoControl,
+    borderRadius: Medidas.altoControl / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

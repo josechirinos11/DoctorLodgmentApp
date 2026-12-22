@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../constants/Medidas';
 import { t, tn } from '../i18n';
 import { SERVICIOS, TIPOS_ALOJAMIENTO } from '../types';
 import { alternar, type Busqueda, MAX_HUESPEDES, type Orden, RADIOS_KM, TEXTO_SERVICIO } from '../utils/busqueda';
@@ -27,6 +28,7 @@ const VACIOS: Pick<Filtros, 'guests' | 'tipos' | 'servicios' | 'valoracion'> = {
 const Chip = ({ texto, activo, onPress }: { texto: string; activo: boolean; onPress: () => void }) => (
   <TouchableOpacity
     style={[styles.chip, activo && styles.chipActivo]}
+    hitSlop={AREA_TOQUE_SM}
     onPress={onPress}
     accessibilityRole="checkbox"
     accessibilityState={{ checked: activo }}
@@ -167,14 +169,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
   limpiar: {
-    minWidth: 44,
-    height: 44,
+    minWidth: Medidas.altoControlSm,
+    height: Medidas.altoControlSm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -210,11 +212,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 14,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     borderColor: Colors.primaryDark,
@@ -234,9 +237,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   redondo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     borderWidth: 1,
     borderColor: Colors.divider,
     alignItems: 'center',
@@ -259,9 +262,10 @@ const styles = StyleSheet.create({
   },
   botonPrincipal: {
     alignItems: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   botonPrincipalTexto: {
     color: Colors.textLight,

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import AvatarUsuario from '../../../components/AvatarUsuario';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import {
@@ -425,10 +426,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 16,
-    paddingVertical: 16,
     borderRadius: 12,
     backgroundColor: 'rgba(255, 59, 48, 0.1)',
     gap: 8,
+    minHeight: Medidas.altoControl,
   },
   logoutText: {
     color: Colors.error,

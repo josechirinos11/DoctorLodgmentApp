@@ -5,6 +5,7 @@ import { ActivityIndicator, BackHandler, Image, ScrollView, StyleSheet, Text, To
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '../../constants/Colors';
+import { Medidas } from '../../constants/Medidas';
 import { useAuth } from '../../context/AuthContext';
 import { useInfoLegal } from '../../hooks/useInfoLegal';
 import { t } from '../../i18n';
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
   boton: {
     backgroundColor: Colors.primary,
     borderRadius: 12,
-    height: 52,
+    height: Medidas.altoControl,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,

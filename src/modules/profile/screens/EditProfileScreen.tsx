@@ -22,6 +22,7 @@ import ProgresoSubida from '../../../components/ProgresoSubida';
 import SelectorEspecialidades from '../../../components/SelectorEspecialidades';
 import SelectorLista from '../../../components/SelectorLista';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
 import { mensajeDeError } from '../../../services/errores';
@@ -378,9 +379,9 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   headerBoton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surface,
@@ -391,10 +392,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   guardarCabecera: {
-    minWidth: 92,
-    height: 40,
+    minWidth: 92, // medida-libre: ancho fijo para que no salte al cambiar «Guardar» por el indicador
+    height: Medidas.altoControlSm,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.primaryDark,
@@ -461,7 +462,7 @@ const styles = StyleSheet.create({
   entrada: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 50,
+    minHeight: Medidas.altoControl,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.divider,
@@ -511,9 +512,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 40,
+    height: Medidas.altoControlSm,
     paddingHorizontal: 14,
-    borderRadius: 20,
+    borderRadius: Medidas.altoControlSm / 2,
     backgroundColor: Colors.surfaceGray,
   },
   botonSecundarioTexto: {
@@ -522,7 +523,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   botonPrincipal: {
-    height: 54,
+    height: Medidas.altoControl,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

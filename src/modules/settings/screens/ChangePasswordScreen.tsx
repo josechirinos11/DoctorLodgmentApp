@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
+import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
 import {
   CAMBIO_VACIO,
@@ -270,9 +271,9 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     backgroundColor: Colors.neumorphicCard,
     alignItems: 'center',
     justifyContent: 'center',
@@ -286,9 +287,9 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   backButtonContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    borderRadius: Medidas.botonIcono / 2,
     backgroundColor: Colors.neumorphicBase,
     // Sombra clara (arriba y izquierda) - efecto neumórfico
     shadowColor: Colors.neumorphicLight,
@@ -337,13 +338,16 @@ const styles = StyleSheet.create({
   passwordInput: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingVertical: 14,
     color: Colors.neumorphicText,
     fontSize: 16,
+    height: Medidas.altoControl,
   },
   eyeButton: {
-    padding: 16,
     borderRadius: 8,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   caja: {
     flexDirection: 'row',
@@ -371,11 +375,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    padding: 12,
     marginTop: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.primary,
+    paddingHorizontal: 12,
+    minHeight: Medidas.altoControl,
   },
   botonSecundarioTexto: {
     color: Colors.primary,
@@ -388,8 +393,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primary,
     borderRadius: 12,
-    padding: 16,
-    minHeight: 56,
+    paddingHorizontal: 16,
+    minHeight: Medidas.altoControl,
     marginTop: 32,
     gap: 8,
     shadowColor: Colors.primaryDark,

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { AREA_TOQUE_SM, Medidas } from '../constants/Medidas';
 import { t } from '../i18n';
 import { MODALIDADES_EVENTO, TIPOS_EVENTO } from '../types';
 import { alternar } from '../utils/busqueda';
@@ -29,6 +30,7 @@ const VACIOS: FiltrosPanelEventos = { country: '', specialty: [], languages: [],
 const Chip = ({ texto, activo, onPress }: { texto: string; activo: boolean; onPress: () => void }) => (
   <TouchableOpacity
     style={[styles.chip, activo && styles.chipActivo]}
+    hitSlop={AREA_TOQUE_SM}
     onPress={onPress}
     accessibilityRole="checkbox"
     accessibilityState={{ checked: activo }}
@@ -154,14 +156,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   icono: {
-    width: 44,
-    height: 44,
+    width: Medidas.botonIcono,
+    height: Medidas.botonIcono,
     alignItems: 'center',
     justifyContent: 'center',
   },
   limpiar: {
-    minWidth: 44,
-    height: 44,
+    minWidth: Medidas.altoControlSm,
+    height: Medidas.altoControlSm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -192,10 +194,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.divider,
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
     fontSize: 16,
     color: Colors.text,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   chips: {
     flexDirection: 'row',
@@ -207,11 +210,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 14,
-    paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.divider,
     backgroundColor: Colors.surface,
+    minHeight: Medidas.altoChip,
+    justifyContent: 'center',
   },
   chipActivo: {
     borderColor: Colors.primaryDark,
@@ -232,9 +236,10 @@ const styles = StyleSheet.create({
   },
   botonPrincipal: {
     alignItems: 'center',
-    paddingVertical: 13,
     borderRadius: 24,
     backgroundColor: Colors.primaryDark,
+    minHeight: Medidas.altoControl,
+    justifyContent: 'center',
   },
   botonPrincipalTexto: {
     color: Colors.textLight,
