@@ -7,7 +7,7 @@ Este archivo documenta las dependencias necesarias para ejecutar la aplicación 
 Ejecutar el siguiente comando en el directorio raíz del proyecto:
 
 ```bash
-npm install @react-native-async-storage/async-storage axios expo-location react-native-maps
+npm install
 ```
 
 ## Dependencias principales
@@ -15,43 +15,7 @@ npm install @react-native-async-storage/async-storage axios expo-location react-
 1. **@react-native-async-storage/async-storage**: Para almacenamiento persistente de datos como tokens JWT.
 2. **axios**: Cliente HTTP para realizar solicitudes a la API.
 3. **expo-location**: Para acceder a la ubicación del dispositivo.
-4. **react-native-maps**: Para integrar mapas interactivos en la aplicación.
-
-## Configuración adicional
-
-### Para react-native-maps (Android)
-
-Asegúrate de que tu archivo `app.json` tenga la siguiente configuración:
-
-```json
-{
-  "expo": {
-    "android": {
-      "config": {
-        "googleMaps": {
-          "apiKey": "TU_API_KEY_DE_GOOGLE_MAPS"
-        }
-      }
-    }
-  }
-}
-```
-
-### Para react-native-maps (iOS)
-
-Para iOS, agrega en `app.json`:
-
-```json
-{
-  "expo": {
-    "ios": {
-      "config": {
-        "googleMapsApiKey": "TU_API_KEY_DE_GOOGLE_MAPS"
-      }
-    }
-  }
-}
-```
+4. Mapas: Leaflet + OpenStreetMap dentro de `react-native-webview` (F2.09), sin clave de Google Maps. `react-native-maps` se quitó en F10.01 porque no se usaba.
 
 ## Preparación del logo
 

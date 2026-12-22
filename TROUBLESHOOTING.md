@@ -25,19 +25,8 @@ Si al iniciar la aplicación aparecen errores relacionados con módulos faltante
   ```
 - Para instalar dependencias específicas:
   ```bash
-  npm install @react-native-async-storage/async-storage axios expo-location react-native-maps
+  npm install @react-native-async-storage/async-storage axios expo-location
   ```
-
-### 3. Error: Cannot find module 'react-native-maps'
-
-Este error ocurre cuando no se ha instalado correctamente la dependencia de mapas.
-
-**Solución:**
-- Instala react-native-maps:
-  ```bash
-  npm install react-native-maps
-  ```
-- Si estás usando un emulador de Android, asegúrate de tener Google Play Services instalado.
 
 ### 4. Problemas con PowerShell y la ejecución de scripts
 

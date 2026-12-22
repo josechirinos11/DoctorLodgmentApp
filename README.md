@@ -66,6 +66,24 @@ La app está en **español e inglés** (inglés británico), con los mismos crit
 - `npm run i18n` (y `npm test`, vía `test/i18n.test.mjs`) revisa todo el código con el compilador de TypeScript: cada `t()` tiene traducción con las mismas `{llaves}`, ningún `t()` se ejecuta al cargar un módulo y no quedan textos visibles sin traducir (texto en JSX, `placeholder`, `accessibilityLabel`, `Alert.alert`…). Si una cadena que parece española no es texto visible (un `code`, un valor que se envía a la API), se marca con `// i18n-ignorar` en su línea.
 - Pruebas: las de componentes van en español (`preparar.tsx` simula un dispositivo `es-ES`); para probar en inglés, `fijarIdioma('en')` antes de montar y volver a `'es'` al terminar (ver `test/componentes/idiomas.test.tsx`).
 
+## Permisos y privacidad (F10.01)
+
+La app solo pide estos permisos, siempre en el momento de usarlos:
+
+| Permiso | Cuándo se pide | iOS (`Info.plist`) | Android |
+|---|---|---|---|
+| Cámara | Al elegir «Hacer foto» (perfil, documentos, alojamientos, chat, publicaciones) | `NSCameraUsageDescription` (plugin `expo-image-picker`) | `CAMERA` |
+| Fotos | Solo en sistemas antiguos: el selector de fotos del sistema no necesita permiso | `NSPhotoLibraryUsageDescription` | ninguno (selector de fotos de Android) |
+| Ubicación mientras se usa | Al pulsar «Cerca de mí» (no se guarda) | `NSLocationWhenInUseUsageDescription` (plugin `expo-location`, sin «siempre») | `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` |
+| Notificaciones | Desde la tarjeta «Activa las notificaciones» de Inicio o Ajustes | (sin texto: lo pide el sistema) | `POST_NOTIFICATIONS` |
+
+- Los textos de iOS están en español en `app.json` (plugins) y por idioma en `locales/es.json` y `locales/en.json`: **cambiarlos en los tres sitios a la vez**.
+- `android.blockedPermissions` de `app.json` quita del manifiesto los permisos que añaden las librerías y la app no usa (almacenamiento, `READ_MEDIA_*`, micrófono, ubicación en segundo plano, biometría, ventana flotante, install referrer). `expo-secure-store` va con `faceIDPermission: false` (no se usa Face ID). Si una función nueva necesita uno de ellos, quitarlo de la lista y añadir su texto.
+- `ios.infoPlist.ITSAppUsesNonExemptEncryption: false`: la app solo usa el cifrado estándar del sistema (HTTPS), así que App Store Connect no pide documentación de exportación.
+- `ios.privacyManifests` (manifiesto de privacidad de Apple, `PrivacyInfo.xcprivacy`): sin seguimiento; datos recogidos iguales a la ficha «Privacidad de la app» del plan de tiendas (`implementaciones/doctorlodgment/2026-12-22-publicar-tiendas/`, §5.4) y a `DoctorLodgment_VPS/legal/datos.json`; y los motivos de las «required reason APIs» que usan React Native, los módulos de Expo y Sentry (`UserDefaults`, `FileTimestamp`, `SystemBootTime`, `DiskSpace`). Si se añade una librería nativa, revisar su `PrivacyInfo.xcprivacy` (`find node_modules -name PrivacyInfo.xcprivacy`) y sumar sus tipos y motivos; si se añade analítica o se cambian los datos recogidos, actualizar también las fichas de las tiendas y `legal/datos.json`.
+- Comprobación: `npx expo prebuild --platform android --clean` y revisar `android/app/src/main/AndroidManifest.xml` (los bloqueados salen con `tools:node="remove"`); `npx expo prebuild --platform ios --no-install` genera `ios/DoctorLodgment/Info.plist` y `PrivacyInfo.xcprivacy`.
+- Solo iPhone (`ios.supportsTablet: false`) en la primera versión: evita las capturas y la revisión en iPad.
+
 ## Medidas de los controles (F9.13)
 
 Todas las pantallas usan las medidas comunes de `src/constants/Medidas.ts` (mismo criterio que la web, F9.12, con los mínimos táctiles del móvil: 44 pt iOS / 48 dp Android):
