@@ -126,6 +126,6 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const useChat = () => {
   const context = useContext(ChatContext);
-  if (context === undefined) throw new Error('useChat debe usarse dentro de ChatProvider');
+  if (context === undefined) throw new Error('useChat debe usarse dentro de ChatProvider'); // i18n-ignorar (error de programación, no se muestra)
   return context;
 };

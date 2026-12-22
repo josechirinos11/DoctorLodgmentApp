@@ -6,9 +6,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../../constants/Colors';
 import { publicacionesService } from '../../services/publicaciones';
+import { t, tn } from '../../i18n';
 import type { Publicacion } from '../../types';
 import {
-  esPublicacionNoDisponible, MAX_TEXTO_PUBLICACION, mensajeErrorEditar, PUBLICACION_NO_DISPONIBLE, validarEdicion,
+  esPublicacionNoDisponible, MAX_TEXTO_PUBLICACION, mensajeErrorEditar, textoPublicacionNoDisponible, validarEdicion,
 } from '../../utils/publicaciones';
 
 // Editar el texto de una publicación propia (F5.10, PUT /posts/:id): las fotos, el evento y el grupo
@@ -52,7 +53,7 @@ const EditarPublicacion = ({ publicacion, alGuardar, alDesaparecer, alCerrar }: 
     } catch (e) {
       if (esPublicacionNoDisponible(e)) {
         alDesaparecer(publicacion._id);
-        setError(PUBLICACION_NO_DISPONIBLE);
+        setError(textoPublicacionNoDisponible());
       } else {
         setError(mensajeErrorEditar(e));
       }
@@ -66,28 +67,28 @@ const EditarPublicacion = ({ publicacion, alGuardar, alDesaparecer, alCerrar }: 
     <Modal visible={publicacion !== null} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <View style={styles.cabecera}>
-          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.cabeceraTitulo} accessibilityRole="header">Editar publicación</Text>
+          <Text style={styles.cabeceraTitulo} accessibilityRole="header">{t('Editar publicación')}</Text>
           <View style={styles.icono} />
         </View>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-            <Text style={styles.tenue}>Solo se puede cambiar el texto. Para cambiar las fotos, el evento o el grupo, bórrala y vuelve a publicar.</Text>
+            <Text style={styles.tenue}>{t('Solo se puede cambiar el texto. Para cambiar las fotos, el evento o el grupo, bórrala y vuelve a publicar.')}</Text>
             <TextInput
               style={styles.entrada}
               multiline
               maxLength={MAX_TEXTO_PUBLICACION + 200}
               value={texto}
               onChangeText={setTexto}
-              accessibilityLabel="Texto de la publicación"
+              accessibilityLabel={t('Texto de la publicación')}
               textAlignVertical="top"
               autoFocus
             />
             {quedan < 300 ? (
               <Text style={[styles.pequeno, quedan < 0 && styles.error]}>
-                {quedan < 0 ? `Sobran ${-quedan} caracteres` : `Quedan ${quedan} caracteres`}
+                {quedan < 0 ? tn(-quedan, 'Sobra 1 carácter', 'Sobran {n} caracteres') : tn(quedan, 'Queda 1 carácter', 'Quedan {n} caracteres')}
               </Text>
             ) : null}
             {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
@@ -101,7 +102,7 @@ const EditarPublicacion = ({ publicacion, alGuardar, alDesaparecer, alCerrar }: 
               accessibilityState={{ disabled: ocupado, busy: ocupado }}
             >
               {ocupado ? <ActivityIndicator size="small" color={Colors.textLight} /> : null}
-              <Text style={styles.botonPrincipalTexto}>{ocupado ? 'Guardando…' : 'Guardar'}</Text>
+              <Text style={styles.botonPrincipalTexto}>{ocupado ? t('Guardando…') : t('Guardar')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

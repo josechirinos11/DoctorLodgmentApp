@@ -271,3 +271,18 @@ test('tiempoReal: reparte también las notificaciones nuevas y leídas (para F6.
   sockets[0].emitir('notificacion:leida', { ids: null, readAt: 'x', noLeidas: 0 });
   assert.deepEqual(recibidos, [['nueva', 'n1'], ['leida', 0]]);
 });
+
+test('en inglés (F9.11): textos, días y validación del chat', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  const chat = await import('../src/utils/chat.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  const ahora = new Date(2026, 11, 22, 12, 0);
+  assert.equal(chat.etiquetaNoLeidos(1), '1 unread message');
+  assert.equal(chat.etiquetaNoLeidos(3), '3 unread messages');
+  assert.equal(chat.textoUltimoMensaje({ content: '', image: true, mio: true }), 'You: Photo');
+  assert.equal(chat.horaConversacion(new Date(2026, 11, 21, 9, 0).toISOString(), ahora), 'yesterday');
+  assert.equal(chat.horaConversacion(new Date(2026, 11, 19, 9, 0).toISOString(), ahora), 'Sat');
+  assert.equal(chat.horaMensaje(new Date(2026, 10, 3, 9, 5).toISOString(), ahora), '3 Nov 09:05');
+  assert.equal(chat.validarMensaje('', false), 'Write a message or attach an image.');
+});

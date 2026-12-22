@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
 import { type MensajeDelMapa, type Punto, type PuntoMapa, RADIO_ZONA_M, VISTA_INICIAL, ZOOM_ZONAS } from '../../utils/mapa';
 import { LEAFLET_CSS, LEAFLET_JS } from './leaflet.generado';
 import MapaWeb, { type MapaWebRef, TESELAS } from './MapaWeb';
@@ -30,11 +31,10 @@ type Props = {
   sede?: Punto | null;
 };
 
-const ETIQUETA = 'Mapa de los alojamientos encontrados (zonas aproximadas)';
-
 const MapaZonas = ({
-  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta = ETIQUETA, exactos = false, sede = null,
+  puntos, encuadre, cerca, claveBusqueda, seleccionado, alSeleccionar, alMover, estatico = false, etiqueta: propia, exactos = false, sede = null,
 }: Props) => {
+  const etiqueta = propia ?? t('Mapa de los alojamientos encontrados (zonas aproximadas)');
   const web = useRef<MapaWebRef>(null);
   const [listo, setListo] = useState(false);
   const encuadrada = useRef<string | null>(null);

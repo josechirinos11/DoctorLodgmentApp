@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 
 import Colors from '../constants/Colors';
 import { usePush } from '../context/PushContext';
+import { t } from '../i18n';
 
 // «Activa las notificaciones» (F6.10): explica para qué sirven ANTES de mostrar el diálogo del
 // sistema, que solo sale al pulsar «Activar». Se ve en Inicio con sesión mientras el permiso no se
@@ -28,10 +29,9 @@ const AvisoPush = () => {
     <View style={styles.caja} accessibilityRole="summary">
       <Ionicons name="notifications-outline" size={22} color={Colors.primaryDark} />
       <View style={styles.cuerpo}>
-        <Text style={styles.titulo}>Activa las notificaciones</Text>
+        <Text style={styles.titulo}>{t('Activa las notificaciones')}</Text>
         <Text style={styles.texto}>
-          Te avisaremos de los mensajes nuevos, de las solicitudes y cambios de tus estancias, de tus eventos y de quién
-          comenta tus publicaciones, aunque no tengas la app abierta.
+          {t('Te avisaremos de los mensajes nuevos, de las solicitudes y cambios de tus estancias, de tus eventos y de quién comenta tus publicaciones, aunque no tengas la app abierta.')}
         </Text>
         <View style={styles.acciones}>
           <TouchableOpacity
@@ -39,9 +39,9 @@ const AvisoPush = () => {
             onPress={pulsarActivar}
             disabled={enCurso}
             accessibilityRole="button"
-            accessibilityLabel="Activar las notificaciones"
+            accessibilityLabel={t('Activar las notificaciones')}
           >
-            {enCurso ? <ActivityIndicator size="small" color={Colors.secondary} /> : <Text style={styles.botonTexto}>Activar</Text>}
+            {enCurso ? <ActivityIndicator size="small" color={Colors.secondary} /> : <Text style={styles.botonTexto}>{t('Activar')}</Text>}
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.boton, styles.botonSecundario]}
@@ -49,7 +49,7 @@ const AvisoPush = () => {
             disabled={enCurso}
             accessibilityRole="button"
           >
-            <Text style={styles.botonTexto}>Ahora no</Text>
+            <Text style={styles.botonTexto}>{t('Ahora no')}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -20,6 +20,7 @@ import { useNotificaciones } from '../../../context/NotificacionesContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useFeed } from '../../../hooks/useFeed';
 import { useOpcionesPublicacion } from '../../../hooks/useOpcionesPublicacion';
+import { t } from '../../../i18n';
 import type { Publicacion } from '../../../types';
 import { textoGlobo } from '../../../utils/chat';
 import { etiquetaNotificaciones } from '../../../utils/notificaciones';
@@ -72,7 +73,7 @@ const HomeScreen = () => {
   const catalogo = especialidades.lista;
 
   const abrirFoto = useCallback((p: Publicacion, indice: number) => {
-    setVisor({ fotos: p.images.map((i) => i.url), inicio: indice, titulo: `la publicación de ${nombreCompleto(p.author) || 'un médico'}` });
+    setVisor({ fotos: p.images.map((i) => i.url), inicio: indice, titulo: t('la publicación de {nombre}', { nombre: nombreCompleto(p.author) || t('un médico') }) });
   }, []);
 
   const renderItem: ListRenderItem<Publicacion> = useCallback(
@@ -101,17 +102,17 @@ const HomeScreen = () => {
       {/* Pide el permiso de notificaciones explicando para qué (F6.10). */}
       <AvisoPush />
       {motivo ? (
-        <AvisoVerificacion accion="publicar en el feed" />
+        <AvisoVerificacion accion={t('publicar en el feed')} />
       ) : (
         <Pressable
           style={styles.publicar}
           onPress={() => abrirPublicar()}
           accessibilityRole="button"
-          accessibilityLabel="Publicar"
-          accessibilityHint="Abre el formulario para escribir y añadir fotos"
+          accessibilityLabel={t('Publicar')}
+          accessibilityHint={t('Abre el formulario para escribir y añadir fotos')}
         >
           <AvatarUsuario usuario={user} tamano={40} />
-          <Text style={styles.publicarTexto} numberOfLines={1}>¿Qué quieres compartir?</Text>
+          <Text style={styles.publicarTexto} numberOfLines={1}>{t('¿Qué quieres compartir?')}</Text>
           <Ionicons name="images-outline" size={22} color={Colors.primaryDark} />
         </Pressable>
       )}
@@ -121,10 +122,10 @@ const HomeScreen = () => {
           <Ionicons name="compass-outline" size={22} color={Colors.primaryDark} />
           <View style={styles.flex}>
             <Text style={styles.descubrimientoTexto}>
-              Todavía no sigues a nadie: te mostramos publicaciones de colegas de tus especialidades. Sigue a otros médicos para personalizar tu feed.
+              {t('Todavía no sigues a nadie: te mostramos publicaciones de colegas de tus especialidades. Sigue a otros médicos para personalizar tu feed.')}
             </Text>
             <TouchableOpacity onPress={() => abrirMedicos({ especialidad: user?.specialties?.[0] })} accessibilityRole="button" hitSlop={6}>
-              <Text style={styles.enlace}>Buscar médicos</Text>
+              <Text style={styles.enlace}>{t('Buscar médicos')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -135,18 +136,18 @@ const HomeScreen = () => {
   );
 
   let vacio: React.ReactElement | null = null;
-  if (feed.cargando && !feed.cargada) vacio = <Estado icono="newspaper-outline" titulo="Cargando publicaciones…" cargando />;
+  if (feed.cargando && !feed.cargada) vacio = <Estado icono="newspaper-outline" titulo={t('Cargando publicaciones…')} cargando />;
   else if (feed.error && !feed.cargada) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el feed" texto={feed.error} accion={{ texto: 'Reintentar', onPress: feed.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar el feed')} texto={feed.error} accion={{ texto: t('Reintentar'), onPress: feed.reintentar }} />;
   } else if (feed.cargada) {
     vacio = (
       <Estado
         icono="newspaper-outline"
-        titulo="Todavía no hay publicaciones"
+        titulo={t('Todavía no hay publicaciones')}
         texto={motivo
-          ? 'Aquí verás lo que comparten los médicos que sigas y tus grupos por especialidad.'
-          : 'Comparte un caso, una duda o el próximo congreso al que vas: tus colegas lo verán aquí.'}
-        accion={motivo ? undefined : { texto: 'Publicar', onPress: () => abrirPublicar() }}
+          ? t('Aquí verás lo que comparten los médicos que sigas y tus grupos por especialidad.')
+          : t('Comparte un caso, una duda o el próximo congreso al que vas: tus colegas lo verán aquí.')}
+        accion={motivo ? undefined : { texto: t('Publicar'), onPress: () => abrirPublicar() }}
       />
     );
   }
@@ -157,11 +158,11 @@ const HomeScreen = () => {
     pie = (
       <View style={styles.pie}>
         <Text style={styles.errorTexto}>{feed.errorMas}</Text>
-        <BotonSecundario texto="Reintentar" onPress={() => feed.pedirMas(true)} />
+        <BotonSecundario texto={t('Reintentar')} onPress={() => feed.pedirMas(true)} />
       </View>
     );
   } else if (feed.cargada && !feed.hayMas && feed.publicaciones.length > 0) {
-    pie = <Text style={[styles.pie, styles.tenue]}>No hay más publicaciones.</Text>;
+    pie = <Text style={[styles.pie, styles.tenue]}>{t('No hay más publicaciones.')}</Text>;
   }
 
   const nombre = user?.name?.trim();
@@ -170,15 +171,15 @@ const HomeScreen = () => {
       <StatusBar style="dark" />
       <View style={styles.titulo}>
         <View style={styles.flex}>
-          <Text style={styles.tituloTexto} accessibilityRole="header">Inicio</Text>
-          <Text style={styles.saludo} numberOfLines={1}>{nombre ? `Hola, ${nombre}` : 'Hola'}</Text>
+          <Text style={styles.tituloTexto} accessibilityRole="header">{t('Inicio')}</Text>
+          <Text style={styles.saludo} numberOfLines={1}>{nombre ? t('Hola, {nombre}', { nombre }) : t('Hola')}</Text>
         </View>
         <TouchableOpacity
           style={styles.botonMedicos}
           onPress={() => abrirNotificaciones()}
           accessibilityRole="button"
-          accessibilityLabel={noLeidas > 0 ? `Notificaciones, ${etiquetaNotificaciones(noLeidas)}` : 'Notificaciones'}
-          accessibilityHint="Abre tus notificaciones"
+          accessibilityLabel={noLeidas > 0 ? t('Notificaciones, {pendientes}', { pendientes: etiquetaNotificaciones(noLeidas) }) : t('Notificaciones')}
+          accessibilityHint={t('Abre tus notificaciones')}
         >
           <Ionicons name={noLeidas > 0 ? 'notifications' : 'notifications-outline'} size={22} color={Colors.primaryDark} />
           {noLeidas > 0 ? (
@@ -191,8 +192,8 @@ const HomeScreen = () => {
           style={styles.botonMedicos}
           onPress={() => abrirGrupos()}
           accessibilityRole="button"
-          accessibilityLabel="Grupos"
-          accessibilityHint="Grupos por especialidad"
+          accessibilityLabel={t('Grupos')}
+          accessibilityHint={t('Grupos por especialidad')}
         >
           <Ionicons name="chatbubbles-outline" size={22} color={Colors.primaryDark} />
         </TouchableOpacity>
@@ -200,15 +201,15 @@ const HomeScreen = () => {
           style={styles.botonMedicos}
           onPress={() => abrirMedicos()}
           accessibilityRole="button"
-          accessibilityLabel="Médicos"
-          accessibilityHint="Busca colegas y síguelos"
+          accessibilityLabel={t('Médicos')}
+          accessibilityHint={t('Busca colegas y síguelos')}
         >
           <Ionicons name="people-outline" size={22} color={Colors.primaryDark} />
         </TouchableOpacity>
         {!motivo ? (
-          <TouchableOpacity style={styles.botonPublicar} onPress={() => abrirPublicar()} accessibilityRole="button" accessibilityLabel="Nueva publicación">
+          <TouchableOpacity style={styles.botonPublicar} onPress={() => abrirPublicar()} accessibilityRole="button" accessibilityLabel={t('Nueva publicación')}>
             <Ionicons name="add" size={20} color={Colors.textLight} />
-            <Text style={styles.botonPublicarTexto}>Publicar</Text>
+            <Text style={styles.botonPublicarTexto}>{t('Publicar')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>

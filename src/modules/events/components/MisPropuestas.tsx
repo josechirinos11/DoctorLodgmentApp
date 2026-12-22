@@ -6,6 +6,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
+import { t } from '../../../i18n';
 import { eventosService } from '../../../services/eventos';
 import type { EstadoPropuesta, Evento } from '../../../types';
 import {
@@ -33,8 +34,8 @@ const MisPropuestas = () => {
     clave: status || 'todas',
     cargar: (pagina, signal) => eventosService.mias(status, pagina, signal),
     mensaje: mensajeErrorEventos,
-    textoError: 'No se pudieron cargar tus propuestas.',
-    textoErrorMas: 'No se pudieron cargar más propuestas.',
+    textoError: t('No se pudieron cargar tus propuestas.'),
+    textoErrorMas: t('No se pudieron cargar más propuestas.'),
   });
   const { datos, cargando, error, reintentar } = lista;
   useRecargaTrasPropuestas(reintentar);
@@ -50,12 +51,12 @@ const MisPropuestas = () => {
 
   const retirar = useCallback((e: Evento) => {
     Alert.alert(
-      'Retirar la propuesta',
-      `¿Retirar «${e.title}»? No se publicará y no podrás recuperarla.`,
+      t('Retirar la propuesta'),
+      t('¿Retirar la propuesta «{titulo}»? No se publicará y no podrás recuperarla.', { titulo: e.title }),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('Cancelar'), style: 'cancel' },
         {
-          text: 'Retirar',
+          text: t('Retirar'),
           style: 'destructive',
           onPress: async () => {
             setRetirando(e._id);
@@ -63,7 +64,7 @@ const MisPropuestas = () => {
             setErrorAccion('');
             try {
               await eventosService.retirar(e._id);
-              setHecho(`Has retirado «${e.title}».`);
+              setHecho(t('Has retirado «{titulo}».', { titulo: e.title }));
               avisarCambioPropuestas();
               reintentar();
             } catch (err) {
@@ -94,9 +95,9 @@ const MisPropuestas = () => {
             {editar || retirable ? (
               <View style={styles.acciones}>
                 {editar ? (
-                  <TouchableOpacity style={styles.boton} onPress={() => abrirFormEvento(e._id)} accessibilityRole="button" accessibilityLabel={`Editar «${e.title}»`}>
+                  <TouchableOpacity style={styles.boton} onPress={() => abrirFormEvento(e._id)} accessibilityRole="button" accessibilityLabel={t('Editar «{titulo}»', { titulo: e.title })}>
                     <Ionicons name="create-outline" size={18} color={Colors.primaryDark} />
-                    <Text style={styles.botonTexto}>Editar</Text>
+                    <Text style={styles.botonTexto}>{t('Editar')}</Text>
                   </TouchableOpacity>
                 ) : null}
                 {retirable ? (
@@ -105,10 +106,10 @@ const MisPropuestas = () => {
                     onPress={() => retirar(e)}
                     disabled={Boolean(retirando)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Retirar «${e.title}»`}
+                    accessibilityLabel={t('Retirar «{titulo}»', { titulo: e.title })}
                   >
                     <Ionicons name="close-circle-outline" size={18} color={Colors.error} />
-                    <Text style={[styles.botonTexto, styles.botonTextoPeligro]}>{retirando === e._id ? 'Retirando…' : 'Retirar'}</Text>
+                    <Text style={[styles.botonTexto, styles.botonTextoPeligro]}>{retirando === e._id ? t('Retirando…') : t('Retirar')}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -120,16 +121,16 @@ const MisPropuestas = () => {
   }, [anchoTarjeta, catalogo, user, retirando, retirar]);
 
   let vacio: React.ReactElement | null = null;
-  if (cargando) vacio = <Estado icono="calendar-outline" titulo="Cargando tus propuestas…" cargando />;
+  if (cargando) vacio = <Estado icono="calendar-outline" titulo={t('Cargando tus propuestas…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar tus propuestas" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar tus propuestas')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
     vacio = (
       <Estado
         icono="megaphone-outline"
-        titulo={status ? 'No tienes propuestas en este estado' : 'Todavía no has propuesto ningún evento'}
-        texto="¿Conoces un congreso, una jornada o un curso que falte? Propónlo y, cuando un administrador lo apruebe, lo verán todos."
-        accion={{ texto: 'Proponer un evento', onPress: () => abrirFormEvento() }}
+        titulo={status ? t('No tienes propuestas en este estado') : t('Todavía no has propuesto ningún evento')}
+        texto={t('¿Conoces un congreso, una jornada o un curso que falte? Propónlo y, cuando un administrador lo apruebe, lo verán todos.')}
+        accion={{ texto: t('Proponer un evento'), onPress: () => abrirFormEvento() }}
       />
     );
   }
@@ -153,10 +154,10 @@ const MisPropuestas = () => {
       </View>
       <View style={styles.resumen}>
         <Text style={estilosLista.total} accessibilityLiveRegion="polite">
-          {cargando ? 'Cargando…' : datos ? textoPropuestas(datos.total) : ''}
+          {cargando ? t('Cargando…') : datos ? textoPropuestas(datos.total) : ''}
         </Text>
         {maximo > 0 && !esAdminEventos(user) ? (
-          <Text style={styles.tenue}>{`Puedes proponer hasta ${maximo} eventos cada 24 horas. Un administrador revisa cada propuesta antes de publicarla.`}</Text>
+          <Text style={styles.tenue}>{t('Puedes proponer hasta {n} eventos cada 24 horas. Un administrador revisa cada propuesta antes de publicarla.', { n: maximo })}</Text>
         ) : null}
         {hecho ? <Text style={styles.hecho} accessibilityLiveRegion="polite">{hecho}</Text> : null}
         {errorAccion ? <Text style={styles.errorAccion} accessibilityRole="alert">{errorAccion}</Text> : null}

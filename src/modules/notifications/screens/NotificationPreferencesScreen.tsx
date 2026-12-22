@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { usePush } from '../../../context/PushContext';
+import { t } from '../../../i18n';
 import { notificacionesService } from '../../../services/notificaciones';
 import type { CanalAviso, RespuestaPreferencias } from '../../../types';
 import {
@@ -42,7 +43,7 @@ const Celda = ({ fila, canal, texto, guardando, alCambiar }: {
     <View style={styles.canal}>
       <Text style={styles.canalTexto}>{texto}</Text>
       {valor === 'siempre' ? (
-        <Text style={styles.siempre} accessibilityLabel={`${fila.texto}: ${texto}, se envía siempre`}>Siempre</Text>
+        <Text style={styles.siempre} accessibilityLabel={t('{aviso}: {canal}, se envía siempre', { aviso: fila.texto, canal: texto })}>{t('Siempre')}</Text>
       ) : (
         <Switch
           value={valor === 'si'}
@@ -80,7 +81,7 @@ const NotificationPreferencesScreen = () => {
     setError(null);
     notificacionesService.preferencias(control.signal)
       .then((r) => { if (!control.signal.aborted) setDatos(r); })
-      .catch((e) => { if (!control.signal.aborted) setError(mensajeErrorNotificaciones(e, 'No se pudieron cargar tus preferencias.')); })
+      .catch((e) => { if (!control.signal.aborted) setError(mensajeErrorNotificaciones(e, t('No se pudieron cargar tus preferencias.'))); })
       .finally(() => { if (!control.signal.aborted) setCargando(false); });
     return () => control.abort();
   }, [isAuthenticated, intento]);
@@ -97,7 +98,7 @@ const NotificationPreferencesScreen = () => {
       if (pendientes.current === 1) setDatos(r);
     } catch (e) {
       setDatos((d) => conPreferencia(d, canal, tipo, !valor));
-      setError(mensajeErrorNotificaciones(e, 'No se pudo guardar el cambio.'));
+      setError(mensajeErrorNotificaciones(e, t('No se pudo guardar el cambio.')));
     } finally {
       pendientes.current -= 1;
       setGuardando((s) => {
@@ -118,17 +119,16 @@ const NotificationPreferencesScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Preferencias de aviso</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Preferencias de aviso')}</Text>
         <View style={styles.headerBoton} />
       </View>
 
       <ScrollView contentContainerStyle={[styles.contenido, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={styles.ayuda}>
-          Elige qué avisos quieres recibir en el móvil y por correo. Dentro de la app los verás siempre en la campana de Inicio.
-          Los cambios se guardan al momento.
+          {t('Elige qué avisos quieres recibir en el móvil y por correo. Dentro de la app los verás siempre en la campana de Inicio. Los cambios se guardan al momento.')}
         </Text>
 
         {push.disponible ? (
@@ -140,7 +140,7 @@ const NotificationPreferencesScreen = () => {
           >
             <Ionicons name={push.estado === 'concedido' ? 'phone-portrait-outline' : 'notifications-off-outline'} size={22} color={Colors.primaryDark} />
             <View style={styles.flex}>
-              <Text style={styles.permisoTitulo}>Avisos en este móvil</Text>
+              <Text style={styles.permisoTitulo}>{t('Avisos en este móvil')}</Text>
               <Text style={styles.permisoTexto}>{textoEstadoPush(push.estado, push.disponible)}</Text>
             </View>
           </TouchableOpacity>
@@ -150,7 +150,7 @@ const NotificationPreferencesScreen = () => {
         {cargando && !datos ? <ActivityIndicator style={styles.cargando} color={Colors.primary} /> : null}
         {error && !datos && !cargando ? (
           <View style={styles.reintentar}>
-            <BotonSecundario texto="Reintentar" onPress={() => setIntento((n) => n + 1)} />
+            <BotonSecundario texto={t('Reintentar')} onPress={() => setIntento((n) => n + 1)} />
           </View>
         ) : null}
 

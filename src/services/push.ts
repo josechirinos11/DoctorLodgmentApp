@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import Colors from '../constants/Colors';
 import { ENTORNO } from '../config/entorno';
+import { t } from '../i18n';
 import { esTokenExpo, estadoPermisoDe, projectIdDe, type EstadoPermisoPush } from '../utils/push';
 import { notificacionesService } from './notificaciones';
 import { describirError } from './sesion';
@@ -49,8 +50,9 @@ if (NATIVA) {
 export async function crearCanal(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CANAL_ANDROID, {
-    name: 'Avisos de DoctorLodgment',
-    description: 'Mensajes, estancias, eventos y actividad de tus publicaciones',
+    // Nombre del canal en los ajustes de Android: se actualiza en cada arranque con el idioma activo.
+    name: t('Avisos de DoctorLodgment'),
+    description: t('Mensajes, estancias, eventos y actividad de tus publicaciones'),
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: Colors.primary,

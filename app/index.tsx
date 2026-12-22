@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Colors from '../src/constants/Colors';
 import { useAuth } from '../src/context/AuthContext';
+import { t } from '../src/i18n';
 
 export default function Index() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <ActivityIndicator size="large" color={Colors.primary} />
-      <Text style={styles.loadingText}>Cargando...</Text>
+      <Text style={styles.loadingText}>{t('Cargando…')}</Text>
     </View>
   );
 }

@@ -108,3 +108,13 @@ test('mensajes de error por código', () => {
   assert.match(mensajeErrorListaSeguimiento(errorApi(400, 'PAGINA_INVALIDA')), /página/);
   assert.equal(mensajeErrorMedicos(null), 'No se pudo hacer la búsqueda.');
 });
+
+test('en inglés (F9.11): contadores y botón', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(textoSeguidores(1), '1 follower');
+  assert.equal(textoSeguidos(4), '4 following');
+  assert.equal(textoBotonSeguir(true), 'Unfollow');
+  assert.equal(textoTotalMedicos(2), '2 doctors');
+});

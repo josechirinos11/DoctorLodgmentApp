@@ -11,6 +11,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat, useSondeo } from '../../../context/ChatContext';
 import { useAlBloquear } from '../../../hooks/useAlBloquear';
+import { t } from '../../../i18n';
 import { chatService } from '../../../services/chat';
 import type { Conversacion, EventoLeido, Mensaje } from '../../../types';
 import {
@@ -33,7 +34,7 @@ type Carga = { datos: Conversacion[] | null; cargando: boolean; error: string | 
 
 const FilaConversacion = ({ conversacion }: { conversacion: Conversacion }) => {
   const { usuario, ultimoMensaje, noLeidos = 0 } = conversacion;
-  const nombre = nombreCompleto(usuario) || 'Médico';
+  const nombre = nombreCompleto(usuario) || t('Médico');
   const hora = horaConversacion(ultimoMensaje?.createdAt);
   const texto = textoUltimoMensaje(ultimoMensaje);
   const leido = Boolean(ultimoMensaje?.mio && ultimoMensaje.leido);
@@ -41,7 +42,7 @@ const FilaConversacion = ({ conversacion }: { conversacion: Conversacion }) => {
     nombre,
     texto,
     hora,
-    ultimoMensaje?.mio ? (leido ? 'leído' : 'enviado') : '',
+    ultimoMensaje?.mio ? (leido ? t('leído') : t('enviado')) : '',
     noLeidos > 0 ? etiquetaNoLeidos(noLeidos) : '',
   ].filter(Boolean).join(', ');
   return (
@@ -50,7 +51,7 @@ const FilaConversacion = ({ conversacion }: { conversacion: Conversacion }) => {
       onPress={() => abrirConversacion(usuario._id, usuario)}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityHint="Abre la conversación"
+      accessibilityHint={t('Abre la conversación')}
     >
       <AvatarUsuario usuario={usuario} tamano={50} />
       <View style={styles.filaTexto}>
@@ -144,16 +145,16 @@ const MessagesScreen = () => {
 
   let vacio: React.ReactElement;
   if (carga.cargando && !carga.datos) {
-    vacio = <Estado icono="chatbubbles-outline" titulo="Cargando conversaciones…" cargando />;
+    vacio = <Estado icono="chatbubbles-outline" titulo={t('Cargando conversaciones…')} cargando />;
   } else if (carga.error && !carga.datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar tus mensajes" texto={carga.error} accion={{ texto: 'Reintentar', onPress: recargar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar tus mensajes')} texto={carga.error} accion={{ texto: t('Reintentar'), onPress: recargar }} />;
   } else {
     vacio = (
       <Estado
         icono="chatbubbles-outline"
-        titulo="Aún no tienes conversaciones"
-        texto="Escribe a un médico desde su perfil, o al anfitrión de un alojamiento que te interese."
-        accion={{ texto: 'Buscar médicos', onPress: () => abrirMedicos() }}
+        titulo={t('Aún no tienes conversaciones')}
+        texto={t('Escribe a un médico desde su perfil, o al anfitrión de un alojamiento que te interese.')}
+        accion={{ texto: t('Buscar médicos'), onPress: () => abrirMedicos() }}
       />
     );
   }
@@ -162,8 +163,8 @@ const MessagesScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle} accessibilityRole="header">Mensajes</Text>
-        {!conectado && carga.datos ? <Text style={styles.sinConexion}>Conectando…</Text> : null}
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Mensajes')}</Text>
+        {!conectado && carga.datos ? <Text style={styles.sinConexion}>{t('Conectando…')}</Text> : null}
       </View>
       <FlatList
         data={carga.datos ?? []}

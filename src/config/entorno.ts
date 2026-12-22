@@ -35,7 +35,7 @@ function resolverUrlApi(entorno: Entorno): string {
   if (entorno === 'produccion') return URL_API_PRODUCCION;
   if (entorno === 'pruebas') {
     if (!configurada) {
-      throw new Error('Falta EXPO_PUBLIC_API_URL: es obligatoria en el entorno de pruebas.');
+      throw new Error('Falta EXPO_PUBLIC_API_URL: es obligatoria en el entorno de pruebas.'); // i18n-ignorar (error de configuración de la build)
     }
     return configurada;
   }

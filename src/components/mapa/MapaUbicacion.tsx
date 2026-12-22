@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
 import { type MensajeDelMapa, type Punto, RADIO_ZONA_M, VISTA_INICIAL, ZOOM_CHINCHETA, ZOOM_ZONAS } from '../../utils/mapa';
 import { LEAFLET_CSS, LEAFLET_JS } from './leaflet.generado';
 import MapaWeb, { type MapaWebRef, TESELAS } from './MapaWeb';
@@ -26,8 +27,8 @@ const MapaUbicacion = ({ punto, zona, alCambiar, fijo = false, etiqueta: propia 
   const cb = useRef(alCambiar);
   cb.current = alCambiar;
   const etiqueta = propia ?? (fijo
-    ? 'Vista previa de la posición exacta del alojamiento'
-    : 'Mapa para marcar la posición exacta del alojamiento: toca el mapa o arrastra la chincheta');
+    ? t('Vista previa de la posición exacta del alojamiento')
+    : t('Mapa para marcar la posición exacta del alojamiento: toca el mapa o arrastra la chincheta'));
 
   const html = useMemo(
     () =>

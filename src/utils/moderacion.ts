@@ -1,7 +1,8 @@
 // Bloquear y denunciar en la app (F7.09), con los mismos textos y criterios que
-// `src/logica/moderacion.js` de la web (F7.06). Lógica pura, sin React Native ni imports de valores:
-// se prueba con `npm test` en Node. API: ROUTES_DESCRIPTION secciones 37 (bloqueos, F7.01) y 38
+// `src/logica/moderacion.js` de la web (F7.06). Lógica pura, sin React Native: se prueba con
+// `npm test` en Node. Textos con t() (F9.11); las constantes con textos, con porIdioma(). API: ROUTES_DESCRIPTION secciones 37 (bloqueos, F7.01) y 38
 // (denuncias, F7.02).
+import { porIdioma, t, tn } from '../i18n';
 import type { TipoObjetivoDenuncia } from '../types';
 
 type ConId = { _id?: unknown } | string | null | undefined;
@@ -15,31 +16,34 @@ export const MIN_COMENTARIO_OTRO = 10;
 export type MotivoDenuncia = { code: string; texto: string; ayuda: string };
 
 // Motivos (códigos de MOTIVOS_DENUNCIA de la API) con su texto y una ayuda corta.
-export const MOTIVOS_DENUNCIA: readonly MotivoDenuncia[] = [
-  { code: 'spam', texto: 'Spam o publicidad', ayuda: 'Anuncios, enlaces repetidos o contenido que no viene a cuento.' },
-  { code: 'acoso', texto: 'Acoso o insultos', ayuda: 'Ataques, amenazas o mensajes que no quieres recibir.' },
-  { code: 'contenido_inapropiado', texto: 'Contenido inapropiado', ayuda: 'Imágenes o textos ofensivos, sexuales o violentos.' },
-  { code: 'suplantacion', texto: 'Suplantación de identidad', ayuda: 'Se hace pasar por otra persona o por un médico que no es.' },
-  { code: 'fraude', texto: 'Fraude o estafa', ayuda: 'Pide dinero, datos o un alojamiento que no existe.' },
-  { code: 'otro', texto: 'Otro motivo', ayuda: 'Cuéntanos qué ocurre en el comentario.' },
-];
+export const MOTIVOS_DENUNCIA: readonly MotivoDenuncia[] = porIdioma(() => [
+  { code: 'spam', texto: t('Spam o publicidad'), ayuda: t('Anuncios, enlaces repetidos o contenido que no viene a cuento.') },
+  { code: 'acoso', texto: t('Acoso o insultos'), ayuda: t('Ataques, amenazas o mensajes que no quieres recibir.') },
+  { code: 'contenido_inapropiado', texto: t('Contenido inapropiado'), ayuda: t('Imágenes o textos ofensivos, sexuales o violentos.') },
+  { code: 'suplantacion', texto: t('Suplantación de identidad'), ayuda: t('Se hace pasar por otra persona o por un médico que no es.') },
+  { code: 'fraude', texto: t('Fraude o estafa'), ayuda: t('Pide dinero, datos o un alojamiento que no existe.') },
+  { code: 'otro', texto: t('Otro motivo'), ayuda: t('Cuéntanos qué ocurre en el comentario.') },
+]);
 
 // Qué se denuncia, para el título («Denunciar esta publicación»).
-export const QUE_SE_DENUNCIA: Readonly<Record<TipoObjetivoDenuncia, string>> = {
-  user: 'este perfil',
-  listing: 'este alojamiento',
-  post: 'esta publicación',
-  comment: 'este comentario',
-  message: 'este mensaje',
-  event: 'este evento',
-  reference: 'esta valoración',
-};
-export const queSeDenuncia = (tipo: string) => (QUE_SE_DENUNCIA as Record<string, string>)[tipo] ?? 'este contenido';
+export const QUE_SE_DENUNCIA: Readonly<Record<TipoObjetivoDenuncia, string>> = porIdioma(() => ({
+  user: t('este perfil'),
+  listing: t('este alojamiento'),
+  post: t('esta publicación'),
+  comment: t('este comentario'),
+  message: t('este mensaje'),
+  event: t('este evento'),
+  reference: t('esta valoración'),
+}));
+export const queSeDenuncia = (tipo: string) => (QUE_SE_DENUNCIA as Record<string, string>)[tipo] ?? t('este contenido');
+// «Denunciar esta publicación» y «Más opciones de esta publicación» (mismas claves que la web).
+export const tituloDenuncia = (tipo: string) => t('Denunciar {que}', { que: queSeDenuncia(tipo) });
+export const etiquetaMasOpciones = (tipo: string) => t('Más opciones de {que}', { que: queSeDenuncia(tipo) });
 
 export type OpcionesDenuncia = { motivos: MotivoDenuncia[]; maxComentario: number; minComentarioOtro: number };
 
 const POR_DEFECTO = {
-  motivos: MOTIVOS_DENUNCIA.map((m) => m.code),
+  motivos: ['spam', 'acoso', 'contenido_inapropiado', 'suplantacion', 'fraude', 'otro'],
   maxComentario: MAX_COMENTARIO_DENUNCIA,
   minComentarioOtro: MIN_COMENTARIO_OTRO,
 };
@@ -64,12 +68,12 @@ export type FormularioDenuncia = { reason?: string | null; comment?: string | nu
 
 // Error del formulario (o null).
 export function validarDenuncia({ reason, comment = '' }: FormularioDenuncia = {}, opciones: OpcionesDenuncia = opcionesDenuncia(null)): string | null {
-  if (!reason) return 'Elige un motivo.';
-  if (!opciones.motivos.some((m) => m.code === reason)) return 'Elige uno de los motivos de la lista.';
+  if (!reason) return t('Elige un motivo.');
+  if (!opciones.motivos.some((m) => m.code === reason)) return t('Elige uno de los motivos de la lista.');
   const texto = String(comment ?? '').trim();
-  if (texto.length > opciones.maxComentario) return `El comentario puede tener como mucho ${opciones.maxComentario} caracteres.`;
+  if (texto.length > opciones.maxComentario) return t('El comentario puede tener como mucho {max} caracteres.', { max: opciones.maxComentario });
   if (reason === 'otro' && texto.length < opciones.minComentarioOtro) {
-    return `Con «Otro motivo», cuéntanos qué ocurre (al menos ${opciones.minComentarioOtro} caracteres).`;
+    return t('Con «Otro motivo», cuéntanos qué ocurre (al menos {min} caracteres).', { min: opciones.minComentarioOtro });
   }
   return null;
 }
@@ -107,50 +111,52 @@ export function puedeBloquear(usuario: ConRol, otro: ConId | unknown): boolean {
 }
 
 // Qué pasa al bloquear (texto de la confirmación). Los efectos son para los dos (F7.01).
-export const EFECTOS_BLOQUEO: readonly string[] = [
-  'Dejaréis de seguiros y no podréis volver a hacerlo mientras dure el bloqueo.',
-  'No podréis escribiros: la conversación desaparece de tus mensajes (el historial se guarda por si lo desbloqueas).',
-  'Dejarás de ver sus publicaciones, comentarios y alojamientos, y esa persona no podrá ver tu perfil ni lo tuyo.',
-  'Las solicitudes de estancia pendientes entre los dos se cierran. Las estancias ya aceptadas o confirmadas siguen igual.',
-  'No se le avisa. Puedes desbloquearlo cuando quieras desde Ajustes › Usuarios bloqueados.',
-];
+export const EFECTOS_BLOQUEO: readonly string[] = porIdioma(() => [
+  t('Dejaréis de seguiros y no podréis volver a hacerlo mientras dure el bloqueo.'),
+  t('No podréis escribiros: la conversación desaparece de tus mensajes (el historial se guarda por si lo desbloqueas).'),
+  t('Dejarás de ver sus publicaciones, comentarios y alojamientos, y esa persona no podrá ver tu perfil ni lo tuyo.'),
+  t('Las solicitudes de estancia pendientes entre los dos se cierran. Las estancias ya aceptadas o confirmadas siguen igual.'),
+  t('No se le avisa. Puedes desbloquearlo cuando quieras desde Ajustes › Usuarios bloqueados.'),
+]);
 
-export const DONDE_DESBLOQUEAR = 'Puedes desbloquearlo desde Ajustes › Usuarios bloqueados.';
-export const textoBloqueado = (nombre: string) => `Has bloqueado a ${nombre || 'esta persona'}. ${DONDE_DESBLOQUEAR}`;
+// Texto en español (clave); en pantalla sale traducido dentro de textoBloqueado().
+export const DONDE_DESBLOQUEAR = 'Puedes desbloquearlo desde Ajustes › Usuarios bloqueados.'; // i18n-ignorar
+export const textoBloqueado = (nombre: string) =>
+  t('Has bloqueado a {nombre}. Puedes desbloquearlo desde Ajustes › Usuarios bloqueados.', { nombre: nombre || t('esta persona') });
 
 // Confirmación neutra tras denunciar: nunca dice qué se hará ni si otros lo denunciaron.
 export function confirmacionDenuncia({ blocked = false }: { blocked?: boolean } = {}, nombreResponsable = ''): string {
-  const base = 'Gracias por avisarnos. El equipo de DoctorLodgment lo revisará y te avisaremos cuando lo hayamos revisado.';
+  const base = t('Gracias por avisarnos. El equipo de DoctorLodgment lo revisará y te avisaremos cuando lo hayamos revisado.');
   if (!blocked) return base;
-  return `${base} Además, has bloqueado a ${nombreResponsable || 'esta persona'}.`;
+  return t('{base} Además, has bloqueado a {nombre}.', { base, nombre: nombreResponsable || t('esta persona') });
 }
 
 type ConCodigo = { code?: unknown; status?: unknown; message?: unknown };
 const comoError = (e: unknown) => (e && typeof e === 'object' ? e : {}) as ConCodigo;
-const mensajeDe = (e: ConCodigo, defecto: string) => (typeof e.message === 'string' && e.message ? e.message : defecto);
+const mensajeDe = (e: ConCodigo, defecto: () => string) => (typeof e.message === 'string' && e.message ? e.message : defecto());
 
 export function mensajeErrorDenuncia(error: unknown): string {
   const e = comoError(error);
   switch (e.code) {
-    case 'DENUNCIA_DUPLICADA': return 'Ya lo denunciaste y está en revisión. Gracias.';
-    case 'NO_PUEDES_DENUNCIARTE': return 'No puedes denunciarte a ti mismo ni lo que has publicado tú.';
-    case 'ADMIN_NO_DENUNCIA': return 'Los administradores no denuncian: modéralo directamente desde la administración.';
-    case 'OBJETIVO_NO_ENCONTRADO': return 'Este contenido ya no existe o no está disponible.';
-    case 'DEMASIADAS_DENUNCIAS': return 'Has enviado muchas denuncias en las últimas 24 horas. Inténtalo más tarde.';
-    case 'DENUNCIA_INVALIDA': return 'Revisa el motivo y el comentario e inténtalo de nuevo.';
-    default: return e.status === 429 ? 'Has enviado muchas denuncias seguidas. Inténtalo más tarde.' : mensajeDe(e, 'No se pudo enviar la denuncia.');
+    case 'DENUNCIA_DUPLICADA': return t('Ya lo denunciaste y está en revisión. Gracias.');
+    case 'NO_PUEDES_DENUNCIARTE': return t('No puedes denunciarte a ti mismo ni lo que has publicado tú.');
+    case 'ADMIN_NO_DENUNCIA': return t('Los administradores no denuncian: modéralo directamente desde la administración.');
+    case 'OBJETIVO_NO_ENCONTRADO': return t('Este contenido ya no existe o no está disponible.');
+    case 'DEMASIADAS_DENUNCIAS': return t('Has enviado muchas denuncias en las últimas 24 horas. Inténtalo más tarde.');
+    case 'DENUNCIA_INVALIDA': return t('Revisa el motivo y el comentario e inténtalo de nuevo.');
+    default: return e.status === 429 ? t('Has enviado muchas denuncias seguidas. Inténtalo más tarde.') : mensajeDe(e, () => t('No se pudo enviar la denuncia.'));
   }
 }
 
 export function mensajeErrorBloqueo(error: unknown): string {
   const e = comoError(error);
   switch (e.code) {
-    case 'NO_PUEDES_BLOQUEARTE': return 'No puedes bloquearte a ti mismo.';
-    case 'ADMIN_NO_BLOQUEA': return 'Los administradores no bloquean usuarios.';
-    case 'USUARIO_NO_BLOQUEABLE': return 'No se puede bloquear a la administración de DoctorLodgment.';
+    case 'NO_PUEDES_BLOQUEARTE': return t('No puedes bloquearte a ti mismo.');
+    case 'ADMIN_NO_BLOQUEA': return t('Los administradores no bloquean usuarios.');
+    case 'USUARIO_NO_BLOQUEABLE': return t('No se puede bloquear a la administración de DoctorLodgment.');
     default:
-      if (e.status === 404) return 'Este usuario ya no existe o no está disponible.';
-      return mensajeDe(e, 'No se pudo completar la acción.');
+      if (e.status === 404) return t('Este usuario ya no existe o no está disponible.');
+      return mensajeDe(e, () => t('No se pudo completar la acción.'));
   }
 }
 
@@ -161,7 +167,7 @@ export function unirBloqueados<T>(actuales: readonly T[] = [], nuevos: readonly 
 }
 export const hayMasBloqueados = (r: { pagina?: unknown; paginas?: unknown } | null | undefined) =>
   Boolean(r) && Number(r?.pagina) < Number(r?.paginas);
-export const textoBloqueados = (total: number) => (total === 1 ? '1 usuario bloqueado' : `${total} usuarios bloqueados`);
+export const textoBloqueados = (total: number) => tn(total, '1 usuario bloqueado', '{n} usuarios bloqueados');
 
 // Tras bloquear: lo de esa persona desaparece al momento de las listas (la API ya no lo devolverá).
 // Devuelven la misma lista si no hay nada que quitar.

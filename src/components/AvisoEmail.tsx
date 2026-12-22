@@ -5,6 +5,8 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import Colors from '../constants/Colors';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/auth';
+import { idiomaActual, t } from '../i18n';
+import { tx } from '../i18n/react';
 import { ErrorApi } from '../services/errores';
 import { emailPendiente, mensajeReenvio } from '../utils/perfil';
 
@@ -41,7 +43,9 @@ const AvisoEmail = () => {
       async () => {
         try {
           const r = await authService.reenviarVerificacion();
-          setMensaje({ tipo: 'ok', texto: `${r?.message || 'Te hemos enviado un nuevo enlace.'} Revisa también el correo no deseado.` });
+          // El mensaje de la API viene en español: en otro idioma, el propio.
+          const enviado = (idiomaActual() === 'es' && r?.message) || t('Te hemos enviado un nuevo enlace.');
+          setMensaje({ tipo: 'ok', texto: `${enviado} ${t('Revisa también el correo no deseado.')}` });
         } catch (error) {
           // Ya estaba confirmado (en otro dispositivo): se recarga y el aviso desaparece.
           if (error instanceof ErrorApi && error.code === 'EMAIL_YA_VERIFICADO') {
@@ -51,7 +55,7 @@ const AvisoEmail = () => {
           throw error;
         }
       },
-      'No se pudo reenviar el enlace.',
+      t('No se pudo reenviar el enlace.'),
     );
 
   const comprobar = () =>
@@ -60,10 +64,10 @@ const AvisoEmail = () => {
       async () => {
         const perfil = await refreshUser();
         if (emailPendiente(perfil)) {
-          setMensaje({ tipo: 'error', texto: 'Todavía no nos consta: abre el enlace del correo que te enviamos.' });
+          setMensaje({ tipo: 'error', texto: t('Todavía no nos consta: abre el enlace del correo que te enviamos.') });
         }
       },
-      'No se pudo comprobar. Inténtalo de nuevo.',
+      t('No se pudo comprobar. Inténtalo de nuevo.'),
     );
 
   return (
@@ -71,8 +75,9 @@ const AvisoEmail = () => {
       <View style={styles.fila}>
         <Ionicons name="mail-unread-outline" size={20} color={Colors.secondary} />
         <Text style={styles.texto}>
-          Confirma tu email <Text style={styles.negrita}>{user?.email}</Text> con el enlace que te hemos enviado. Hasta
-          entonces no podrás publicar alojamientos, solicitar estancias ni enviar mensajes.
+          {tx('Confirma tu email {email} con el enlace que te hemos enviado. Hasta entonces no podrás publicar alojamientos, solicitar estancias ni enviar mensajes.', {
+            email: <Text style={styles.negrita}>{user?.email}</Text>,
+          })}
         </Text>
       </View>
       <View style={styles.acciones}>
@@ -85,7 +90,7 @@ const AvisoEmail = () => {
           {enCurso === 'reenviar' ? (
             <ActivityIndicator size="small" color={Colors.secondary} />
           ) : (
-            <Text style={styles.botonTexto}>Reenviar enlace</Text>
+            <Text style={styles.botonTexto}>{t('Reenviar enlace')}</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity
@@ -97,7 +102,7 @@ const AvisoEmail = () => {
           {enCurso === 'comprobar' ? (
             <ActivityIndicator size="small" color={Colors.secondary} />
           ) : (
-            <Text style={styles.botonTexto}>Ya lo he confirmado</Text>
+            <Text style={styles.botonTexto}>{t('Ya lo he confirmado')}</Text>
           )}
         </TouchableOpacity>
       </View>

@@ -101,3 +101,16 @@ test('cuentas borradas: sin perfil, sin denunciar ni bloquear y aviso en la noti
   const n = { type: 'estancia_cancelada', actor: null, data: { title: 'Piso centro', cuentaBorrada: true } };
   assert.equal(textoNotificacion(n).texto, 'La otra persona borró su cuenta: se ha cancelado la estancia en «Piso centro»');
 });
+
+test('en inglés (F9.11): títulos propios aunque la API los mande en español', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  const info = infoLegal({ documents: { terms: { title: 'Términos de uso', version: '1', url: 'https://x/t' } } });
+  assert.equal(info.documents.terms.title, 'Terms of use');
+  assert.equal(info.documents.terms.url, 'https://x/t');
+  assert.equal(enlacesLegales(info)[0].texto, 'Terms of use');
+  assert.equal(QUE_SE_BORRA.length, 5);
+  assert.doesNotMatch(QUE_SE_BORRA[0], /Tu perfil/);
+  assert.equal(validarBaja({ password: '', entiendo: true }), 'Enter your password to confirm.');
+});

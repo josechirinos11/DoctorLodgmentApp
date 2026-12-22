@@ -4,12 +4,13 @@ import { ActivityIndicator, Alert, Image, PixelRatio, StyleSheet, Text, Touchabl
 
 import Colors from '../constants/Colors';
 import { useSubidaImagen } from '../hooks/useSubidaImagen';
+import { t } from '../i18n';
 import { alojamientosService } from '../services/alojamientos';
 import { mensajeDeError } from '../services/errores';
 import type { AlojamientoPropio } from '../types';
 import {
-  avisoLoteFotos, esFotosLlenas, esOrdenInvalido, fotosValidas, hacerPortada, huecosFotos, MAX_FOTOS, MENSAJE_ORDEN_INVALIDO,
-  mensajeErrorFoto, moverFoto,
+  avisoLoteFotos, esFotosLlenas, esOrdenInvalido, fotosValidas, hacerPortada, huecosFotos, MAX_FOTOS, mensajeErrorFoto,
+  mensajeOrdenInvalido, moverFoto,
 } from '../utils/anfitrion';
 import { miniatura, repartirSubida, textoLote } from '../utils/galeria';
 import { mensajeSubida } from '../utils/imagenes';
@@ -116,9 +117,9 @@ const FotosAlojamiento = ({ alojamiento, alCambiar, recargar }: Props) => {
     } catch (e) {
       if (esOrdenInvalido(e)) {
         await recargar().catch(() => {});
-        setError(MENSAJE_ORDEN_INVALIDO);
+        setError(mensajeOrdenInvalido());
       } else {
-        setError(mensajeDeError(e, 'No se pudo cambiar el orden. Inténtalo de nuevo.'));
+        setError(mensajeDeError(e, t('No se pudo cambiar el orden. Inténtalo de nuevo.')));
       }
     } finally {
       setTrabajando(null);
@@ -126,10 +127,10 @@ const FotosAlojamiento = ({ alojamiento, alCambiar, recargar }: Props) => {
   };
 
   const borrar = (url: string, n: number) => {
-    Alert.alert('Borrar foto', `¿Borrar la foto ${n} del alojamiento? Esta acción no se puede deshacer.`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Borrar foto'), t('¿Borrar la foto {n} del alojamiento? Esta acción no se puede deshacer.', { n }), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Borrar',
+        text: t('Borrar'),
         style: 'destructive',
         onPress: async () => {
           limpiar();
@@ -139,7 +140,7 @@ const FotosAlojamiento = ({ alojamiento, alCambiar, recargar }: Props) => {
           } catch (e) {
             // 404: ya no estaba (p. ej. borrada desde la web).
             if ((e as { status?: number })?.status === 404) await recargar().catch(() => {});
-            setError(mensajeDeError(e, 'No se pudo borrar la foto. Inténtalo de nuevo.'));
+            setError(mensajeDeError(e, t('No se pudo borrar la foto. Inténtalo de nuevo.')));
           } finally {
             setTrabajando(null);
           }
@@ -151,47 +152,47 @@ const FotosAlojamiento = ({ alojamiento, alCambiar, recargar }: Props) => {
   return (
     <View style={styles.contenedor}>
       <View style={styles.cabecera}>
-        <Text style={styles.contador} accessibilityLabel={`${fotos.length} de ${MAX_FOTOS} fotos`}>{`${fotos.length}/${MAX_FOTOS}`}</Text>
+        <Text style={styles.contador} accessibilityLabel={t('{n} de {max} fotos', { n: fotos.length, max: MAX_FOTOS })}>{`${fotos.length}/${MAX_FOTOS}`}</Text>
         <Text style={styles.textoTenue}>
-          La primera es la portada: es la que se ve en la búsqueda. Usa las flechas para cambiar el orden. JPEG, PNG, WebP o HEIC.
+          {t('La primera es la portada: es la que se ve en la búsqueda. Usa las flechas para cambiar el orden. JPEG, PNG, WebP o HEIC.')}
         </Text>
       </View>
 
       {fotos.map((url, i) => (
         <View key={url} style={styles.fila}>
-          <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} accessibilityLabel={`Foto ${i + 1}${i === 0 ? ' (portada)' : ''}`} />
+          <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} accessibilityLabel={i === 0 ? t('Foto {n} (portada)', { n: i + 1 }) : t('Foto {n}', { n: i + 1 })} />
           <View style={styles.filaCuerpo}>
-            <Text style={styles.filaTitulo}>{`Foto ${i + 1}`}</Text>
-            {i === 0 ? <Text style={styles.chipPortada}>Portada</Text> : null}
+            <Text style={styles.filaTitulo}>{t('Foto {n}', { n: i + 1 })}</Text>
+            {i === 0 ? <Text style={styles.chipPortada}>{t('Portada')}</Text> : null}
           </View>
           {trabajando === url ? <ActivityIndicator size="small" color={Colors.primaryDark} style={styles.cargando} /> : null}
           <View style={styles.acciones}>
             <BotonIcono
               icono="arrow-up"
-              etiqueta={`Mover la foto ${i + 1} antes`}
-              onPress={() => ordenar(moverFoto(fotos, i, -1), url, `Foto movida a la posición ${i}.`)}
+              etiqueta={t('Mover la foto {n} antes', { n: i + 1 })}
+              onPress={() => ordenar(moverFoto(fotos, i, -1), url, t('Foto movida a la posición {n}.', { n: i }))}
               disabled={ocupado || i === 0}
             />
             <BotonIcono
               icono="arrow-down"
-              etiqueta={`Mover la foto ${i + 1} después`}
-              onPress={() => ordenar(moverFoto(fotos, i, 1), url, `Foto movida a la posición ${i + 2}.`)}
+              etiqueta={t('Mover la foto {n} después', { n: i + 1 })}
+              onPress={() => ordenar(moverFoto(fotos, i, 1), url, t('Foto movida a la posición {n}.', { n: i + 2 }))}
               disabled={ocupado || i === fotos.length - 1}
             />
             <BotonIcono
               icono={i === 0 ? 'star' : 'star-outline'}
-              etiqueta={`Usar la foto ${i + 1} como portada`}
-              onPress={() => ordenar(hacerPortada(fotos, i), url, 'Portada cambiada.')}
+              etiqueta={t('Usar la foto {n} como portada', { n: i + 1 })}
+              onPress={() => ordenar(hacerPortada(fotos, i), url, t('Portada cambiada.'))}
               disabled={ocupado || i === 0}
               color={Colors.primaryDark}
             />
-            <BotonIcono icono="trash-outline" etiqueta={`Borrar la foto ${i + 1}`} onPress={() => borrar(url, i + 1)} disabled={ocupado} color={Colors.error} />
+            <BotonIcono icono="trash-outline" etiqueta={t('Borrar la foto {n}', { n: i + 1 })} onPress={() => borrar(url, i + 1)} disabled={ocupado} color={Colors.error} />
           </View>
         </View>
       ))}
 
       {!fotos.length ? (
-        <Text style={styles.vacio}>Aún no hay fotos. Los anuncios con fotos reciben muchas más solicitudes.</Text>
+        <Text style={styles.vacio}>{t('Aún no hay fotos. Los anuncios con fotos reciben muchas más solicitudes.')}</Text>
       ) : null}
 
       {huecos > 0 ? (
@@ -202,13 +203,13 @@ const FotosAlojamiento = ({ alojamiento, alCambiar, recargar }: Props) => {
           accessibilityRole="button"
         >
           <Ionicons name="images-outline" size={22} color={Colors.primaryDark} />
-          <Text style={styles.anadirTexto}>{ocupado ? 'Un momento…' : 'Añadir fotos'}</Text>
+          <Text style={styles.anadirTexto}>{ocupado ? t('Un momento…') : t('Añadir fotos')}</Text>
         </TouchableOpacity>
       ) : (
-        <Text style={styles.textoTenue}>{`Has llegado al máximo de ${MAX_FOTOS} fotos. Borra alguna para añadir otras.`}</Text>
+        <Text style={styles.textoTenue}>{t('Has llegado al máximo de {n} fotos. Borra alguna para añadir otras.', { n: MAX_FOTOS })}</Text>
       )}
 
-      <ProgresoSubida {...imagen} que={lote ? textoLote(lote.hecho, lote.total) : 'foto'} />
+      <ProgresoSubida {...imagen} que={lote ? textoLote(lote.hecho, lote.total) : t('foto')} />
       {aviso ? (
         <View style={styles.aviso} accessibilityLiveRegion="polite">
           <Ionicons name="information-circle-outline" size={20} color={Colors.info} />

@@ -1,6 +1,7 @@
 // Chat entre médicos (F6.09), como `src/logica/chat.js` de la web (F6.07): fusión de mensajes, no
-// leídos, «leído», textos y validación. Lógica pura, sin React Native ni imports de valores: se
-// prueba con `npm test` en Node.
+// leídos, «leído», textos y validación. Lógica pura, sin React Native: se prueba con `npm test` en
+// Node. Textos con t() (F9.11), los mismos que la web.
+import { mesCorto, t, tn } from '../i18n';
 // API: ROUTES_DESCRIPTION secciones 8, 9 (F6.01) y 33 (tiempo real, F6.02).
 import type { Conversacion, EventoLeido, Mensaje, UltimoMensaje } from '../types';
 
@@ -126,33 +127,43 @@ export function conLeidoEnConversaciones<T extends readonly Conversacion[] | nul
 // Globo: nunca más de «99+». La pestaña no lleva globo con 0.
 export const textoGlobo = (n: number) => (n > 99 ? '99+' : String(n));
 export const globoPestana = (n: number | null | undefined): string | undefined => (n && n > 0 ? textoGlobo(n) : undefined);
-export const etiquetaNoLeidos = (n: number) => (n === 1 ? '1 mensaje sin leer' : `${n} mensajes sin leer`);
+export const etiquetaNoLeidos = (n: number) => tn(n, '1 mensaje sin leer', '{n} mensajes sin leer');
 
 // Texto del último mensaje en la lista de conversaciones.
 export function textoUltimoMensaje(ultimo: UltimoMensaje | null | undefined): string {
   if (!ultimo) return '';
-  const cuerpo = (ultimo.content ?? '').replace(/\s+/g, ' ').trim() || (ultimo.image ? 'Foto' : '');
-  return `${ultimo.mio ? 'Tú: ' : ''}${cuerpo}`;
+  const cuerpo = (ultimo.content ?? '').replace(/\s+/g, ' ').trim() || (ultimo.image ? t('Foto') : '');
+  return ultimo.mio ? t('Tú: {mensaje}', { mensaje: cuerpo }) : cuerpo;
 }
 
 // Hora en la lista: «14:05» hoy, «ayer», día de la semana esta semana y, si no, la fecha (sin Intl:
 // Hermes no lo tiene completo). Hora local.
-const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+// Día de la semana abreviado (getDay(): 0 = domingo).
+const diaAbreviado = (getDay: number) => {
+  switch (getDay) {
+    case 1: return t('lun');
+    case 2: return t('mar');
+    case 3: return t('mié');
+    case 4: return t('jue');
+    case 5: return t('vie');
+    case 6: return t('sáb');
+    default: return t('dom');
+  }
+};
 const dosCifras = (n: number) => String(n).padStart(2, '0');
 const horaMinutos = (d: Date) => `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
 const inicioDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const diasEntre = (d: Date, ahora: Date) => Math.round((inicioDia(ahora) - inicioDia(d)) / 86400000);
 const fechaCorta = (d: Date, ahora: Date) =>
-  `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() === ahora.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
+  `${d.getDate()} ${mesCorto(d.getMonth())}${d.getFullYear() === ahora.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
 
 export function horaConversacion(iso: string | null | undefined, ahora: Date = new Date()): string {
   const d = new Date(iso ?? '');
   if (Number.isNaN(d.getTime())) return '';
   const dias = diasEntre(d, ahora);
   if (dias <= 0) return horaMinutos(d);
-  if (dias === 1) return 'ayer';
-  if (dias < 7) return DIAS[d.getDay()];
+  if (dias === 1) return t('ayer');
+  if (dias < 7) return diaAbreviado(d.getDay());
   return fechaCorta(d, ahora);
 }
 
@@ -162,15 +173,15 @@ export function horaMensaje(iso: string | null | undefined, ahora: Date = new Da
   if (Number.isNaN(d.getTime())) return '';
   const dias = diasEntre(d, ahora);
   if (dias <= 0) return horaMinutos(d);
-  if (dias === 1) return `ayer ${horaMinutos(d)}`;
+  if (dias === 1) return t('ayer {hora}', { hora: horaMinutos(d) });
   return `${fechaCorta(d, ahora)} ${horaMinutos(d)}`;
 }
 
 // Validación antes de enviar (la API recorta el texto y admite 2000 caracteres).
 export function validarMensaje(texto: string | null | undefined, conImagen: boolean): string | null {
   const limpio = (texto ?? '').trim();
-  if (!limpio && !conImagen) return 'Escribe un mensaje o adjunta una imagen.';
-  if (limpio.length > MAX_MENSAJE) return `El mensaje no puede superar los ${MAX_MENSAJE} caracteres.`;
+  if (!limpio && !conImagen) return t('Escribe un mensaje o adjunta una imagen.');
+  if (limpio.length > MAX_MENSAJE) return t('El mensaje no puede superar los {max} caracteres.', { max: MAX_MENSAJE });
   return null;
 }
 
@@ -183,19 +194,19 @@ type ErrorConCodigo = { name?: string; message?: string; status?: number; code?:
 export function mensajeErrorChat(error: unknown): string {
   const e = (error ?? {}) as ErrorConCodigo;
   switch (e.code) {
-    case 'MENSAJE_LARGO': return `El mensaje no puede superar los ${MAX_MENSAJE} caracteres.`;
-    case 'MENSAJE_VACIO': return 'Escribe un mensaje o adjunta una imagen.';
-    case 'CHAT_CONSIGO_MISMO': return 'No puedes enviarte mensajes a ti mismo.';
-    case 'USUARIO_INVALIDO': return 'Esta conversación no existe.';
-    case 'EMAIL_NO_VERIFICADO': return 'Confirma tu email para poder enviar mensajes.';
+    case 'MENSAJE_LARGO': return t('El mensaje no puede superar los {max} caracteres.', { max: MAX_MENSAJE });
+    case 'MENSAJE_VACIO': return t('Escribe un mensaje o adjunta una imagen.');
+    case 'CHAT_CONSIGO_MISMO': return t('No puedes enviarte mensajes a ti mismo.');
+    case 'USUARIO_INVALIDO': return t('Esta conversación no existe.');
+    case 'EMAIL_NO_VERIFICADO': return t('Confirma tu email para poder enviar mensajes.');
     case 'CURSOR_INVALIDO':
-    case 'LIMITE_INVALIDO': return 'No se pudieron cargar los mensajes anteriores. Inténtalo de nuevo.';
+    case 'LIMITE_INVALIDO': return t('No se pudieron cargar los mensajes anteriores. Inténtalo de nuevo.');
     default: break;
   }
-  if (e.status === 404) return 'Este usuario no existe o ya no está disponible.';
-  if (e.status === 413) return 'La imagen pesa demasiado. Elige otra.';
-  if (e.status === 429 && !e.code) return 'Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.';
-  return (e.name === 'ErrorApi' && e.message) || 'No se pudo completar la acción.';
+  if (e.status === 404) return t('Este usuario no existe o ya no está disponible.');
+  if (e.status === 413) return t('La imagen pesa demasiado. Elige otra.');
+  if (e.status === 429 && !e.code) return t('Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.');
+  return (e.name === 'ErrorApi' && e.message) || t('No se pudo completar la acción.');
 }
 
 // ── Enlaces (F6.10 push de chat, deep links) ──────────────────────────────────────────────────

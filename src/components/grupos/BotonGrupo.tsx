@@ -6,6 +6,7 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../context/AuthContext';
 import { avisarCambioGrupo } from '../../modules/groups/navegacion';
 import { gruposService } from '../../services/grupos';
+import { t } from '../../i18n';
 import type { Grupo } from '../../types';
 import { conRespuestaMembresia, mensajeErrorMembresia, motivoSinUnirse, muestraBotonGrupo, nombreGrupo, textoBotonGrupo } from '../../utils/grupos';
 
@@ -48,7 +49,7 @@ const BotonGrupo = ({ grupo, alCambiar, conMotivo = false, compacto = false }: P
       const code = (e as { code?: string } | null)?.code;
       if (code === 'NO_VERIFICADO' || code === 'EMAIL_NO_VERIFICADO') refreshUser().catch(() => {});
       const mensaje = mensajeErrorMembresia(e);
-      if (compacto) Alert.alert(member ? 'No se pudo salir del grupo' : 'No se pudo unir al grupo', mensaje);
+      if (compacto) Alert.alert(member ? t('No se pudo salir del grupo') : t('No se pudo unir al grupo'), mensaje);
       else setError(mensaje);
     } finally {
       enviando.current = false;
@@ -61,9 +62,9 @@ const BotonGrupo = ({ grupo, alCambiar, conMotivo = false, compacto = false }: P
       enviar();
       return;
     }
-    Alert.alert('Salir del grupo', `Dejarás de ver en tu feed lo que se publica en ${nombre}. Puedes volver a unirte cuando quieras.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: () => { enviar(); } },
+    Alert.alert(t('Salir del grupo'), t('Dejarás de ver en tu feed lo que se publica en {nombre}. Puedes volver a unirte cuando quieras.', { nombre }), [
+      { text: t('Cancelar'), style: 'cancel' },
+      { text: t('Salir'), style: 'destructive', onPress: () => { enviar(); } },
     ]);
   };
 
@@ -75,7 +76,7 @@ const BotonGrupo = ({ grupo, alCambiar, conMotivo = false, compacto = false }: P
         disabled={ocupado}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={member ? `Salir del grupo ${nombre}` : `Unirme a ${nombre}`}
+        accessibilityLabel={member ? t('Salir del grupo {nombre}', { nombre }) : t('Unirme a {nombre}', { nombre })}
         accessibilityState={{ busy: ocupado, disabled: ocupado }}
       >
         {ocupado ? (

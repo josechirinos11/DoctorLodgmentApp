@@ -1,10 +1,12 @@
+import { diasSemanaCortos, mesCorto, mesesLargos, numeroDecimal, porIdioma, t, tn } from '../i18n';
 import type { FiltrosBusqueda, Servicio, TipoAlojamiento } from '../types';
 
 // Búsqueda de alojamientos de la app (F2.09) sobre GET /listings (F2.01, F2.05): estado de la
 // búsqueda, paso a parámetros de la API, validación y textos. Lógica pura con los mismos
 // criterios que la web (src/logica/busqueda.js): nunca se envían vacíos, las listas van como
 // "a,b" y la zona del mapa (bbox), la ciudad y «cerca de mí» no se mezclan.
-// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos).
+// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos y los idiomas).
+// Textos en el idioma activo (F9.11).
 
 // Dónde se busca: en todas partes, en una ciudad escrita a mano (sin buscador de lugares), en un
 // rectángulo (un lugar elegido en el buscador o la zona visible del mapa) o cerca de un punto.
@@ -45,18 +47,18 @@ export const BUSQUEDA_INICIAL: Busqueda = {
   orden: 'distancia',
 };
 
-export const TEXTO_SERVICIO: Record<Servicio, string> = {
-  wifi: 'Wifi',
-  escritorio: 'Escritorio',
-  cocina: 'Cocina',
-  lavadora: 'Lavadora',
-  aparcamiento: 'Aparcamiento',
-  aire_acondicionado: 'Aire acondicionado',
-  calefaccion: 'Calefacción',
-  bano_privado: 'Baño privado',
-  transporte_cercano: 'Transporte cercano',
-  admite_mascotas: 'Admite mascotas',
-};
+export const TEXTO_SERVICIO: Record<Servicio, string> = porIdioma(() => ({
+  wifi: t('Wifi'),
+  escritorio: t('Escritorio'),
+  cocina: t('Cocina'),
+  lavadora: t('Lavadora'),
+  aparcamiento: t('Aparcamiento'),
+  aire_acondicionado: t('Aire acondicionado'),
+  calefaccion: t('Calefacción'),
+  bano_privado: t('Baño privado'),
+  transporte_cercano: t('Transporte cercano'),
+  admite_mascotas: t('Admite mascotas'),
+}));
 
 const ES_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const msDia = (dia: string) => Date.UTC(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
@@ -79,15 +81,15 @@ export const noches = (from: string, to: string): number => Math.round((msDia(to
 
 // Validación antes de buscar; devuelve el texto del problema o null.
 export function validarBusqueda(b: Pick<Busqueda, 'from' | 'to' | 'guests'>, hoy: string): string | null {
-  if (Boolean(b.from) !== Boolean(b.to)) return 'Elige la llegada y la salida, o quita las fechas.';
+  if (Boolean(b.from) !== Boolean(b.to)) return t('Elige la llegada y la salida, o quita las fechas.');
   if (b.from && b.to) {
-    if (!esDia(b.from) || !esDia(b.to)) return 'Las fechas no son válidas.';
-    if (b.from < hoy) return 'La llegada no puede ser un día pasado.';
-    if (b.to <= b.from) return 'La salida debe ser posterior a la llegada.';
-    if (noches(b.from, b.to) > MAX_NOCHES) return `Una estancia puede durar como mucho ${MAX_NOCHES} noches.`;
+    if (!esDia(b.from) || !esDia(b.to)) return t('Las fechas no son válidas.');
+    if (b.from < hoy) return t('La llegada no puede ser un día pasado.');
+    if (b.to <= b.from) return t('La salida debe ser posterior a la llegada.');
+    if (noches(b.from, b.to) > MAX_NOCHES) return t('Una estancia puede durar como mucho {n} noches.', { n: MAX_NOCHES });
   }
   if (b.guests && (!Number.isInteger(b.guests) || b.guests < 1 || b.guests > MAX_HUESPEDES)) {
-    return `Los huéspedes deben ser entre 1 y ${MAX_HUESPEDES}.`;
+    return t('Los huéspedes deben ser entre 1 y {max}.', { max: MAX_HUESPEDES });
   }
   return null;
 }
@@ -123,13 +125,14 @@ export const alternar = <T>(lista: readonly T[], valor: T): T[] =>
 export const cuantosFiltros = (b: Pick<Busqueda, 'tipos' | 'servicios'> & { valoracion?: number }): number =>
   b.tipos.length + b.servicios.length + (b.valoracion ? 1 : 0);
 
-export const textoTotal = (total: number): string => (total === 1 ? '1 alojamiento' : `${total} alojamientos`);
+export const textoTotal = (total: number): string => tn(total, '1 alojamiento', '{n} alojamientos');
 
 // Distancia a la zona aproximada (no a la casa): «a unos 2,4 km».
 export function textoDistancia(km: number | undefined | null): string {
   if (typeof km !== 'number' || !Number.isFinite(km) || km < 0) return '';
-  if (km < 1) return 'a menos de 1 km';
-  return `a unos ${(Math.round(km * 10) / 10).toString().replace('.', ',')} km`;
+  if (km < 1) return t('a menos de 1 km');
+  const redondeado = Math.round(km * 10) / 10;
+  return t('a unos {km} km', { km: Number.isInteger(redondeado) ? String(redondeado) : numeroDecimal(redondeado, 1) });
 }
 
 export function textoDonde(donde: Donde, radio: number): string {
@@ -137,33 +140,33 @@ export function textoDonde(donde: Donde, radio: number): string {
     case 'ciudad':
       return donde.city.trim();
     case 'zona':
-      return donde.etiqueta || 'Zona del mapa';
+      return donde.etiqueta || t('Zona del mapa');
     case 'cerca':
-      return `Cerca de ti · ${radio} km`;
+      return t('Cerca de ti · {radio} km', { radio });
     default:
       return '';
   }
 }
 
-// Hermes no tiene Intl completo: nombres fijos.
-export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-export const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+// Hermes no tiene Intl completo: nombres fijos del idioma activo (src/i18n). En inglés las iniciales
+// de los días se repiten (T, S): usar el índice como key.
+export const MESES: string[] = porIdioma(() => mesesLargos());
+export const DIAS_SEMANA: string[] = porIdioma(() => diasSemanaCortos());
 
-// '2026-12-05' → «5 dic».
-export const diaCorto = (dia: string): string => (esDia(dia) ? `${Number(dia.slice(8, 10))} ${MESES_CORTOS[Number(dia.slice(5, 7)) - 1]}` : '');
+// '2026-12-05' → «5 dic» (en inglés «5 Dec»).
+export const diaCorto = (dia: string): string => (esDia(dia) ? `${Number(dia.slice(8, 10))} ${mesCorto(Number(dia.slice(5, 7)) - 1)}` : '');
 
 // «5 dic – 8 dic · 3 noches»; solo la llegada: «Desde el 5 dic»; nada: ''.
 export function textoFechas(from: string, to: string): string {
   if (esDia(from) && esDia(to) && to > from) {
     const n = noches(from, to);
-    return `${diaCorto(from)} – ${diaCorto(to)} · ${n} noche${n === 1 ? '' : 's'}`;
+    return `${diaCorto(from)} – ${diaCorto(to)} · ${tn(n, '1 noche', '{n} noches')}`;
   }
-  if (esDia(from)) return `Desde el ${diaCorto(from)}`;
+  if (esDia(from)) return t('Desde el {dia}', { dia: diaCorto(from) });
   return '';
 }
 
-export const textoHuespedesBusqueda = (n: number): string => (n > 0 ? `${n} huésped${n === 1 ? '' : 'es'}` : 'Huéspedes');
+export const textoHuespedesBusqueda = (n: number): string => (n > 0 ? tn(n, '1 huésped', '{n} huéspedes') : t('Huéspedes'));
 
 // Semanas (de lunes a domingo) de un mes para el calendario: días 'AAAA-MM-DD' o null de relleno.
 export function semanasDelMes(anio: number, mes0: number): (string | null)[][] {
@@ -195,8 +198,8 @@ export function unirPaginas<T extends { _id: string }>(antes: T[], nuevos: T[]):
 
 // Mensajes de la búsqueda sin resultados.
 export function textoVacio(b: Busqueda): string {
-  if (b.donde.modo === 'zona') return 'Prueba a alejar o mover el mapa, o cambia los filtros.';
-  if (b.donde.modo === 'cerca') return 'Prueba con un radio mayor o cambia los filtros.';
-  if (b.donde.modo === 'ciudad' || b.from || b.guests || cuantosFiltros(b)) return 'Prueba con otras fechas, otro lugar o menos filtros.';
-  return 'Todavía no hay alojamientos publicados.';
+  if (b.donde.modo === 'zona') return t('Prueba a alejar o mover el mapa, o cambia los filtros.');
+  if (b.donde.modo === 'cerca') return t('Prueba con un radio mayor o cambia los filtros.');
+  if (b.donde.modo === 'ciudad' || b.from || b.guests || cuantosFiltros(b)) return t('Prueba con otras fechas, otro lugar o menos filtros.');
+  return t('Todavía no hay alojamientos publicados.');
 }

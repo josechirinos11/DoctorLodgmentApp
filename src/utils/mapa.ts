@@ -1,8 +1,9 @@
+import { t, tn } from '../i18n';
 import type { AlojamientoConAnfitrion, Lugar } from '../types';
 
 // Mapa de alojamientos de la app (F2.09): lógica pura, sin React Native ni Leaflet, con los
 // mismos criterios que la web (DoctorLodgmentFrontend, src/logica/mapa.js). Se prueba con
-// `npm test`. Aquí no se importan valores de otros utils (solo tipos).
+// `npm test`. Aquí no se importan valores de otros utils (solo tipos y los idiomas, F9.11).
 //
 // La API solo publica una posición APROXIMADA de cada alojamiento (F2.01: `location` GeoJSON
 // [lng, lat], a menos de ~600 m de la casa). Por eso el mapa pinta zonas (círculos), nunca una
@@ -61,15 +62,13 @@ export function bboxDeZona(p: Punto, radioM: number, margen = 1.6): string {
 export function puntosDe(alojamientos: Pick<AlojamientoConAnfitrion, '_id' | 'title' | 'location'>[] | null | undefined): PuntoMapa[] {
   return (alojamientos ?? []).flatMap((a) => {
     const p = posicion(a);
-    return p ? [{ id: a._id, titulo: a.title || 'Alojamiento', ...p }] : [];
+    return p ? [{ id: a._id, titulo: a.title || t('Alojamiento'), ...p }] : [];
   });
 }
 
 export function textoSinUbicacion(n: number): string {
   if (!n) return '';
-  return n === 1
-    ? '1 alojamiento de la lista no tiene ubicación y no sale en el mapa.'
-    : `${n} alojamientos de la lista no tienen ubicación y no salen en el mapa.`;
+  return tn(n, '1 alojamiento de la lista no tiene ubicación y no sale en el mapa.', '{n} alojamientos de la lista no tienen ubicación y no salen en el mapa.');
 }
 
 const redondear = (n: number) => Number(n.toFixed(5));
@@ -132,10 +131,10 @@ export function consultaLugar(texto: unknown): string {
   return q.length >= MIN_CARACTERES_LUGAR && q.length <= 200 ? q : '';
 }
 
-export function mensajeErrorLugar(error: unknown, porDefecto = 'No se pudo buscar el lugar.'): string {
+export function mensajeErrorLugar(error: unknown, porDefecto?: string): string {
   const e = error as { code?: string; status?: number; message?: string } | null;
-  if (e?.code === 'GEOCODIFICACION_OCUPADA' || e?.status === 429) return 'Hay muchas búsquedas ahora mismo. Inténtalo en unos segundos.';
-  return e?.message || porDefecto;
+  if (e?.code === 'GEOCODIFICACION_OCUPADA' || e?.status === 429) return t('Hay muchas búsquedas ahora mismo. Inténtalo en unos segundos.');
+  return e?.message || porDefecto || t('No se pudo buscar el lugar.');
 }
 
 // Mensajes entre la app y la página del mapa (WebView). La página solo recibe datos, nunca HTML.

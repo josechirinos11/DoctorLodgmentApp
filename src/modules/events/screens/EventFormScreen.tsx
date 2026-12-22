@@ -27,6 +27,7 @@ import SelectorUbicacion, { type TextosUbicacion } from '../../../components/Sel
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { preguntarOrigen, useSubidaImagen } from '../../../hooks/useSubidaImagen';
+import { t } from '../../../i18n';
 import { eventosService } from '../../../services/eventos';
 import type { ArchivoLocal } from '../../../services/peticion';
 import { MODALIDADES_EVENTO, TIPOS_EVENTO, type Evento, type Lugar } from '../../../types';
@@ -53,22 +54,23 @@ import { avisarCambioPropuestas, rutaEvento } from '../navegacion';
 // - Salir con cambios sin guardar pregunta. Los campos se definen fuera de la pantalla (dentro, el
 //   teclado se cierra en cada tecla).
 
-const TIPOS = TIPOS_EVENTO.map((t) => ({ valor: t, texto: TEXTO_TIPO_EVENTO[t] }));
-const MODALIDADES = MODALIDADES_EVENTO.map((m) => ({ valor: m, texto: TEXTO_MODALIDAD[m] }));
+// Funciones (no constantes): los textos salen en el idioma activo (F9.11).
+const tipos = () => TIPOS_EVENTO.map((tipo) => ({ valor: tipo, texto: TEXTO_TIPO_EVENTO[tipo] }));
+const modalidades = () => MODALIDADES_EVENTO.map((m) => ({ valor: m, texto: TEXTO_MODALIDAD[m] }));
 
-const TEXTOS_SEDE: TextosUbicacion = {
-  etiqueta: 'Sede en el mapa',
-  info: 'La sede es un lugar público: el punto que marques se verá en el mapa del evento y servirá para buscar alojamiento cerca.',
+const textosSede = (): TextosUbicacion => ({
+  etiqueta: t('Sede en el mapa'),
+  info: t('La sede es un lugar público: el punto que marques se verá en el mapa del evento y servirá para buscar alojamiento cerca.'),
   iconoInfo: 'business-outline',
   sinPunto: '',
-  tituloModal: 'Sede del evento',
-  placeholder: 'Palacio de congresos, hospital, hotel, dirección…',
-  quitar: 'Quitar el punto',
+  tituloModal: t('Sede del evento'),
+  placeholder: t('Palacio de congresos, hospital, hotel, dirección…'),
+  quitar: t('Quitar el punto'),
   mapa: {
-    fijo: 'Vista previa de la sede del evento',
-    editable: 'Mapa para marcar la sede del evento: toca el mapa o arrastra la chincheta',
+    fijo: t('Vista previa de la sede del evento'),
+    editable: t('Mapa para marcar la sede del evento: toca el mapa o arrastra la chincheta'),
   },
-};
+});
 
 type PropsCampo = TextInputProps & { etiqueta: string; ayuda?: string; contador?: number };
 
@@ -85,7 +87,7 @@ const Campo = ({ etiqueta, ayuda, contador, multiline, style, value, maxLength, 
       {...props}
     />
     {ayuda || contador ? (
-      <Text style={styles.ayuda}>{[ayuda, contador ? `${(value ?? '').length}/${contador} caracteres.` : ''].filter(Boolean).join(' ')}</Text>
+      <Text style={styles.ayuda}>{[ayuda, contador ? t('{actual}/{max} caracteres.', { actual: (value ?? '').length, max: contador }) : ''].filter(Boolean).join(' ')}</Text>
     ) : null}
   </View>
 );
@@ -128,12 +130,12 @@ const Seccion = ({ titulo, children }: { titulo: string; children: React.ReactNo
 
 const Cabecera = ({ titulo, alVer }: { titulo: string; alVer?: () => void }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
     {alVer ? (
-      <TouchableOpacity style={styles.headerBoton} onPress={alVer} accessibilityRole="button" accessibilityLabel="Ver el evento">
+      <TouchableOpacity style={styles.headerBoton} onPress={alVer} accessibilityRole="button" accessibilityLabel={t('Ver el evento')}>
         <Ionicons name="eye-outline" size={22} color={Colors.text} />
       </TouchableOpacity>
     ) : (
@@ -176,7 +178,7 @@ const EventFormScreen: React.FC = () => {
   useEffect(() => {
     if (esNuevo || isLoading || !isAuthenticated) return undefined;
     if (!idRuta) {
-      setCarga({ estado: 'error', mensaje: 'Este evento no existe o ya no está disponible.', noDisponible: true });
+      setCarga({ estado: 'error', mensaje: t('Este evento no existe o ya no está disponible.'), noDisponible: true });
       return undefined;
     }
     const control = new AbortController();
@@ -187,13 +189,13 @@ const EventFormScreen: React.FC = () => {
       .catch((e) => {
         if (control.signal.aborted) return;
         const status = (e as { status?: number } | null)?.status;
-        if (status === 404 || status === 400) setCarga({ estado: 'error', mensaje: 'Este evento no existe o ya no está disponible.', noDisponible: true });
-        else setCarga({ estado: 'error', mensaje: (e as { message?: string } | null)?.message || 'No se pudo cargar el evento.' });
+        if (status === 404 || status === 400) setCarga({ estado: 'error', mensaje: t('Este evento no existe o ya no está disponible.'), noDisponible: true });
+        else setCarga({ estado: 'error', mensaje: (e as { message?: string } | null)?.message || t('No se pudo cargar el evento.') });
       });
     return () => control.abort();
   }, [esNuevo, idRuta, intento, isLoading, isAuthenticated]);
 
-  const titulo = esNuevo ? (admin ? 'Nuevo evento' : 'Proponer un evento') : 'Editar evento';
+  const titulo = esNuevo ? (admin ? t('Nuevo evento') : t('Proponer un evento')) : t('Editar evento');
 
   const marco = (contenido: React.ReactNode, alVer?: () => void) => (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -209,9 +211,9 @@ const EventFormScreen: React.FC = () => {
       return marco(
         <ScrollView contentContainerStyle={styles.content}>
           {/* Los avisos explican qué falta (email y/o título) y llevan a resolverlo. */}
-          <Bloqueo icono="shield-checkmark-outline" titulo="Todavía no puedes proponer eventos" />
+          <Bloqueo icono="shield-checkmark-outline" titulo={t('Todavía no puedes proponer eventos')} />
           <AvisoEmail />
-          <AvisoVerificacion accion="proponer eventos" />
+          <AvisoVerificacion accion={t('proponer eventos')} />
         </ScrollView>,
       );
     }
@@ -219,10 +221,10 @@ const EventFormScreen: React.FC = () => {
   if (carga.estado === 'cargando' || !user) return marco(<ActivityIndicator style={styles.cargando} size="large" color={Colors.primary} />);
   if (carga.estado === 'error') {
     return marco(
-      <Bloqueo icono={carga.noDisponible ? 'calendar-outline' : 'cloud-offline-outline'} titulo={carga.noDisponible ? 'Evento no disponible' : 'No se pudo cargar el evento'} texto={carga.mensaje}>
+      <Bloqueo icono={carga.noDisponible ? 'calendar-outline' : 'cloud-offline-outline'} titulo={carga.noDisponible ? t('Evento no disponible') : t('No se pudo cargar el evento')} texto={carga.mensaje}>
         {!carga.noDisponible ? (
           <TouchableOpacity style={styles.botonSuelto} onPress={() => setIntento((n) => n + 1)} accessibilityRole="button">
-            <Text style={styles.botonPrincipalTexto}>Reintentar</Text>
+            <Text style={styles.botonPrincipalTexto}>{t('Reintentar')}</Text>
           </TouchableOpacity>
         ) : null}
       </Bloqueo>,
@@ -234,13 +236,13 @@ const EventFormScreen: React.FC = () => {
     return marco(
       <Bloqueo
         icono="lock-closed-outline"
-        titulo="Este evento ya no se puede editar"
+        titulo={t('Este evento ya no se puede editar')}
         texto={admin
-          ? 'Los eventos retirados por su autor no se pueden editar.'
-          : `Solo se pueden editar las propuestas pendientes de revisión (esta está «${estado}»).`}
+          ? t('Los eventos retirados por su autor no se pueden editar.')
+          : t('Solo se pueden editar las propuestas pendientes de revisión (esta está «{estado}»).', { estado })}
       >
         <TouchableOpacity style={styles.botonSuelto} onPress={() => router.replace(rutaEvento(evento._id))} accessibilityRole="button">
-          <Text style={styles.botonPrincipalTexto}>Ver el evento</Text>
+          <Text style={styles.botonPrincipalTexto}>{t('Ver el evento')}</Text>
         </TouchableOpacity>
       </Bloqueo>,
     );
@@ -269,7 +271,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
   const urlGuardada = quitarPortada || !esUrl(actual?.coverImage) ? '' : actual?.coverImage ?? '';
   const vistaPortada = portada?.uri || urlGuardada;
   const cambios = hayCambiosEvento(form, actual) || Boolean(portada) || quitarPortada;
-  const textoBoton = actual ? 'Guardar cambios' : admin ? 'Publicar evento' : 'Enviar propuesta';
+  const textoBoton = actual ? t('Guardar cambios') : admin ? t('Publicar evento') : t('Enviar propuesta');
 
   // Salir con cambios sin guardar pide confirmación (botón atrás, gesto o el del sistema).
   const salirSinPreguntar = useRef(false);
@@ -280,9 +282,9 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
       navigation.addListener('beforeRemove', (e) => {
         if (salirSinPreguntar.current || !cambiosRef.current) return;
         e.preventDefault();
-        Alert.alert('Cambios sin guardar', '¿Salir sin guardar el evento?', [
-          { text: 'Seguir editando', style: 'cancel' },
-          { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar el evento?'), [
+          { text: t('Seguir editando'), style: 'cancel' },
+          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
         ]);
       }),
     [navigation],
@@ -296,7 +298,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
   const elegirLugar = useCallback((lugar: Lugar) => setForm((f) => ({ ...f, ...cambiosPorLugar(f, lugar) })), []);
 
   const elegirPortada = async () => {
-    const origen = await preguntarOrigen('Portada del evento');
+    const origen = await preguntarOrigen(t('Portada del evento'));
     if (!origen) return;
     const archivo = await imagen.seleccionar(origen);
     if (!archivo) return;
@@ -315,11 +317,11 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
     const pendiente = guardado.status === 'pendiente';
     const [cabecera, mensaje] = pendiente
       ? nuevo
-        ? ['Propuesta enviada', 'Un administrador la revisará antes de publicarla y te avisaremos por correo. Mientras tanto puedes verla, editarla o retirarla en «Mis propuestas».']
-        : ['Cambios guardados', 'Tu propuesta sigue pendiente de revisión.']
+        ? [t('Propuesta enviada'), t('Un administrador la revisará antes de publicarla y te avisaremos por correo. Mientras tanto puedes verla, editarla o retirarla en «Mis propuestas».')]
+        : [t('Cambios guardados'), t('Tu propuesta sigue pendiente de revisión.')]
       : nuevo
-        ? ['Evento publicado', 'Ya aparece en la lista de eventos.']
-        : ['Cambios guardados', ''];
+        ? [t('Evento publicado'), t('Ya aparece en la lista de eventos.')]
+        : [t('Cambios guardados'), ''];
     Alert.alert(cabecera, mensaje || undefined);
     router.back();
   };
@@ -362,7 +364,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
           // Los datos ya están guardados: el formulario sigue abierto (ya como edición) para reintentar.
           setForm(aFormularioEvento(guardado));
           avisarCambioPropuestas(nuevo);
-          setError('El evento se ha guardado, pero la portada no. Vuelve a intentarlo o quítala.');
+          setError(t('El evento se ha guardado, pero la portada no. Vuelve a intentarlo o quítala.'));
           return;
         }
         guardado = conPortada;
@@ -372,7 +374,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
     } catch (e) {
       setForm(aFormularioEvento(guardado));
       avisarCambioPropuestas(nuevo);
-      setError(`El evento se ha guardado, pero la portada no: ${mensajeErrorPropuesta(e)}`);
+      setError(t('El evento se ha guardado, pero la portada no: {detalle}', { detalle: mensajeErrorPropuesta(e) }));
       return;
     } finally {
       setGuardando(false);
@@ -391,88 +393,88 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
             <Ionicons name={admin ? 'megaphone-outline' : 'time-outline'} size={20} color={Colors.primaryDark} />
             <Text style={styles.infoTexto}>
               {admin
-                ? 'Como administrador, el evento se publica directamente (si editas uno publicado, sigue publicado).'
-                : 'Tu propuesta quedará pendiente hasta que un administrador la revise. Te avisaremos por correo cuando se publique.'}
+                ? t('Como administrador, el evento se publica directamente (si editas uno publicado, sigue publicado).')
+                : t('Tu propuesta quedará pendiente hasta que un administrador la revise. Te avisaremos por correo cuando se publique.')}
             </Text>
           </View>
           {actual && !evento ? (
             <Text style={styles.avisoCampo}>
-              {`El evento ya está guardado (${(TEXTO_ESTADO_EVENTO[actual.status] ?? actual.status).toLowerCase()}): solo falta la portada. Vuelve a intentarlo o quítala.`}
+              {t('El evento ya está guardado ({estado}): solo falta la portada. Vuelve a intentarlo o quítala.', { estado: (TEXTO_ESTADO_EVENTO[actual.status] ?? actual.status).toLowerCase() })}
             </Text>
           ) : null}
 
-          <Seccion titulo="El evento">
+          <Seccion titulo={t('El evento')}>
             <Campo
-              etiqueta="Título"
+              etiqueta={t('Título')}
               value={form.title}
               onChangeText={texto('title')}
               maxLength={LIMITES_EVENTO.title}
-              placeholder="Congreso Nacional de…"
+              placeholder={t('Congreso Nacional de…')}
             />
-            <Opciones etiqueta="Tipo" opciones={TIPOS} elegida={form.type} alPulsar={(t) => cambiar('type', t)} />
-            <Opciones etiqueta="Modalidad" opciones={MODALIDADES} elegida={form.modality} alPulsar={(m) => cambiar('modality', m)} />
+            <Opciones etiqueta={t('Tipo')} opciones={tipos()} elegida={form.type} alPulsar={(tipo) => cambiar('type', tipo)} />
+            <Opciones etiqueta={t('Modalidad')} opciones={modalidades()} elegida={form.modality} alPulsar={(m) => cambiar('modality', m)} />
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>Fechas</Text>
+              <Text style={styles.etiqueta}>{t('Fechas')}</Text>
               <TouchableOpacity
                 style={styles.botonFechas}
                 onPress={() => setFechasAbiertas(true)}
                 accessibilityRole="button"
-                accessibilityLabel={`Fechas: ${textoDiasEvento(form.startDate, form.endDate) || 'sin elegir'}`}
-                accessibilityHint="Abre el calendario"
+                accessibilityLabel={t('Fechas: {fechas}', { fechas: textoDiasEvento(form.startDate, form.endDate) || t('sin elegir') })}
+                accessibilityHint={t('Abre el calendario')}
               >
                 <Ionicons name="calendar-outline" size={20} color={Colors.primaryDark} />
                 <Text style={[styles.botonFechasTexto, !form.startDate && styles.sinElegir]}>
-                  {textoDiasEvento(form.startDate, form.endDate) || 'Elige el primer y el último día'}
+                  {textoDiasEvento(form.startDate, form.endDate) || t('Elige el primer y el último día')}
                 </Text>
               </TouchableOpacity>
-              <Text style={styles.ayuda}>{`El último día está incluido. Si dura un solo día, elige solo ese. Como mucho ${MAX_DIAS_EVENTO} días.`}</Text>
+              <Text style={styles.ayuda}>{t('El último día está incluido. Si dura un solo día, elige solo ese. Como mucho {n} días.', { n: MAX_DIAS_EVENTO })}</Text>
             </View>
             <Campo
-              etiqueta="Descripción (opcional)"
+              etiqueta={t('Descripción (opcional)')}
               value={form.description}
               onChangeText={texto('description')}
               maxLength={LIMITES_EVENTO.description}
               contador={LIMITES_EVENTO.description}
-              placeholder="Programa, a quién va dirigido, inscripción…"
+              placeholder={t('Programa, a quién va dirigido, inscripción…')}
               multiline
             />
           </Seccion>
 
-          <Seccion titulo="A quién va dirigido">
+          <Seccion titulo={t('A quién va dirigido')}>
             <View style={styles.campo}>
               <SelectorEspecialidades
                 valores={form.specialties}
                 onChange={(v) => cambiar('specialties', v)}
-                etiqueta="Especialidades (opcional)"
-                ayuda="Déjalo vacío si es para cualquier especialidad."
-                textoError="No se pudieron cargar las especialidades: puedes enviar el evento sin ellas."
+                etiqueta={t('Especialidades (opcional)')}
+                ayuda={t('Déjalo vacío si es para cualquier especialidad.')}
+                textoError={t('No se pudieron cargar las especialidades: puedes enviar el evento sin ellas.')}
                 max={MAX_ESPECIALIDADES_EVENTO}
               />
             </View>
             <View style={styles.campo}>
               <SelectorLista
-                etiqueta="Idiomas (opcional)"
-                titulo="Idiomas"
+                etiqueta={t('Idiomas (opcional)')}
+                titulo={t('Idiomas')}
                 valores={form.languages}
                 onChange={(v) => cambiar('languages', v)}
                 opciones={idiomas}
                 max={MAX_IDIOMAS_EVENTO}
                 nombre={nombreIdioma}
-                ayuda="En qué idiomas son las sesiones."
-                textoAnadir="Añadir idioma"
-                textoBuscar="Buscar idioma"
-                textoVacio="No hay idiomas con ese nombre."
+                ayuda={t('En qué idiomas son las sesiones.')}
+                textoAnadir={t('Añadir idioma')}
+                textoBuscar={t('Buscar idioma')}
+                textoVacio={t('No hay idiomas con ese nombre.')}
               />
             </View>
             <Campo
-              etiqueta="Organiza (opcional)"
+              etiqueta={t('Organiza (opcional)')}
               value={form.organizer}
               onChangeText={texto('organizer')}
               maxLength={LIMITES_EVENTO.organizer}
-              placeholder="Sociedad científica, hospital…"
+              placeholder={t('Sociedad científica, hospital…')}
             />
             <Campo
-              etiqueta="Web oficial (opcional)"
+              etiqueta={t('Web oficial (opcional)')}
               value={form.website}
               onChangeText={texto('website')}
               maxLength={LIMITES_EVENTO.website}
@@ -480,24 +482,24 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
-              ayuda="Dirección completa que empiece por https://"
+              ayuda={t('Dirección completa que empiece por https://')}
             />
           </Seccion>
 
-          <Seccion titulo="Sede">
+          <Seccion titulo={t('Sede')}>
             {online ? (
-              <Text style={styles.textoTenue}>Evento solo online: no tiene sede ni aparece en el mapa.</Text>
+              <Text style={styles.textoTenue}>{t('Evento solo online: no tiene sede ni aparece en el mapa.')}</Text>
             ) : (
               <>
                 <Campo
-                  etiqueta="Nombre de la sede (opcional)"
+                  etiqueta={t('Nombre de la sede (opcional)')}
                   value={form.venue}
                   onChangeText={texto('venue')}
                   maxLength={LIMITES_EVENTO.venue}
-                  placeholder="Palacio de congresos, hospital, hotel…"
+                  placeholder={t('Palacio de congresos, hospital, hotel…')}
                 />
                 <Campo
-                  etiqueta="Dirección de la sede (opcional)"
+                  etiqueta={t('Dirección de la sede (opcional)')}
                   value={form.address}
                   onChangeText={texto('address')}
                   maxLength={LIMITES_EVENTO.address}
@@ -505,10 +507,10 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
                 />
                 <View style={styles.filaDos}>
                   <View style={styles.flex}>
-                    <Campo etiqueta="Ciudad" value={form.city} onChangeText={texto('city')} maxLength={LIMITES_EVENTO.city} autoComplete="off" />
+                    <Campo etiqueta={t('Ciudad')} value={form.city} onChangeText={texto('city')} maxLength={LIMITES_EVENTO.city} autoComplete="off" />
                   </View>
                   <View style={styles.flex}>
-                    <Campo etiqueta="País" value={form.country} onChangeText={texto('country')} maxLength={LIMITES_EVENTO.country} autoComplete="off" />
+                    <Campo etiqueta={t('País')} value={form.country} onChangeText={texto('country')} maxLength={LIMITES_EVENTO.country} autoComplete="off" />
                   </View>
                 </View>
                 <SelectorUbicacion
@@ -517,14 +519,14 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
                   zona={null}
                   alCambiar={(p) => cambiar('location', p)}
                   alElegirLugar={elegirLugar}
-                  textos={TEXTOS_SEDE}
+                  textos={textosSede()}
                   nota={notaUbicacionEvento({ punto: form.location, guardada, nuevo: !actual })}
                 />
               </>
             )}
           </Seccion>
 
-          <Seccion titulo="Portada (opcional)">
+          <Seccion titulo={t('Portada (opcional)')}>
             <View style={styles.portada}>
               {vistaPortada && !(fallo && !portada) ? (
                 <Image
@@ -532,7 +534,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
                   style={styles.portadaImagen}
                   resizeMode="cover"
                   onError={() => setFallo(true)}
-                  accessibilityLabel={portada ? 'Portada elegida (sin guardar)' : 'Portada actual del evento'}
+                  accessibilityLabel={portada ? t('Portada elegida (sin guardar)') : t('Portada actual del evento')}
                 />
               ) : (
                 <View style={[styles.portadaImagen, styles.portadaVacia]}>
@@ -540,21 +542,21 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
                 </View>
               )}
             </View>
-            <Text style={styles.ayuda}>Una imagen apaisada (16:9) queda mejor. Se reduce antes de subirla.</Text>
+            <Text style={styles.ayuda}>{t('Una imagen apaisada (16:9) queda mejor. Se reduce antes de subirla.')}</Text>
             <View style={styles.botonesFila}>
               <TouchableOpacity style={styles.botonSecundarioPeq} onPress={elegirPortada} disabled={imagen.ocupado || guardando} accessibilityRole="button">
                 <Ionicons name="image-outline" size={18} color={Colors.primaryDark} />
-                <Text style={styles.botonSecundarioTexto}>{vistaPortada ? 'Cambiar portada' : 'Elegir portada'}</Text>
+                <Text style={styles.botonSecundarioTexto}>{vistaPortada ? t('Cambiar portada') : t('Elegir portada')}</Text>
               </TouchableOpacity>
               {vistaPortada ? (
                 <TouchableOpacity style={styles.botonSecundarioPeq} onPress={quitar} disabled={imagen.ocupado || guardando} accessibilityRole="button">
                   <Ionicons name="trash-outline" size={18} color={Colors.primaryDark} />
-                  <Text style={styles.botonSecundarioTexto}>Quitar</Text>
+                  <Text style={styles.botonSecundarioTexto}>{t('Quitar')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
-            {portada || quitarPortada ? <Text style={styles.ayuda}>{`Se guardará al pulsar «${textoBoton}».`}</Text> : null}
-            <ProgresoSubida {...imagen} que="la portada" />
+            {portada || quitarPortada ? <Text style={styles.ayuda}>{t('Se guardará al pulsar «{boton}».', { boton: textoBoton })}</Text> : null}
+            <ProgresoSubida {...imagen} que={t('la portada')} />
           </Seccion>
         </ScrollView>
 
@@ -572,7 +574,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
             accessibilityRole="button"
           >
             {guardando ? <ActivityIndicator color={Colors.textLight} /> : (
-              <Text style={styles.botonPrincipalTexto}>{actual && !cambios ? 'Sin cambios' : textoBoton}</Text>
+              <Text style={styles.botonPrincipalTexto}>{actual && !cambios ? t('Sin cambios') : textoBoton}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -582,16 +584,16 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
         visible={fechasAbiertas}
         valor={{ from: form.startDate, to: form.endDate }}
         hoy={hoyLocal()}
-        titulo="Fechas del evento"
+        titulo={t('Fechas del evento')}
         maxNoches={MAX_DIAS_EVENTO - 1}
         mesesVista={24}
-        textoInicio="Elige el primer día"
-        textoFin="Ahora elige el último día, o aplica si dura un solo día."
-        textoDemasiadas={`Un evento puede durar como mucho ${MAX_DIAS_EVENTO} días.`}
+        textoInicio={t('Elige el primer día')}
+        textoFin={t('Ahora elige el último día, o aplica si dura un solo día.')}
+        textoDemasiadas={t('Un evento puede durar como mucho {n} días.', { n: MAX_DIAS_EVENTO })}
         elegir={elegirDiaEventos}
         resumir={textoDiasEvento}
         admiteSoloInicio
-        nombresDia={['primer día', 'último día']}
+        nombresDia={[t('primer día'), t('último día')]}
         alCerrar={() => setFechasAbiertas(false)}
         alAplicar={({ from, to }) => {
           setFechasAbiertas(false);

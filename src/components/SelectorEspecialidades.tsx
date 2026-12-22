@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../constants/Colors';
 import { useEspecialidades } from '../hooks/useEspecialidades';
+import { t } from '../i18n';
 import { MAX_ESPECIALIDADES, nombreEspecialidad } from '../utils/perfil';
 import SelectorLista from './SelectorLista';
 
@@ -22,13 +23,13 @@ type Props = {
 };
 
 const SelectorEspecialidades = ({
-  valores, onChange, etiqueta = 'Especialidades (opcional)', ayuda,
-  textoError = 'No se pudieron cargar las especialidades: podrás añadirlas después en tu perfil.',
+  valores, onChange, etiqueta = t('Especialidades (opcional)'), ayuda,
+  textoError = t('No se pudieron cargar las especialidades: podrás añadirlas después en tu perfil.'),
   max = MAX_ESPECIALIDADES,
 }: Props) => {
   const { lista, error, reintentar } = useEspecialidades();
   const opciones = useMemo(
-    () => (lista ? lista.map((e) => ({ valor: e.code, texto: e.name?.es || e.name?.en || e.code })) : null),
+    () => (lista ? lista.map((e) => ({ valor: e.code, texto: nombreEspecialidad(lista, e.code) })) : null),
     [lista],
   );
 
@@ -36,7 +37,7 @@ const SelectorEspecialidades = ({
     <View style={styles.filaError}>
       <Text style={styles.ayuda}>{textoError}</Text>
       <TouchableOpacity onPress={reintentar} accessibilityRole="button">
-        <Text style={styles.enlace}>Reintentar</Text>
+        <Text style={styles.enlace}>{t('Reintentar')}</Text>
       </TouchableOpacity>
     </View>
   ) : undefined;
@@ -44,7 +45,7 @@ const SelectorEspecialidades = ({
   return (
     <SelectorLista
       etiqueta={etiqueta}
-      titulo="Especialidades"
+      titulo={t('Especialidades')}
       valores={valores}
       onChange={onChange}
       opciones={opciones}
@@ -52,10 +53,10 @@ const SelectorEspecialidades = ({
       nombre={(codigo) => nombreEspecialidad(lista, codigo)}
       ayuda={ayuda}
       aviso={aviso}
-      textoAnadir="Añadir especialidad"
-      textoCargando="Cargando especialidades…"
-      textoBuscar="Buscar especialidad"
-      textoVacio="No hay especialidades con ese nombre."
+      textoAnadir={t('Añadir especialidad')}
+      textoCargando={t('Cargando especialidades…')}
+      textoBuscar={t('Buscar especialidad')}
+      textoVacio={t('No hay especialidades con ese nombre.')}
     />
   );
 };

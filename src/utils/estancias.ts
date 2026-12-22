@@ -1,26 +1,27 @@
+import { mesCorto, porIdioma, t, tn } from '../i18n';
 import type { AccionEstancia, EstadoEstancia, EstanciaConDatos, LlegadaEstancia, RolEstancia } from '../types';
 
 // «Mis estancias» (F3.09): qué botones pintar, textos por estado, datos de llegada y errores.
 // Lógica pura (se prueba con `npm test`) con los mismos criterios y textos que la página de
 // estancias de la web (F3.06, src/logica/estancias.js). Aquí no se importan valores de otros
-// archivos (solo tipos).
+// archivos (solo tipos y los idiomas). Textos en el idioma activo (F9.11).
 //
 // Las reglas de quién puede hacer qué y cuándo (TRANSICIONES de la API, F3.01) NO se copian: cada
 // estancia de /stays trae `acciones` (lo que este usuario puede hacer HOY con PATCH) y aquí solo se
 // decide cómo se pinta cada una.
 
 // Nombre de cada estado (como ESTADOS de la web, src/logica/formato.js).
-export const TEXTO_ESTADO: Record<EstadoEstancia, string> = {
-  pendiente: 'Pendiente',
-  aceptada: 'Aceptada',
-  confirmada: 'Confirmada',
-  en_curso: 'En curso',
-  finalizada: 'Finalizada',
-  no_presentado: 'No presentado',
-  rechazada: 'Rechazada',
-  cancelada: 'Cancelada',
-  caducada: 'Caducada',
-};
+export const TEXTO_ESTADO: Record<EstadoEstancia, string> = porIdioma(() => ({
+  pendiente: t('Pendiente'),
+  aceptada: t('Aceptada'),
+  confirmada: t('Confirmada'),
+  en_curso: t('En curso'),
+  finalizada: t('Finalizada'),
+  no_presentado: t('No presentado'),
+  rechazada: t('Rechazada'),
+  cancelada: t('Cancelada'),
+  caducada: t('Caducada'),
+}));
 
 // Tono del chip de estado: 'espera' (falta que alguien actúe), 'ok' (va bien), 'fin' (terminada
 // con normalidad) o 'mal' (no salió).
@@ -40,33 +41,33 @@ export type BotonAccion = {
 };
 
 // Cómo se pinta cada acción (textos de la web).
-export const ACCIONES_ESTANCIA: Record<AccionEstancia, Omit<BotonAccion, 'accion'>> = {
-  aceptar: { texto: 'Aceptar', principal: true },
-  confirmar: { texto: 'Confirmar estancia', principal: true },
-  registrar_llegada: { texto: 'Registrar llegada', principal: true },
+export const ACCIONES_ESTANCIA: Record<AccionEstancia, Omit<BotonAccion, 'accion'>> = porIdioma(() => ({
+  aceptar: { texto: t('Aceptar'), principal: true },
+  confirmar: { texto: t('Confirmar estancia'), principal: true },
+  registrar_llegada: { texto: t('Registrar llegada'), principal: true },
   registrar_salida: {
-    texto: 'Registrar salida', principal: false,
+    texto: t('Registrar salida'), principal: false,
     confirmar: {
-      titulo: 'Registrar salida', boton: 'Registrar salida',
-      texto: '¿Registrar la salida? La estancia se dará por terminada y se liberarán las noches que queden.',
+      titulo: t('Registrar salida'), boton: t('Registrar salida'),
+      texto: t('¿Registrar la salida? La estancia se dará por terminada y se liberarán las noches que queden.'),
     },
   },
   rechazar: {
-    texto: 'Rechazar', principal: false, destructiva: true,
-    confirmar: { titulo: 'Rechazar solicitud', boton: 'Rechazar', texto: '¿Rechazar esta solicitud? No se puede deshacer.' },
+    texto: t('Rechazar'), principal: false, destructiva: true,
+    confirmar: { titulo: t('Rechazar solicitud'), boton: t('Rechazar'), texto: t('¿Rechazar esta solicitud? No se puede deshacer.') },
   },
   marcar_no_presentado: {
-    texto: 'No se presentó', principal: false, destructiva: true,
+    texto: t('No se presentó'), principal: false, destructiva: true,
     confirmar: {
-      titulo: 'No se presentó', boton: 'Marcar',
-      texto: '¿Marcar que el huésped no se presentó? La estancia se cerrará y no se podrá deshacer.',
+      titulo: t('No se presentó'), boton: t('Marcar'),
+      texto: t('¿Marcar que el huésped no se presentó? La estancia se cerrará y no se podrá deshacer.'),
     },
   },
   cancelar: {
-    texto: 'Cancelar estancia', principal: false, destructiva: true,
-    confirmar: { titulo: 'Cancelar estancia', boton: 'Cancelar estancia', texto: '¿Cancelar esta estancia? No se puede deshacer.' },
+    texto: t('Cancelar estancia'), principal: false, destructiva: true,
+    confirmar: { titulo: t('Cancelar estancia'), boton: t('Cancelar estancia'), texto: t('¿Cancelar esta estancia? No se puede deshacer.') },
   },
-};
+}));
 
 const ORDEN = Object.keys(ACCIONES_ESTANCIA) as AccionEstancia[];
 
@@ -87,29 +88,29 @@ export function explicacionEstado(estancia: { status?: string } | null | undefin
   const huesped = rol === 'guest';
   switch (estancia?.status) {
     case 'pendiente': return huesped
-      ? 'Esperando la respuesta del anfitrión. Si no responde en 72 horas, la solicitud caduca.'
-      : 'Responde a la solicitud: si no lo haces en 72 horas, caduca.';
+      ? t('Esperando la respuesta del anfitrión. Si no responde en 72 horas, la solicitud caduca.')
+      : t('Responde a la solicitud: si no lo haces en 72 horas, caduca.');
     case 'aceptada': return huesped
-      ? 'El anfitrión ha aceptado. Confirma la estancia para recibir la dirección y las instrucciones de llegada.'
-      : 'Has aceptado. Falta que el huésped confirme la estancia.';
-    case 'confirmada': return 'Estancia confirmada. El día de llegada, registradla al llegar.';
-    case 'en_curso': return 'Estancia en curso. Registrad la salida al terminar (si nadie lo hace, se cierra sola al día siguiente).';
-    case 'finalizada': return 'Estancia terminada.';
-    case 'no_presentado': return huesped ? 'El anfitrión indicó que no te presentaste.' : 'Marcaste que el huésped no se presentó.';
-    case 'rechazada': return huesped ? 'El anfitrión no pudo aceptar esta solicitud.' : 'Rechazaste esta solicitud.';
-    case 'cancelada': return 'Estancia cancelada.';
-    case 'caducada': return 'La solicitud caducó sin respuesta del anfitrión.';
+      ? t('El anfitrión ha aceptado. Confirma la estancia para recibir la dirección y las instrucciones de llegada.')
+      : t('Has aceptado. Falta que el huésped confirme la estancia.');
+    case 'confirmada': return t('Estancia confirmada. El día de llegada, registradla al llegar.');
+    case 'en_curso': return t('Estancia en curso. Registrad la salida al terminar (si nadie lo hace, se cierra sola al día siguiente).');
+    case 'finalizada': return t('Estancia terminada.');
+    case 'no_presentado': return huesped ? t('El anfitrión indicó que no te presentaste.') : t('Marcaste que el huésped no se presentó.');
+    case 'rechazada': return huesped ? t('El anfitrión no pudo aceptar esta solicitud.') : t('Rechazaste esta solicitud.');
+    case 'cancelada': return t('Estancia cancelada.');
+    case 'caducada': return t('La solicitud caducó sin respuesta del anfitrión.');
     default: return '';
   }
 }
 
 // Aviso tras una acción correcta (lo nuevo que pasa).
-export const AVISO_TRAS_ACCION: Partial<Record<AccionEstancia, string>> = {
-  aceptar: 'Solicitud aceptada. El huésped tiene que confirmarla.',
-  confirmar: 'Estancia confirmada. Ya tienes la dirección y las instrucciones de llegada.',
-  registrar_llegada: 'Llegada registrada. ¡Buena estancia!',
-  registrar_salida: 'Salida registrada: la estancia ha terminado.',
-};
+export const AVISO_TRAS_ACCION: Partial<Record<AccionEstancia, string>> = porIdioma(() => ({
+  aceptar: t('Solicitud aceptada. El huésped tiene que confirmarla.'),
+  confirmar: t('Estancia confirmada. Ya tienes la dirección y las instrucciones de llegada.'),
+  registrar_llegada: t('Llegada registrada. ¡Buena estancia!'),
+  registrar_salida: t('Salida registrada: la estancia ha terminado.'),
+}));
 
 const texto = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const coordenada = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= max;
@@ -160,17 +161,17 @@ export function enlaceMapa(p: { lat: number; lng: number }, plataforma?: string)
 // la estancia que vemos está desfasada: hay que recargar la lista para ver su estado y acciones.
 export const debeRecargar = (error: unknown): boolean => (error as { status?: number } | null)?.status === 409;
 
-const MENSAJES_ERROR: Record<string, string> = {
-  ESTANCIA_CAMBIADA: 'La estancia ha cambiado mientras tanto. Te mostramos su estado actual.',
-  ESTADO_INCOMPATIBLE: 'La estancia ya no está en ese estado. Te mostramos su estado actual.',
-  CALENDARIO_OCUPADO: 'El calendario del alojamiento está ocupado ahora mismo. Inténtalo de nuevo en unos segundos.',
-  FECHAS_NO_DISPONIBLES: 'Esas fechas ya no están libres en el alojamiento, así que no se puede confirmar. Habla con el anfitrión.',
-};
+const MENSAJES_ERROR: Record<string, string> = porIdioma(() => ({
+  ESTANCIA_CAMBIADA: t('La estancia ha cambiado mientras tanto. Te mostramos su estado actual.'),
+  ESTADO_INCOMPATIBLE: t('La estancia ya no está en ese estado. Te mostramos su estado actual.'),
+  CALENDARIO_OCUPADO: t('El calendario del alojamiento está ocupado ahora mismo. Inténtalo de nuevo en unos segundos.'),
+  FECHAS_NO_DISPONIBLES: t('Esas fechas ya no están libres en el alojamiento, así que no se puede confirmar. Habla con el anfitrión.'),
+}));
 
 // Mensaje para el error de una acción (por `code` de la API; si no, el texto de la API).
 export function mensajeErrorAccion(error: unknown): string {
   const e = error as { code?: string; message?: string } | null | undefined;
-  return (e?.code && MENSAJES_ERROR[e.code]) || e?.message || 'No se pudo completar la acción.';
+  return (e?.code && MENSAJES_ERROR[e.code]) || e?.message || t('No se pudo completar la acción.');
 }
 
 // ---- Listas ----
@@ -191,10 +192,9 @@ export function separarEstancias<T extends Pick<EstanciaConDatos, 'status' | 'ch
 
 // ---- Fechas ----
 
-// Hermes no tiene Intl completo: meses fijos.
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+// Hermes no tiene Intl completo: meses del idioma activo (src/i18n).
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
-const fechaDia = (d: string) => `${Number(d.slice(8, 10))} ${MESES[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+const fechaDia = (d: string) => `${Number(d.slice(8, 10))} ${mesCorto(Number(d.slice(5, 7)) - 1)} ${d.slice(0, 4)}`;
 const msDia = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
 
 export const nochesEstancia = (s: { checkIn?: string; checkOut?: string }): number => {
@@ -209,8 +209,8 @@ export function textoFechasEstancia(s: { checkIn?: string; checkOut?: string; gu
   const b = dia(s.checkOut);
   if (!DIA.test(a) || !DIA.test(b)) return '';
   const n = nochesEstancia(s);
-  const partes = [`${fechaDia(a)} → ${fechaDia(b)}`, n === 1 ? '1 noche' : `${n} noches`];
-  if (s.guests && s.guests > 0) partes.push(`${s.guests} huésped${s.guests === 1 ? '' : 'es'}`);
+  const partes = [`${fechaDia(a)} → ${fechaDia(b)}`, tn(n, '1 noche', '{n} noches')];
+  if (s.guests && s.guests > 0) partes.push(tn(s.guests, '1 huésped', '{n} huéspedes'));
   return partes.join(' · ');
 }
 
@@ -220,7 +220,7 @@ export function fechaHoraPaso(iso: string | undefined | null): string {
   const f = new Date(iso);
   if (Number.isNaN(f.getTime())) return '';
   const h = `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`;
-  return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}, ${h}`;
+  return `${f.getDate()} ${mesCorto(f.getMonth())} ${f.getFullYear()}, ${h}`;
 }
 
 export type PasoEstancia = { texto: string; fecha: string };
@@ -238,17 +238,19 @@ const idDe = (v: unknown): string => {
 // (no por fecha: así un dato raro no desordena la historia).
 export function pasosEstancia(s: ConPasos | null | undefined, rol: RolEstancia): PasoEstancia[] {
   if (!s) return [];
-  const pasos: [string, string | undefined][] = [[rol === 'guest' ? 'Solicitada' : 'Recibida', s.createdAt]];
-  if (s.respondedAt) pasos.push([s.status === 'rechazada' ? 'Rechazada' : 'Aceptada', s.respondedAt]);
-  pasos.push(['Confirmada', s.confirmedAt], ['Llegada registrada', s.checkedInAt], ['Salida registrada', s.checkedOutAt]);
-  pasos.push(['No presentado', s.noShowAt]);
+  const pasos: [string, string | undefined][] = [[rol === 'guest' ? t('Solicitada') : t('Recibida'), s.createdAt]];
+  if (s.respondedAt) pasos.push([s.status === 'rechazada' ? t('Rechazada') : t('Aceptada'), s.respondedAt]);
+  pasos.push([t('Confirmada'), s.confirmedAt], [t('Llegada registrada'), s.checkedInAt], [t('Salida registrada'), s.checkedOutAt]);
+  pasos.push([t('No presentado'), s.noShowAt]);
   if (s.cancelledAt) {
     const quien = idDe(s.cancelledBy);
-    const por = !quien ? '' : quien === idDe(s.guest) ? ' por el huésped' : quien === idDe(s.host) ? ' por el anfitrión' : '';
-    pasos.push([`Cancelada${por}`, s.cancelledAt]);
+    const cancelada = !quien ? t('Cancelada')
+      : quien === idDe(s.guest) ? t('Cancelada por el huésped')
+        : quien === idDe(s.host) ? t('Cancelada por el anfitrión') : t('Cancelada');
+    pasos.push([cancelada, s.cancelledAt]);
   }
-  pasos.push(['Caducada', s.expiredAt], ['Finalizada automáticamente', s.autoFinishedAt]);
-  return pasos.map(([t, iso]) => ({ texto: t, fecha: fechaHoraPaso(iso) })).filter((p) => p.fecha);
+  pasos.push([t('Caducada'), s.expiredAt], [t('Finalizada automáticamente'), s.autoFinishedAt]);
+  return pasos.map(([texto, iso]) => ({ texto, fecha: fechaHoraPaso(iso) })).filter((p) => p.fecha);
 }
 
 // Punto de entrada a las valoraciones (F3.10): ¿se puede valorar ya esta estancia?

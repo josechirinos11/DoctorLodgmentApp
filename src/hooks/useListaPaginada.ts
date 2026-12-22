@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { t } from '../i18n';
 import { unirPaginas } from '../utils/busqueda';
 
 // Lista paginada con scroll infinito (F4.09; mismo comportamiento que la búsqueda de
@@ -23,7 +24,7 @@ type Opciones<T> = {
 };
 
 export function useListaPaginada<T extends { _id: string }>({
-  clave, cargar, problema = null, mensaje, textoError = 'No se pudo cargar la lista.', textoErrorMas = 'No se pudieron cargar más resultados.',
+  clave, cargar, problema = null, mensaje, textoError = t('No se pudo cargar la lista.'), textoErrorMas = t('No se pudieron cargar más resultados.'),
 }: Opciones<T>) {
   const [datos, setDatos] = useState<Pagina<T> | null>(null);
   const [cargando, setCargando] = useState(true);

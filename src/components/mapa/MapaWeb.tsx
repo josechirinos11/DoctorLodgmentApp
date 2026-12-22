@@ -2,6 +2,7 @@ import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState }
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
 import { configTeselas, leerMensajeMapa, type MensajeAlMapa, type MensajeDelMapa } from '../../utils/mapa';
 
 // WebView común de los mapas (página de paginaMapa.ts): búsqueda y detalle (MapaZonas, F2.09/F2.10)
@@ -96,7 +97,7 @@ const MapaWeb = forwardRef<MapaWebRef, Props>(({ html, etiqueta, alCambiarListo,
       />
       {!listo ? (
         <View style={styles.capa} pointerEvents="none">
-          {error ? <Text style={styles.error}>No se pudo cargar el mapa.</Text> : <ActivityIndicator size="large" color={Colors.primary} />}
+          {error ? <Text style={styles.error}>{t('No se pudo cargar el mapa.')}</Text> : <ActivityIndicator size="large" color={Colors.primary} />}
         </View>
       ) : null}
     </View>

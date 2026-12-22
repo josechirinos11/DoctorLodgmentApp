@@ -36,6 +36,7 @@ import {
   textoLote,
 } from '../../../utils/galeria';
 import { mensajeSubida } from '../../../utils/imagenes';
+import { t } from '../../../i18n';
 
 // Mis fotos (F1.16): la galería personal que se ve en el perfil público, con los mismos criterios
 // que la web (F1.11): contador n/10, miniaturas, añadir varias (se suben de una en una, con
@@ -66,10 +67,10 @@ const Visor = ({ foto, total, borrando, cerrar, borrar }: {
     <Modal visible={Boolean(foto)} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
       <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.visorBarra}>
-          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.textLight} />
           </TouchableOpacity>
-          <Text style={styles.visorTitulo}>{foto ? `Foto ${foto.n} de ${total}` : ''}</Text>
+          <Text style={styles.visorTitulo}>{foto ? t('Foto {n} de {total}', { n: foto.n, total }) : ''}</Text>
           <View style={styles.visorBoton} />
         </View>
         <View style={styles.visorCuerpo}>
@@ -79,7 +80,7 @@ const Visor = ({ foto, total, borrando, cerrar, borrar }: {
               style={styles.visorImagen}
               resizeMode="contain"
               onLoadEnd={() => setCargando(false)}
-              accessibilityLabel={`Foto ${foto.n} de tu galería`}
+              accessibilityLabel={t('Foto {n} de tu galería', { n: foto.n })}
             />
           ) : null}
           {cargando ? <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={Colors.textLight} /> : null}
@@ -90,12 +91,12 @@ const Visor = ({ foto, total, borrando, cerrar, borrar }: {
             onPress={() => borrar(foto)}
             disabled={borrando}
             accessibilityRole="button"
-            accessibilityLabel={`Borrar la foto ${foto.n}`}
+            accessibilityLabel={t('Borrar la foto {n}', { n: foto.n })}
           >
             {borrando
               ? <ActivityIndicator size="small" color={Colors.textLight} />
               : <Ionicons name="trash-outline" size={20} color={Colors.textLight} />}
-            <Text style={styles.visorBorrarTexto}>{borrando ? 'Borrando…' : 'Borrar foto'}</Text>
+            <Text style={styles.visorBorrarTexto}>{borrando ? t('Borrando…') : t('Borrar foto')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -180,12 +181,12 @@ const MyPhotosScreen: React.FC = () => {
 
   const borrar = useCallback((foto: Foto) => {
     Alert.alert(
-      'Borrar foto',
-      `¿Borrar la foto ${foto.n} de tu galería? Esta acción no se puede deshacer.`,
+      t('Borrar foto'),
+      t('¿Borrar la foto {n} de tu galería? Esta acción no se puede deshacer.', { n: foto.n }),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('Cancelar'), style: 'cancel' },
         {
-          text: 'Borrar',
+          text: t('Borrar'),
           style: 'destructive',
           onPress: async () => {
             setAviso('');
@@ -198,7 +199,7 @@ const MyPhotosScreen: React.FC = () => {
             } catch (e) {
               // 404: ya se había borrado (p. ej. desde la web); el contexto ya recargó el perfil.
               setVisor(null);
-              setError(mensajeDeError(e, 'No se pudo borrar la foto. Inténtalo de nuevo.'));
+              setError(mensajeDeError(e, t('No se pudo borrar la foto. Inténtalo de nuevo.')));
             } finally {
               setBorrando(null);
             }
@@ -213,10 +214,10 @@ const MyPhotosScreen: React.FC = () => {
       <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mis fotos</Text>
+        <Text style={styles.headerTitle}>{t('Mis fotos')}</Text>
         <View style={styles.headerHueco} />
       </View>
 
@@ -225,11 +226,11 @@ const MyPhotosScreen: React.FC = () => {
         refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
       >
         <View style={styles.cabecera}>
-          <Text style={styles.contador} accessibilityLabel={`${fotos.length} de ${MAX_GALERIA} fotos`}>
+          <Text style={styles.contador} accessibilityLabel={t('{n} de {max} fotos', { n: fotos.length, max: MAX_GALERIA })}>
             {`${fotos.length}/${MAX_GALERIA}`}
           </Text>
           <Text style={styles.textoTenue}>
-            {`Aparecen en tu perfil público. Puedes añadir hasta ${MAX_GALERIA} (JPEG, PNG, WebP o HEIC). Toca una foto para verla en grande.`}
+            {t('Aparecen en tu perfil público. Puedes añadir hasta {max} (JPEG, PNG, WebP o HEIC). Toca una foto para verla en grande.', { max: MAX_GALERIA })}
           </Text>
         </View>
 
@@ -241,7 +242,7 @@ const MyPhotosScreen: React.FC = () => {
                 onPress={() => setVisor({ url, n: i + 1 })}
                 activeOpacity={0.85}
                 accessibilityRole="imagebutton"
-                accessibilityLabel={`Ver en grande la foto ${i + 1}`}
+                accessibilityLabel={t('Ver en grande la foto {n}', { n: i + 1 })}
               >
                 <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} />
               </TouchableOpacity>
@@ -251,7 +252,7 @@ const MyPhotosScreen: React.FC = () => {
                 disabled={ocupado}
                 hitSlop={6}
                 accessibilityRole="button"
-                accessibilityLabel={`Borrar la foto ${i + 1}`}
+                accessibilityLabel={t('Borrar la foto {n}', { n: i + 1 })}
               >
                 {borrando === url
                   ? <ActivityIndicator size="small" color={Colors.textLight} />
@@ -265,23 +266,23 @@ const MyPhotosScreen: React.FC = () => {
               onPress={anadir}
               disabled={ocupado}
               accessibilityRole="button"
-              accessibilityLabel="Añadir fotos"
+              accessibilityLabel={t('Añadir fotos')}
             >
               <Ionicons name="add" size={30} color={Colors.primaryDark} />
-              <Text style={styles.anadirTexto}>{ocupado ? 'Un momento…' : 'Añadir fotos'}</Text>
+              <Text style={styles.anadirTexto}>{ocupado ? t('Un momento…') : t('Añadir fotos')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
 
         {!fotos.length ? (
-          <Text style={styles.vacio}>Aún no tienes fotos. Añade algunas para que los demás médicos te conozcan mejor.</Text>
+          <Text style={styles.vacio}>{t('Aún no tienes fotos. Añade algunas para que los demás médicos te conozcan mejor.')}</Text>
         ) : null}
         {huecos === 0 ? (
-          <Text style={styles.textoTenue}>{`Has llegado al máximo de ${MAX_GALERIA} fotos. Borra alguna para añadir otras.`}</Text>
+          <Text style={styles.textoTenue}>{t('Has llegado al máximo de {max} fotos. Borra alguna para añadir otras.', { max: MAX_GALERIA })}</Text>
         ) : null}
 
         <View style={styles.avisos}>
-          <ProgresoSubida {...imagen} que={lote ? textoLote(lote.hecho, lote.total) : 'foto'} />
+          <ProgresoSubida {...imagen} que={lote ? textoLote(lote.hecho, lote.total) : t('foto')} />
           {aviso ? (
             <View style={styles.aviso}>
               <Ionicons name="information-circle-outline" size={20} color={Colors.info} />

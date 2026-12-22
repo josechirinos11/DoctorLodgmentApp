@@ -11,6 +11,7 @@ import TarjetaEvento from '../../../components/TarjetaEvento';
 import Colors from '../../../constants/Colors';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
+import { t } from '../../../i18n';
 import { eventosService } from '../../../services/eventos';
 import type { Evento, Lugar } from '../../../types';
 import { hoyLocal } from '../../../utils/busqueda';
@@ -71,8 +72,8 @@ const BuscarEventos = () => {
   // tiene al menos MIN_TEXTO letras (o está vacío).
   useEffect(() => {
     if (!textoBuscable(texto)) return undefined;
-    const t = setTimeout(() => cambiar({ q: texto.trim() }), PAUSA_TEXTO_MS);
-    return () => clearTimeout(t);
+    const temporizador = setTimeout(() => cambiar({ q: texto.trim() }), PAUSA_TEXTO_MS);
+    return () => clearTimeout(temporizador);
   }, [texto, cambiar]);
   const textoCorto = texto.trim().length > 0 && texto.trim().length < MIN_TEXTO;
 
@@ -82,8 +83,8 @@ const BuscarEventos = () => {
     cargar: (pagina, signal) => eventosService.buscar(consultaEventos(busqueda, pagina), signal),
     problema: validarBusquedaEventos(busqueda),
     mensaje: mensajeErrorEventos,
-    textoError: 'No se pudieron cargar los eventos.',
-    textoErrorMas: 'No se pudieron cargar más eventos.',
+    textoError: t('No se pudieron cargar los eventos.'),
+    textoErrorMas: t('No se pudieron cargar más eventos.'),
   });
   const { datos, cargando, error } = lista;
   // Al volver del detalle (F4.10) tras marcar o quitar la asistencia, se recarga.
@@ -128,16 +129,16 @@ const BuscarEventos = () => {
   );
 
   let vacio: React.ReactElement | null = null;
-  if (cargando) vacio = <Estado icono="calendar-outline" titulo="Buscando eventos…" cargando />;
+  if (cargando) vacio = <Estado icono="calendar-outline" titulo={t('Buscando eventos…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar los eventos" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar los eventos')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
-    const t = textoVacioEventos(busqueda);
-    vacio = <Estado icono="calendar-outline" titulo={t.titulo} texto={t.texto} accion={conFiltros ? { texto: 'Quitar filtros', onPress: limpiar } : undefined} />;
+    const v = textoVacioEventos(busqueda);
+    vacio = <Estado icono="calendar-outline" titulo={v.titulo} texto={v.texto} accion={conFiltros ? { texto: t('Quitar filtros'), onPress: limpiar } : undefined} />;
   }
 
   let total = '';
-  if (cargando) total = 'Buscando…';
+  if (cargando) total = t('Buscando…');
   else if (datos) total = textoTotalBusqueda(datos.total, !busqueda.from && !busqueda.to);
 
   return (
@@ -150,43 +151,43 @@ const BuscarEventos = () => {
             value={texto}
             onChangeText={setTexto}
             onSubmitEditing={() => textoBuscable(texto) && cambiar({ q: texto.trim() })}
-            placeholder="Título, organizador, sede…"
+            placeholder={t('Título, organizador, sede…')}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             maxLength={MAX_TEXTO}
             autoCorrect={false}
-            accessibilityLabel="Buscar eventos por texto"
+            accessibilityLabel={t('Buscar eventos por texto')}
           />
           {texto ? (
-            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar el texto">
+            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Borrar el texto')}>
               <Ionicons name="close-circle" size={20} color={Colors.accent} />
             </TouchableOpacity>
           ) : null}
         </View>
-        {textoCorto ? <Text style={styles.ayuda}>{`Escribe al menos ${MIN_TEXTO} letras para buscar por texto.`}</Text> : null}
+        {textoCorto ? <Text style={styles.ayuda}>{t('Escribe al menos {n} letras para buscar por texto.', { n: MIN_TEXTO })}</Text> : null}
         <BuscadorLugar
           texto={donde.modo === 'ciudad' ? donde.city : donde.modo === 'zona' ? donde.etiqueta : ''}
           alElegir={elegirLugar}
           alBuscarCiudad={(city) => cambiar({ donde: { modo: 'ciudad', city } })}
           alLimpiar={() => cambiar({ donde: { modo: 'todas' } })}
-          placeholder="¿Dónde? Ciudad, país, sede…"
+          placeholder={t('¿Dónde? Ciudad, país, sede…')}
         />
         <View style={styles.chips}>
           <Chip
             icono="calendar-outline"
-            texto={textoRangoEventos(busqueda.from, busqueda.to) || 'Fechas'}
+            texto={textoRangoEventos(busqueda.from, busqueda.to) || t('Fechas')}
             activo={Boolean(busqueda.from || busqueda.to)}
             onPress={() => setModal('fechas')}
           />
           <Chip
             icono="options-outline"
-            texto="Filtros"
+            texto={t('Filtros')}
             activo={nFiltros > 0}
             insignia={nFiltros}
-            etiqueta={nFiltros ? `Filtros, ${nFiltros} marcados` : 'Filtros'}
+            etiqueta={nFiltros ? t('Filtros, {n} marcados', { n: nFiltros }) : t('Filtros')}
             onPress={() => setModal('filtros')}
           />
-          {conFiltros ? <Chip icono="close" texto="Quitar" activo={false} etiqueta="Quitar todos los filtros" onPress={limpiar} /> : null}
+          {conFiltros ? <Chip icono="close" texto={t('Quitar')} activo={false} etiqueta={t('Quitar todos los filtros')} onPress={limpiar} /> : null}
         </View>
       </View>
 
@@ -202,7 +203,7 @@ const BuscarEventos = () => {
               accessibilityState={{ selected: vista === v }}
             >
               <Ionicons name={v === 'lista' ? 'list' : 'map-outline'} size={16} color={vista === v ? Colors.textLight : Colors.text} />
-              <Text style={[estilosLista.conmutadorTexto, vista === v && estilosLista.conmutadorTextoActivo]}>{v === 'lista' ? 'Lista' : 'Mapa'}</Text>
+              <Text style={[estilosLista.conmutadorTexto, vista === v && estilosLista.conmutadorTextoActivo]}>{v === 'lista' ? t('Lista') : t('Mapa')}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -214,7 +215,7 @@ const BuscarEventos = () => {
         {mapaMontado ? (
           <View style={StyleSheet.absoluteFill}>
             <Text style={styles.notaMapa}>
-              {`Cada punto es la sede del evento.${sinUbicacion > 0 ? ` ${textoSinUbicacionEventos(sinUbicacion)}` : ''}`}
+              {sinUbicacion > 0 ? `${t('Cada punto es la sede del evento.')} ${textoSinUbicacionEventos(sinUbicacion)}` : t('Cada punto es la sede del evento.')}
             </Text>
             <View style={styles.mapa}>
               <MapaZonas
@@ -226,16 +227,16 @@ const BuscarEventos = () => {
                 seleccionado={seleccionado}
                 alSeleccionar={setSeleccionado}
                 alMover={setZonaMovida}
-                etiqueta="Mapa con la sede de los eventos encontrados"
+                etiqueta={t('Mapa con la sede de los eventos encontrados')}
               />
               {zonaMovida && zonaMovida !== bboxBuscado && !cargando ? (
                 <TouchableOpacity
                   style={styles.buscarZona}
-                  onPress={() => cambiar({ donde: { modo: 'zona', bbox: zonaMovida, etiqueta: 'Zona del mapa' }, country: '' })}
+                  onPress={() => cambiar({ donde: { modo: 'zona', bbox: zonaMovida, etiqueta: t('Zona del mapa') }, country: '' })}
                   accessibilityRole="button"
                 >
                   <Ionicons name="search" size={16} color={Colors.textLight} />
-                  <Text style={styles.buscarZonaTexto}>Buscar en esta zona</Text>
+                  <Text style={styles.buscarZonaTexto}>{t('Buscar en esta zona')}</Text>
                 </TouchableOpacity>
               ) : null}
               {cargando ? <ActivityIndicator style={styles.cargandoMapa} color={Colors.primaryDark} /> : null}
@@ -247,7 +248,7 @@ const BuscarEventos = () => {
                     onPress={() => setSeleccionado(null)}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel="Cerrar la tarjeta"
+                    accessibilityLabel={t('Cerrar la tarjeta')}
                   >
                     <Ionicons name="close" size={18} color={Colors.text} />
                   </TouchableOpacity>
@@ -288,15 +289,15 @@ const BuscarEventos = () => {
         visible={modal === 'fechas'}
         valor={{ from: busqueda.from, to: busqueda.to }}
         hoy={hoy}
-        titulo="Fechas del evento"
+        titulo={t('Fechas del evento')}
         maxNoches={Infinity}
         mesesVista={24}
-        textoInicio="Elige desde qué día"
-        textoFin="Ahora elige hasta qué día (puede ser el mismo) o aplica solo «desde»."
+        textoInicio={t('Elige desde qué día')}
+        textoFin={t('Ahora elige hasta qué día (puede ser el mismo) o aplica solo «desde».')}
         elegir={elegirDiaEventos}
         resumir={textoRangoEventos}
         admiteSoloInicio
-        nombresDia={['desde', 'hasta']}
+        nombresDia={[t('desde'), t('hasta')]}
         alCerrar={() => setModal(null)}
         alAplicar={(rango) => {
           setModal(null);

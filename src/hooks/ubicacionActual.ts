@@ -1,5 +1,7 @@
 import * as Location from 'expo-location';
 
+import { porIdioma, t } from '../i18n';
+
 // «Cerca de mí» (F2.09): la ubicación del usuario SOLO cuando la pide con el botón (el permiso se
 // pregunta en ese momento, nunca al abrir la app). No se guarda en ningún sitio: se usa para la
 // consulta y se olvida.
@@ -39,8 +41,8 @@ export async function ubicacionActual(): Promise<Ubicacion> {
   }
 }
 
-export const TEXTO_UBICACION: Record<'permiso' | 'servicio' | 'fallo', string> = {
-  permiso: 'Para buscar cerca de ti, permite que DoctorLodgment use tu ubicación. También puedes escribir una ciudad o mover el mapa.',
-  servicio: 'La ubicación del teléfono está desactivada. Actívala o escribe una ciudad.',
-  fallo: 'No se pudo saber dónde estás. Inténtalo de nuevo o escribe una ciudad.',
-};
+export const TEXTO_UBICACION: Record<'permiso' | 'servicio' | 'fallo', string> = porIdioma(() => ({
+  permiso: t('Para buscar cerca de ti, permite que DoctorLodgment use tu ubicación. También puedes escribir una ciudad o mover el mapa.'),
+  servicio: t('La ubicación del teléfono está desactivada. Actívala o escribe una ciudad.'),
+  fallo: t('No se pudo saber dónde estás. Inténtalo de nuevo o escribe una ciudad.'),
+}));

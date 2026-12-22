@@ -4,6 +4,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 
 // Estado «Próximamente» para las pestañas que aún no tienen función.
 // Nunca muestra datos inventados: solo explica qué llegará a esta sección.
@@ -29,7 +30,7 @@ const Proximamente = ({ titulo, icono, encabezado, descripcion, saludo }: Props)
           <Ionicons name={icono} size={40} color={Colors.primary} />
         </View>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>Próximamente</Text>
+          <Text style={styles.badgeText}>{t('Próximamente')}</Text>
         </View>
         <Text style={styles.encabezado}>{encabezado}</Text>
         <Text style={styles.descripcion}>{descripcion}</Text>

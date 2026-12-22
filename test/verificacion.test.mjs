@@ -107,3 +107,18 @@ test('las acciones restringidas explican por qué', () => {
   assert.match(textoNoVerificado('pendiente'), /en revisión/);
   assert.match(textoNoVerificado('rechazado'), /rechazada/);
 });
+
+test('en inglés (F9.11): tamaños con punto, fecha y avisos traducidos', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(tamano(1.45 * 1024 * 1024), '1.4 MB');
+  assert.equal(describirDocumento({ format: 'imagen' }), 'Image');
+  assert.equal(nombreDocumento('degree'), DOCUMENTOS[0].nombre);
+  assert.notEqual(DOCUMENTOS[0].nombre, 'Título de Medicina');
+  assert.match(textoNoVerificado('pendiente', 'publish a place to stay'), /^To publish a place to stay you need a verified medical licence\. Your request is under review/);
+  // El genérico de ErrorApi en inglés tampoco cuenta como mensaje propio de la API.
+  const { aErrorApi } = await import('../src/services/errores.ts');
+  const generico = aErrorApi({ response: { status: 400, data: {} } });
+  assert.equal(mensajeSubidaDocumento(generico), 'Format not supported: use PDF, JPEG, PNG, WebP or HEIC.');
+});

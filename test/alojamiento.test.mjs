@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { fijarIdioma } from '../src/i18n/index.ts';
+
 import {
   ayudaCalendario, datosSolicitud, DIAS_CALENDARIO, diaElegible, elegirEstancia, esAlojamientoNoDisponible, estadoDia,
   FORM_SOLICITUD_INICIAL, fotosDe, mensajeErrorSolicitud, mesVisible, MOTIVOS, nochesEntre, nochesOcupadas, normasDelAnuncio,
@@ -168,4 +170,16 @@ test('errores de POST /stays: qué recargar y qué texto', () => {
     'Este alojamiento admite como máximo 3 noches. El anfitrión ha cambiado las normas: revisa las fechas.');
   assert.equal(mensajeErrorSolicitud({ status: 409, message: 'Ya tienes una solicitud pendiente para este alojamiento' }), null);
   assert.equal(mensajeErrorSolicitud({ status: 403, code: 'NO_VERIFICADO', message: 'x' }), null);
+});
+
+test('en inglés: normas, noches, fechas y validación (F9.11)', (t) => {
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(TEXTO_NORMA.no_fumar, 'No smoking');
+  assert.equal(TEXTO_MOTIVO.rotacion, 'Rotation');
+  assert.equal(textoNoches({ minNights: 1, maxNights: 1 }), 'Stays of 1 night');
+  assert.equal(textoNoches({ minNights: 2, maxNights: 7 }), '2 to 7 nights per stay');
+  assert.equal(textoFechasOfrecidas({ availableFrom: '2027-01-01T00:00:00.000Z', availableTo: '2027-06-30T00:00:00.000Z' }), 'From 1 Jan 2027 to 30 Jun 2027');
+  assert.equal(resumenFechas({ checkIn: '2026-12-12', checkOut: '2026-12-15' }), '12 Dec 2026 → 15 Dec 2026 · 3 nights');
+  assert.equal(validarFechas(SIN_FECHAS, { hoy: '2026-12-01' }), 'Choose your arrival and departure dates.');
 });

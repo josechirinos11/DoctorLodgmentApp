@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import { MODALIDADES_EVENTO, TIPOS_EVENTO } from '../types';
 import { alternar } from '../utils/busqueda';
 import { type BusquedaEventos, MAX_ESPECIALIDADES_FILTRO, MAX_IDIOMAS_FILTRO, TEXTO_MODALIDAD, TEXTO_TIPO_EVENTO } from '../utils/eventos';
@@ -48,18 +49,18 @@ const Grupo = ({ titulo, ayuda, children }: { titulo: string; ayuda?: string; ch
 // Fuera del componente: si se define dentro, el teclado se cierra en cada tecla.
 const CampoPais = ({ valor, onChange }: { valor: string; onChange: (v: string) => void }) => (
   <View style={styles.grupo}>
-    <Text style={styles.grupoTitulo} accessibilityRole="header">País</Text>
+    <Text style={styles.grupoTitulo} accessibilityRole="header">{t('País')}</Text>
     <TextInput
       style={styles.entrada}
       value={valor}
       onChangeText={onChange}
-      placeholder="España, Portugal…"
+      placeholder={t('España, Portugal…')}
       placeholderTextColor={Colors.accent}
       maxLength={80}
       autoCorrect={false}
-      accessibilityLabel="País"
+      accessibilityLabel={t('País')}
     />
-    <Text style={styles.ayuda}>Con un país, la búsqueda deja de limitarse a la zona del mapa.</Text>
+    <Text style={styles.ayuda}>{t('Con un país, la búsqueda deja de limitarse a la zona del mapa.')}</Text>
   </View>
 );
 
@@ -75,12 +76,12 @@ const FiltrosEventos = ({ visible, valor, alCerrar, alAplicar }: Props) => {
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <View style={styles.cabecera}>
-          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.titulo}>Filtros</Text>
+          <Text style={styles.titulo}>{t('Filtros')}</Text>
           <TouchableOpacity onPress={() => setF(VACIOS)} style={styles.limpiar} accessibilityRole="button">
-            <Text style={styles.limpiarTexto}>Limpiar</Text>
+            <Text style={styles.limpiarTexto}>{t('Limpiar')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -88,35 +89,35 @@ const FiltrosEventos = ({ visible, valor, alCerrar, alAplicar }: Props) => {
           <CampoPais valor={f.country} onChange={(country) => setF((x) => ({ ...x, country }))} />
 
           <SelectorEspecialidades
-            etiqueta="Especialidad"
-            ayuda="Eventos de cualquiera de las elegidas."
+            etiqueta={t('Especialidad')}
+            ayuda={t('Eventos de cualquiera de las elegidas.')}
             valores={f.specialty}
             onChange={(specialty) => setF((x) => ({ ...x, specialty }))}
             max={MAX_ESPECIALIDADES_FILTRO}
-            textoError="No se pudo cargar la lista de especialidades."
+            textoError={t('No se pudo cargar la lista de especialidades.')}
           />
 
           <SelectorLista
-            etiqueta="Idioma"
-            titulo="Idiomas"
-            ayuda="Eventos en cualquiera de los elegidos."
+            etiqueta={t('Idioma')}
+            titulo={t('Idiomas')}
+            ayuda={t('Eventos en cualquiera de los elegidos.')}
             valores={f.languages}
             onChange={(languages) => setF((x) => ({ ...x, languages }))}
             opciones={idiomas}
             max={MAX_IDIOMAS_FILTRO}
             nombre={nombreIdioma}
-            textoAnadir="Añadir idioma"
-            textoBuscar="Buscar idioma"
-            textoVacio="No hay idiomas con ese nombre."
+            textoAnadir={t('Añadir idioma')}
+            textoBuscar={t('Buscar idioma')}
+            textoVacio={t('No hay idiomas con ese nombre.')}
           />
 
-          <Grupo titulo="Tipo de evento" ayuda="Que sea de alguno de los tipos marcados.">
-            {TIPOS_EVENTO.map((t) => (
-              <Chip key={t} texto={TEXTO_TIPO_EVENTO[t]} activo={f.type.includes(t)} onPress={() => setF((x) => ({ ...x, type: alternar(x.type, t) }))} />
+          <Grupo titulo={t('Tipo de evento')} ayuda={t('Que sea de alguno de los tipos marcados.')}>
+            {TIPOS_EVENTO.map((tipo) => (
+              <Chip key={tipo} texto={TEXTO_TIPO_EVENTO[tipo]} activo={f.type.includes(tipo)} onPress={() => setF((x) => ({ ...x, type: alternar(x.type, tipo) }))} />
             ))}
           </Grupo>
 
-          <Grupo titulo="Modalidad">
+          <Grupo titulo={t('Modalidad')}>
             {MODALIDADES_EVENTO.map((m) => (
               <Chip key={m} texto={TEXTO_MODALIDAD[m]} activo={f.modality.includes(m)} onPress={() => setF((x) => ({ ...x, modality: alternar(x.modality, m) }))} />
             ))}
@@ -125,7 +126,7 @@ const FiltrosEventos = ({ visible, valor, alCerrar, alAplicar }: Props) => {
 
         <View style={styles.pie}>
           <TouchableOpacity style={styles.botonPrincipal} onPress={() => alAplicar({ ...f, country: f.country.trim() })} accessibilityRole="button">
-            <Text style={styles.botonPrincipalTexto}>Aplicar filtros</Text>
+            <Text style={styles.botonPrincipalTexto}>{t('Aplicar filtros')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>

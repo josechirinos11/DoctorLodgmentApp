@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { t, tn } from '../../../i18n';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -57,11 +58,11 @@ const NewPostScreen = () => {
         <ScrollView contentContainerStyle={styles.contenido}>
           <View style={styles.bloqueo}>
             <Ionicons name="lock-closed-outline" size={40} color={Colors.accent} />
-            <Text style={styles.bloqueoTitulo}>Todavía no puedes publicar</Text>
+            <Text style={styles.bloqueoTitulo}>{t('Todavía no puedes publicar')}</Text>
             <Text style={styles.tenue}>{motivo}</Text>
           </View>
           <AvisoEmail />
-          <AvisoVerificacion accion="publicar" />
+          <AvisoVerificacion accion={t('publicar')} />
         </ScrollView>
       </View>
     );
@@ -71,10 +72,10 @@ const NewPostScreen = () => {
 
 const Cabecera = ({ alCerrar }: { alCerrar: () => void }) => (
   <View style={styles.cabecera}>
-    <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+    <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
       <Ionicons name="close" size={26} color={Colors.text} />
     </TouchableOpacity>
-    <Text style={styles.cabeceraTitulo} accessibilityRole="header">Nueva publicación</Text>
+    <Text style={styles.cabeceraTitulo} accessibilityRole="header">{t('Nueva publicación')}</Text>
     <View style={styles.icono} />
   </View>
 );
@@ -104,12 +105,12 @@ const SelectorOpcion = ({ etiqueta, icono, valor, opciones, textoNinguna, ayuda,
         disabled={vacia || opciones === null}
         accessibilityRole="button"
         accessibilityLabel={`${etiqueta}: ${elegida?.texto ?? textoNinguna}`}
-        accessibilityHint="Abre la lista para elegir"
+        accessibilityHint={t('Abre la lista para elegir')}
       >
         <Ionicons name={icono} size={18} color={Colors.primaryDark} />
-        <Text style={styles.selectorTexto} numberOfLines={1}>{opciones === null && !error ? 'Cargando…' : elegida?.texto ?? textoNinguna}</Text>
+        <Text style={styles.selectorTexto} numberOfLines={1}>{opciones === null && !error ? t('Cargando…') : elegida?.texto ?? textoNinguna}</Text>
         {elegida ? (
-          <Pressable onPress={() => alCambiar('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Quitar ${etiqueta.toLowerCase()}`}>
+          <Pressable onPress={() => alCambiar('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Quitar {que}', { que: etiqueta.toLowerCase() })}>
             <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
           </Pressable>
         ) : (
@@ -118,12 +119,12 @@ const SelectorOpcion = ({ etiqueta, icono, valor, opciones, textoNinguna, ayuda,
       </TouchableOpacity>
       {error ? (
         <TouchableOpacity onPress={alReintentar} accessibilityRole="button">
-          <Text style={styles.enlace}>No se pudo cargar la lista. Reintentar</Text>
+          <Text style={styles.enlace}>{t('No se pudo cargar la lista. Reintentar')}</Text>
         </TouchableOpacity>
       ) : vacia ? <Text style={styles.pequeno}>{ayuda}</Text> : null}
 
       <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>
-        <Pressable style={styles.fondoModal} onPress={() => setAbierto(false)} accessibilityLabel="Cerrar la lista">
+        <Pressable style={styles.fondoModal} onPress={() => setAbierto(false)} accessibilityLabel={t('Cerrar la lista')}>
           <SafeAreaView edges={['bottom']} style={styles.hoja}>
             <Text style={styles.hojaTitulo}>{etiqueta}</Text>
             <FlatList
@@ -233,9 +234,9 @@ const Formulario = () => {
       navigation.addListener('beforeRemove', (e) => {
         if (salirSinPreguntar.current || !contenidoRef.current) return;
         e.preventDefault();
-        Alert.alert('Publicación sin enviar', '¿Salir y descartar lo que has escrito?', [
-          { text: 'Seguir escribiendo', style: 'cancel' },
-          { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        Alert.alert(t('Publicación sin enviar'), t('¿Salir y descartar lo que has escrito?'), [
+          { text: t('Seguir escribiendo'), style: 'cancel' },
+          { text: t('Descartar'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
         ]);
       }),
     [navigation],
@@ -320,46 +321,46 @@ const Formulario = () => {
               setError(null);
               setTexto(t);
             }}
-            placeholder="Comparte un caso, una duda, un congreso…"
+            placeholder={t('Comparte un caso, una duda, un congreso…')}
             placeholderTextColor={Colors.textSecondary}
-            accessibilityLabel="Qué quieres contar"
+            accessibilityLabel={t('Qué quieres contar')}
             textAlignVertical="top"
             editable={!ocupado}
             autoFocus
           />
           {quedan < 300 ? (
             <Text style={[styles.pequeno, quedan < 0 && styles.error]}>
-              {quedan < 0 ? `Sobran ${-quedan} caracteres` : `Quedan ${quedan} caracteres`}
+              {quedan < 0 ? tn(-quedan, 'Sobra 1 carácter', 'Sobran {n} caracteres') : tn(quedan, 'Queda 1 carácter', 'Quedan {n} caracteres')}
             </Text>
           ) : null}
 
           <View style={styles.campo}>
             <View style={styles.filaFotos}>
-              <Text style={styles.etiqueta}>{`Fotos (${fotos.length}/${MAX_IMAGENES_PUBLICACION})`}</Text>
+              <Text style={styles.etiqueta}>{t('Fotos ({n}/{max})', { n: fotos.length, max: MAX_IMAGENES_PUBLICACION })}</Text>
               <TouchableOpacity
                 style={[styles.botonFotos, (huecos === 0 || ocupado) && styles.inactivo]}
                 onPress={anadirFotos}
                 disabled={huecos === 0 || ocupado}
                 accessibilityRole="button"
-                accessibilityLabel="Añadir fotos"
-                accessibilityHint="Hacer una foto o elegirlas de la galería"
+                accessibilityLabel={t('Añadir fotos')}
+                accessibilityHint={t('Hacer una foto o elegirlas de la galería')}
               >
                 <Ionicons name="images-outline" size={18} color={Colors.primaryDark} />
-                <Text style={styles.botonFotosTexto}>Añadir</Text>
+                <Text style={styles.botonFotosTexto}>{t('Añadir')}</Text>
               </TouchableOpacity>
             </View>
             {fotos.length > 0 ? (
-              <View style={styles.previas} accessibilityLabel="Fotos elegidas">
+              <View style={styles.previas} accessibilityLabel={t('Fotos elegidas')}>
                 {fotos.map((f, i) => (
                   <View key={f.id} style={styles.previa}>
-                    <Image source={{ uri: f.foto.uri }} style={styles.previaImagen} contentFit="cover" accessibilityLabel={`Foto ${i + 1} elegida`} />
+                    <Image source={{ uri: f.foto.uri }} style={styles.previaImagen} contentFit="cover" accessibilityLabel={t('Foto {n} elegida', { n: i + 1 })} />
                     <TouchableOpacity
                       style={styles.previaQuitar}
                       onPress={() => quitarFoto(f.id)}
                       disabled={ocupado}
                       hitSlop={6}
                       accessibilityRole="button"
-                      accessibilityLabel={`Quitar la foto ${i + 1}`}
+                      accessibilityLabel={t('Quitar la foto {n}', { n: i + 1 })}
                     >
                       <Ionicons name="close" size={16} color={Colors.textLight} />
                     </TouchableOpacity>
@@ -367,36 +368,36 @@ const Formulario = () => {
                 ))}
               </View>
             ) : (
-              <Text style={styles.pequeno}>{`Hasta ${MAX_IMAGENES_PUBLICACION} fotos. Antes de enviarlas se reducen y se les quita la ubicación.`}</Text>
+              <Text style={styles.pequeno}>{t('Hasta {max} fotos. Antes de enviarlas se reducen y se les quita la ubicación.', { max: MAX_IMAGENES_PUBLICACION })}</Text>
             )}
             {aviso ? <Text style={styles.pequeno}>{aviso}</Text> : null}
           </View>
 
           <SelectorOpcion
-            etiqueta="Evento (opcional)"
+            etiqueta={t('Evento (opcional)')}
             icono="calendar-outline"
             valor={evento}
             opciones={opcionesEvento}
-            textoNinguna="Sin evento"
-            ayuda="Aquí salen los próximos eventos a los que vas."
+            textoNinguna={t('Sin evento')}
+            ayuda={t('Aquí salen los próximos eventos a los que vas.')}
             error={eventos.estado === 'error'}
             alReintentar={() => setIntentoListas((n) => n + 1)}
             alCambiar={setEvento}
           />
           <SelectorOpcion
-            etiqueta="Grupo (opcional)"
+            etiqueta={t('Grupo (opcional)')}
             icono="people-outline"
             valor={grupo}
             opciones={opcionesGrupo}
-            textoNinguna="Sin grupo"
-            ayuda="Aquí salen los grupos de los que eres miembro."
+            textoNinguna={t('Sin grupo')}
+            ayuda={t('Aquí salen los grupos de los que eres miembro.')}
             error={grupos.estado === 'error'}
             alReintentar={() => setIntentoListas((n) => n + 1)}
             alCambiar={setGrupo}
           />
 
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-          <ProgresoSubida {...imagen} que="publicación" />
+          <ProgresoSubida {...imagen} que={t('publicación')} />
         </ScrollView>
         <View style={[styles.pie, { paddingBottom: 12 + insets.bottom }]}>
           <TouchableOpacity
@@ -407,7 +408,7 @@ const Formulario = () => {
             accessibilityState={{ disabled: ocupado, busy: ocupado }}
           >
             {ocupado ? <ActivityIndicator size="small" color={Colors.textLight} /> : <Ionicons name="send" size={18} color={Colors.textLight} />}
-            <Text style={styles.botonPrincipalTexto}>{ocupado ? 'Publicando…' : 'Publicar'}</Text>
+            <Text style={styles.botonPrincipalTexto}>{ocupado ? t('Publicando…') : t('Publicar')}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

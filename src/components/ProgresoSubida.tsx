@@ -3,6 +3,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Colors from '../constants/Colors';
 import type { EstadoSubida } from '../hooks/useSubidaImagen';
+import { t } from '../i18n';
 
 // Estado de una subida de imagen (F0.13): «Preparando…», barra de progreso con botón
 // Cancelar, o el error. Se le pasa lo que devuelve useSubidaImagen: <ProgresoSubida {...imagen} />.
@@ -14,11 +15,11 @@ type Props = {
   error: string | null;
   cancelar: () => void;
   limpiarError?: () => void;
-  // Qué se sube, para el texto «Subiendo …» (por defecto, «imagen»).
+  // Qué se sube, para el texto «Subiendo …» (por defecto, «imagen»). Ya traducido (t()).
   que?: string;
 };
 
-const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que = 'imagen' }: Props) => {
+const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que }: Props) => {
   if (estado === 'inactivo') {
     if (!error) return null;
     return (
@@ -26,7 +27,7 @@ const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que =
         <Ionicons name="alert-circle-outline" size={20} color={Colors.error} />
         <Text style={styles.textoError}>{error}</Text>
         {limpiarError ? (
-          <Pressable onPress={limpiarError} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cerrar aviso">
+          <Pressable onPress={limpiarError} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Cerrar aviso')}>
             <Ionicons name="close" size={20} color={Colors.textSecondary} />
           </Pressable>
         ) : null}
@@ -38,7 +39,7 @@ const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que =
     return (
       <View style={styles.caja}>
         <ActivityIndicator size="small" color={Colors.primary} />
-        <Text style={styles.texto}>Preparando la imagen…</Text>
+        <Text style={styles.texto}>{t('Preparando la imagen…')}</Text>
       </View>
     );
   }
@@ -47,7 +48,7 @@ const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que =
   return (
     <View style={styles.caja}>
       <View style={styles.cuerpo}>
-        <Text style={styles.texto}>{porcentaje < 100 ? `Subiendo ${que}… ${porcentaje} %` : 'Procesando…'}</Text>
+        <Text style={styles.texto}>{porcentaje < 100 ? t('Subiendo {que}… {porcentaje} %', { que: que ?? t('imagen'), porcentaje }) : t('Procesando…')}</Text>
         <View
           style={styles.barra}
           accessibilityRole="progressbar"
@@ -57,7 +58,7 @@ const ProgresoSubida = ({ estado, progreso, error, cancelar, limpiarError, que =
         </View>
       </View>
       <Pressable onPress={cancelar} hitSlop={8} style={styles.boton} accessibilityRole="button">
-        <Text style={styles.textoBoton}>Cancelar</Text>
+        <Text style={styles.textoBoton}>{t('Cancelar')}</Text>
       </Pressable>
     </View>
   );

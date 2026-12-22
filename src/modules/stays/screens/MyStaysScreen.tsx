@@ -23,6 +23,8 @@ import MapaUbicacion from '../../../components/mapa/MapaUbicacion';
 import { ValoracionEstancia } from '../../../components/Valoraciones';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
+import { t } from '../../../i18n';
+import { tx } from '../../../i18n/react';
 import { mensajeDeError } from '../../../services/errores';
 import { estanciasService } from '../../../services/estancias';
 import type { EstanciaConDatos, RolEstancia } from '../../../types';
@@ -57,9 +59,10 @@ import { rutaAlojamiento } from '../../search/navegacion';
 // plazo y doble ciego, «Valorar» (sale con review.canReview), la mía y la del otro, y «Responder».
 const VALORAR_DISPONIBLE = true;
 
-const PESTANAS: { rol: RolEstancia; texto: string; vacio: string }[] = [
-  { rol: 'guest', texto: 'Mis viajes', vacio: 'Aún no has solicitado ninguna estancia.' },
-  { rol: 'host', texto: 'Solicitudes recibidas', vacio: 'Cuando alguien solicite uno de tus alojamientos aparecerá aquí.' },
+// Función (no constante): textos en el idioma activo (F9.11).
+const pestanas = (): { rol: RolEstancia; texto: string; vacio: string }[] => [
+  { rol: 'guest', texto: t('Mis viajes'), vacio: t('Aún no has solicitado ninguna estancia.') },
+  { rol: 'host', texto: t('Solicitudes recibidas'), vacio: t('Cuando alguien solicite uno de tus alojamientos aparecerá aquí.') },
 ];
 
 const LADO_FOTO = 72;
@@ -88,9 +91,9 @@ const Llegada = ({ estancia, rol }: { estancia: EstanciaConDatos; rol: RolEstanc
   if (!tipo) return null;
   if (tipo !== 'datos') {
     const textos = {
-      al_confirmar: 'La dirección exacta y las instrucciones de llegada aparecerán aquí cuando confirmes la estancia.',
-      sin_datos: 'El anfitrión todavía no ha indicado la dirección ni las instrucciones de llegada: pídeselas por mensaje.',
-      falta_direccion: 'No has indicado la dirección ni las instrucciones de llegada de este alojamiento: el huésped las verá al confirmar.',
+      al_confirmar: t('La dirección exacta y las instrucciones de llegada aparecerán aquí cuando confirmes la estancia.'),
+      sin_datos: t('El anfitrión todavía no ha indicado la dirección ni las instrucciones de llegada: pídeselas por mensaje.'),
+      falta_direccion: t('No has indicado la dirección ni las instrucciones de llegada de este alojamiento: el huésped las verá al confirmar.'),
     };
     return (
       <View style={styles.nota} accessibilityRole="text">
@@ -99,7 +102,7 @@ const Llegada = ({ estancia, rol }: { estancia: EstanciaConDatos; rol: RolEstanc
           <Text style={styles.notaTexto}>{textos[tipo]}</Text>
           {tipo === 'falta_direccion' ? (
             <TouchableOpacity onPress={() => router.push(rutaMisAlojamientos as never)} accessibilityRole="link" hitSlop={6}>
-              <Text style={styles.enlace}>Añádelas en «Mis alojamientos»</Text>
+              <Text style={styles.enlace}>{t('Añádelas en «Mis alojamientos»')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -109,10 +112,10 @@ const Llegada = ({ estancia, rol }: { estancia: EstanciaConDatos; rol: RolEstanc
   const d = llegadaVisible(estancia.arrival);
   if (!d) return null;
   return (
-    <View style={styles.llegada} accessibilityLabel="Datos de llegada">
+    <View style={styles.llegada} accessibilityLabel={t('Datos de llegada')}>
       <View style={styles.fila}>
         <Ionicons name="location" size={18} color={Colors.primaryDark} />
-        <Text style={styles.llegadaTitulo}>Cómo llegar</Text>
+        <Text style={styles.llegadaTitulo}>{t('Cómo llegar')}</Text>
       </View>
       {d.direccion ? <Text style={styles.direccion} selectable>{d.direccion}</Text> : null}
       {d.instrucciones ? <Text style={styles.textoNormal} selectable>{d.instrucciones}</Text> : null}
@@ -126,16 +129,16 @@ const Llegada = ({ estancia, rol }: { estancia: EstanciaConDatos; rol: RolEstanc
           <View style={styles.filaBotones}>
             <TouchableOpacity style={styles.botonContorno} onPress={() => setMapa((v) => !v)} accessibilityRole="button">
               <Ionicons name={mapa ? 'eye-off-outline' : 'map-outline'} size={16} color={Colors.primaryDark} />
-              <Text style={styles.botonContornoTexto}>{mapa ? 'Ocultar mapa' : 'Ver en el mapa'}</Text>
+              <Text style={styles.botonContornoTexto}>{mapa ? t('Ocultar mapa') : t('Ver en el mapa')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.botonContorno} onPress={() => abrirMapa(d.punto!)} accessibilityRole="button" accessibilityHint="Abre la app de mapas del teléfono">
+            <TouchableOpacity style={styles.botonContorno} onPress={() => abrirMapa(d.punto!)} accessibilityRole="button" accessibilityHint={t('Abre la app de mapas del teléfono')}>
               <Ionicons name="navigate-outline" size={16} color={Colors.primaryDark} />
-              <Text style={styles.botonContornoTexto}>Abrir en Mapas</Text>
+              <Text style={styles.botonContornoTexto}>{t('Abrir en Mapas')}</Text>
             </TouchableOpacity>
           </View>
         </>
       ) : null}
-      <Text style={styles.textoPequeno}>Solo tú y el anfitrión veis estos datos.</Text>
+      <Text style={styles.textoPequeno}>{t('Solo tú y el anfitrión veis estos datos.')}</Text>
     </View>
   );
 };
@@ -156,16 +159,15 @@ const EventoEstancia = ({ evento }: { evento: EstanciaConDatos['event'] }) => {
       onPress={() => router.push(rutaEvento(e.id))}
       activeOpacity={0.85}
       accessibilityRole="button"
-      accessibilityLabel={[`Para ${e.titulo}`, e.fechas, e.lugar, e.cancelado ? 'Evento cancelado' : ''].filter(Boolean).join('. ')}
-      accessibilityHint="Abre el evento"
+      accessibilityLabel={[t('Para {evento}', { evento: e.titulo }), e.fechas, e.lugar, e.cancelado ? t('Evento cancelado') : ''].filter(Boolean).join('. ')}
+      accessibilityHint={t('Abre el evento')}
     >
       <Ionicons name="ribbon-outline" size={16} color={Colors.textSecondary} />
       <Text style={[styles.textoNormal, styles.flex]} numberOfLines={2}>
-        {'Para '}
-        <Text style={styles.enlace}>{e.titulo}</Text>
-        {[e.fechas, e.lugar].filter(Boolean).map((t) => ` · ${t}`).join('')}
+        {tx('Para {evento}', { evento: <Text style={styles.enlace}>{e.titulo}</Text> })}
+        {[e.fechas, e.lugar].filter(Boolean).map((dato) => ` · ${dato}`).join('')}
       </Text>
-      {e.cancelado ? <Text style={styles.motivo}>Evento cancelado</Text> : null}
+      {e.cancelado ? <Text style={styles.motivo}>{t('Evento cancelado')}</Text> : null}
     </TouchableOpacity>
   );
 };
@@ -211,14 +213,14 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
       return;
     }
     Alert.alert(b.confirmar.titulo, b.confirmar.texto, [
-      { text: 'Volver', style: 'cancel' },
+      { text: t('Volver'), style: 'cancel' },
       { text: b.confirmar.boton, style: b.destructiva ? 'destructive' : 'default', onPress: () => ejecutar(b) },
     ]);
   };
 
   // Tras valorar se recarga la lista: si el otro ya había valorado, se publican las dos.
   const valorada = () => {
-    alNota(s._id, { hecho: 'Valoración enviada.' });
+    alNota(s._id, { hecho: t('Valoración enviada.') });
     alDesfasar();
   };
 
@@ -230,8 +232,8 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
         disabled={!s.listing}
         activeOpacity={0.85}
         accessibilityRole={s.listing ? 'button' : undefined}
-        accessibilityLabel={`${s.listing?.title || 'Alojamiento eliminado'}. ${TEXTO_ESTADO[s.status] ?? s.status}`}
-        accessibilityHint={s.listing ? 'Abre el anuncio' : undefined}
+        accessibilityLabel={`${s.listing?.title || t('Alojamiento eliminado')}. ${TEXTO_ESTADO[s.status] ?? s.status}`}
+        accessibilityHint={s.listing ? t('Abre el anuncio') : undefined}
       >
         {foto ? (
           <Image source={{ uri: miniatura(foto, lado, lado) }} style={styles.foto} accessibilityIgnoresInvertColors />
@@ -242,7 +244,7 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
         )}
         <View style={styles.cuerpo}>
           <Text style={[styles.chip, { backgroundColor: tono.fondo, color: tono.texto }]}>{TEXTO_ESTADO[s.status] ?? s.status}</Text>
-          <Text style={styles.titulo} numberOfLines={2}>{s.listing?.title || 'Alojamiento eliminado'}</Text>
+          <Text style={styles.titulo} numberOfLines={2}>{s.listing?.title || t('Alojamiento eliminado')}</Text>
           {lugar ? <Text style={styles.textoTenue} numberOfLines={1}>{lugar}</Text> : null}
         </View>
       </TouchableOpacity>
@@ -260,13 +262,13 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
           // F8.04: una cuenta borrada llega como «Usuario eliminado» con _id null: sin perfil.
           disabled={!tienePerfil(otro)}
           accessibilityRole="button"
-          accessibilityLabel={`${rol === 'guest' ? 'Anfitrión' : 'Huésped'}: ${nombreCompleto(otro)}`}
-          accessibilityHint={tienePerfil(otro) ? 'Abre su perfil' : undefined}
+          accessibilityLabel={`${rol === 'guest' ? t('Anfitrión') : t('Huésped')}: ${nombreCompleto(otro)}`}
+          accessibilityHint={tienePerfil(otro) ? t('Abre su perfil') : undefined}
         >
           <AvatarUsuario usuario={otro} tamano={34} />
           <View style={styles.flex}>
-            <Text style={styles.textoPequeno}>{rol === 'guest' ? 'Anfitrión' : 'Huésped'}</Text>
-            <Text style={styles.nombre} numberOfLines={1}>{nombreCompleto(otro) || 'Médico'}</Text>
+            <Text style={styles.textoPequeno}>{rol === 'guest' ? t('Anfitrión') : t('Huésped')}</Text>
+            <Text style={styles.nombre} numberOfLines={1}>{nombreCompleto(otro) || t('Médico')}</Text>
           </View>
           <Text style={styles.motivo}>{TEXTO_MOTIVO[s.reason] ?? ''}</Text>
         </TouchableOpacity>
@@ -274,7 +276,7 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
 
       {s.message ? (
         <View style={styles.mensaje}>
-          <Text style={styles.textoPequeno}>{rol === 'guest' ? 'Tu mensaje' : 'Mensaje del huésped'}</Text>
+          <Text style={styles.textoPequeno}>{rol === 'guest' ? t('Tu mensaje') : t('Mensaje del huésped')}</Text>
           <Text style={styles.textoNormal}>{s.message}</Text>
         </View>
       ) : null}
@@ -310,17 +312,17 @@ const Tarjeta = ({ estancia: s, rol, nota, alNota, alCambiar, alDesfasar }: {
               style={styles.botonContorno}
               onPress={() => abrirConversacion(otro._id, otro)}
               accessibilityRole="button"
-              accessibilityLabel={`Escribir a ${nombreCompleto(otro) || (rol === 'guest' ? 'el anfitrión' : 'el huésped')}`}
+              accessibilityLabel={t('Escribir a {nombre}', { nombre: nombreCompleto(otro) || (rol === 'guest' ? t('el anfitrión') : t('el huésped')) })}
             >
               <Ionicons name="chatbubble-outline" size={16} color={Colors.primaryDark} />
-              <Text style={styles.botonContornoTexto}>Escribir</Text>
+              <Text style={styles.botonContornoTexto}>{t('Escribir')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
       ) : null}
 
       <TouchableOpacity onPress={() => setHistorial((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: historial }} hitSlop={6}>
-        <Text style={styles.enlace}>{historial ? 'Ocultar historial' : 'Ver historial'}</Text>
+        <Text style={styles.enlace}>{historial ? t('Ocultar historial') : t('Ver historial')}</Text>
       </TouchableOpacity>
       {pasos.map((p) => (
         <View key={p.texto} style={styles.fila}>
@@ -380,7 +382,7 @@ const MyStaysScreen: React.FC = () => {
       setListaDe(r);
       setError(null);
     } catch (e) {
-      if (!actual.signal.aborted) setError(mensajeDeError(e, 'No se pudieron cargar las estancias.'));
+      if (!actual.signal.aborted) setError(mensajeDeError(e, t('No se pudieron cargar las estancias.')));
     } finally {
       if (peticion.current === actual) setCargando(false);
     }
@@ -421,7 +423,8 @@ const MyStaysScreen: React.FC = () => {
     cargar(rol);
   }, [cargar, rol]);
 
-  const pestana = PESTANAS.find((p) => p.rol === rol)!;
+  const lasPestanas = pestanas();
+  const pestana = lasPestanas.find((p) => p.rol === rol)!;
   const visible = listaDe === rol ? lista : null;
   const { activas, anteriores } = separarEstancias(visible);
 
@@ -443,16 +446,16 @@ const MyStaysScreen: React.FC = () => {
           style={styles.headerBoton}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile' as never))}
           accessibilityRole="button"
-          accessibilityLabel="Volver"
+          accessibilityLabel={t('Volver')}
         >
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mis estancias</Text>
+        <Text style={styles.headerTitle}>{t('Mis estancias')}</Text>
         <View style={styles.headerHueco} />
       </View>
 
       <View style={styles.pestanas} accessibilityRole="tablist">
-        {PESTANAS.map((p) => (
+        {lasPestanas.map((p) => (
           <TouchableOpacity
             key={p.rol}
             style={[styles.pestana, rol === p.rol && styles.pestanaActiva]}
@@ -473,7 +476,7 @@ const MyStaysScreen: React.FC = () => {
           <View style={styles.aviso} accessibilityLiveRegion="polite">
             <Ionicons name="checkmark-circle" size={20} color={Colors.primaryDark} />
             <Text style={[styles.avisoTexto, styles.flex]}>{aviso}</Text>
-            <TouchableOpacity onPress={() => setAviso(null)} accessibilityRole="button" accessibilityLabel="Cerrar aviso" hitSlop={8}>
+            <TouchableOpacity onPress={() => setAviso(null)} accessibilityRole="button" accessibilityLabel={t('Cerrar aviso')} hitSlop={8}>
               <Ionicons name="close" size={18} color={Colors.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -481,32 +484,32 @@ const MyStaysScreen: React.FC = () => {
 
         {visible === null ? (
           cargando || !error ? (
-            <ActivityIndicator style={styles.cargando} size="large" color={Colors.primary} accessibilityLabel="Cargando las estancias" />
+            <ActivityIndicator style={styles.cargando} size="large" color={Colors.primary} accessibilityLabel={t('Cargando las estancias')} />
           ) : (
             <View style={styles.bloqueo}>
               <Ionicons name="cloud-offline-outline" size={44} color={Colors.accent} />
               <Text style={[styles.textoTenue, styles.textoCentrado]}>{error}</Text>
               <TouchableOpacity style={styles.botonPrincipal} onPress={() => cargar(rol)} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Reintentar</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Reintentar')}</Text>
               </TouchableOpacity>
             </View>
           )
         ) : visible.length === 0 ? (
           <View style={styles.bloqueo}>
             <Ionicons name={rol === 'guest' ? 'briefcase-outline' : 'home-outline'} size={48} color={Colors.accent} />
-            <Text style={styles.bloqueoTitulo}>Nada por aquí</Text>
+            <Text style={styles.bloqueoTitulo}>{t('Nada por aquí')}</Text>
             <Text style={[styles.textoTenue, styles.textoCentrado]}>{pestana.vacio}</Text>
             {rol === 'guest' ? (
               <TouchableOpacity style={styles.botonPrincipal} onPress={() => router.push('/search' as never)} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Buscar alojamiento</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Buscar alojamiento')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ) : (
           <>
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            {seccion('Próximas y en curso', activas)}
-            {seccion('Anteriores', anteriores)}
+            {seccion(t('Próximas y en curso'), activas)}
+            {seccion(t('Anteriores'), anteriores)}
           </>
         )}
       </ScrollView>

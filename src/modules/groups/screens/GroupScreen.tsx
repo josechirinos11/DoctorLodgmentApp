@@ -16,9 +16,10 @@ import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useOpcionesPublicacion } from '../../../hooks/useOpcionesPublicacion';
 import { usePublicacionesPaginadas } from '../../../hooks/usePublicacionesPaginadas';
 import { gruposService } from '../../../services/grupos';
+import { t } from '../../../i18n';
 import type { Grupo, Publicacion } from '../../../types';
 import {
-  esDelGrupo, esGrupoNoDisponible, GRUPO_NO_DISPONIBLE, mensajeErrorGrupo, mensajeErrorPublicacionesGrupo, motivoSinPublicarEnGrupo,
+  esDelGrupo, esGrupoNoDisponible, textoGrupoNoDisponible, mensajeErrorGrupo, mensajeErrorPublicacionesGrupo, motivoSinPublicarEnGrupo,
   nombreGrupo, puedePublicarEnGrupo, textoMiembroDesde, textoMiembros,
 } from '../../../utils/grupos';
 import { nombreCompleto } from '../../../utils/perfil';
@@ -114,7 +115,7 @@ const GroupScreen = () => {
   const alCambiarGrupo = useCallback((grupo: Grupo) => setCarga({ estado: 'listo', grupo }), []);
 
   const abrirFoto = useCallback((p: Publicacion, indice: number) => {
-    setVisor({ fotos: p.images.map((i) => i.url), inicio: indice, titulo: `la publicación de ${nombreCompleto(p.author) || 'un médico'}` });
+    setVisor({ fotos: p.images.map((i) => i.url), inicio: indice, titulo: t('la publicación de {nombre}', { nombre: nombreCompleto(p.author) || t('un médico') }) });
   }, []);
 
   const anchoTarjeta = width - MARGEN * 2;
@@ -146,7 +147,7 @@ const GroupScreen = () => {
 
   const cabeceraPantalla = (titulo: string) => (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+      <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
         <Ionicons name="arrow-back" size={24} color={Colors.text} />
       </TouchableOpacity>
       <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">{titulo}</Text>
@@ -158,13 +159,13 @@ const GroupScreen = () => {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        {cabeceraPantalla('Grupo')}
+        {cabeceraPantalla(t('Grupo'))}
         {carga.estado === 'no_disponible' ? (
-          <Estado icono="people-outline" titulo="Grupo no disponible" texto={GRUPO_NO_DISPONIBLE} accion={{ texto: 'Volver', onPress: volver }} />
+          <Estado icono="people-outline" titulo={t('Grupo no disponible')} texto={textoGrupoNoDisponible()} accion={{ texto: t('Volver'), onPress: volver }} />
         ) : carga.estado === 'error' ? (
-          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el grupo" texto={carga.mensaje} accion={{ texto: 'Reintentar', onPress: () => setIntento((n) => n + 1) }} />
+          <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar el grupo')} texto={carga.mensaje} accion={{ texto: t('Reintentar'), onPress: () => setIntento((n) => n + 1) }} />
         ) : (
-          <Estado icono="people-outline" titulo="Cargando el grupo…" cargando />
+          <Estado icono="people-outline" titulo={t('Cargando el grupo…')} cargando />
         )}
       </View>
     );
@@ -184,14 +185,14 @@ const GroupScreen = () => {
           <Text style={styles.nombre} accessibilityRole="header">{nombre}</Text>
         </View>
         <Text style={styles.descripcion}>
-          {g.description || 'Grupo de la especialidad: casos, dudas, congresos y novedades entre colegas.'}
+          {g.description || t('Grupo de la especialidad: casos, dudas, congresos y novedades entre colegas.')}
         </Text>
         <View style={styles.datos}>
           <TouchableOpacity
             style={styles.miembros}
             onPress={() => abrirMiembrosGrupo(g._id)}
             accessibilityRole="button"
-            accessibilityLabel={`${textoMiembros(g.membersCount)}. Ver los miembros`}
+            accessibilityLabel={t('{miembros}. Ver los miembros', { miembros: textoMiembros(g.membersCount) })}
             hitSlop={6}
           >
             <Ionicons name="people-outline" size={16} color={Colors.primaryDark} />
@@ -214,11 +215,11 @@ const GroupScreen = () => {
           style={styles.publicar}
           onPress={() => abrirPublicar({ grupo: g._id })}
           accessibilityRole="button"
-          accessibilityLabel={`Publicar en ${nombre}`}
-          accessibilityHint="Abre el formulario con este grupo ya elegido"
+          accessibilityLabel={t('Publicar en {nombre}', { nombre })}
+          accessibilityHint={t('Abre el formulario con este grupo ya elegido')}
         >
           <AvatarUsuario usuario={user} tamano={40} />
-          <Text style={styles.publicarTexto} numberOfLines={1}>Publicar en el grupo…</Text>
+          <Text style={styles.publicarTexto} numberOfLines={1}>{t('Publicar en el grupo…')}</Text>
           <Ionicons name="images-outline" size={22} color={Colors.primaryDark} />
         </Pressable>
       ) : motivoPublicar ? (
@@ -228,22 +229,22 @@ const GroupScreen = () => {
         </View>
       ) : null}
 
-      <Text style={styles.seccionTitulo} accessibilityRole="header">Publicaciones</Text>
+      <Text style={styles.seccionTitulo} accessibilityRole="header">{t('Publicaciones')}</Text>
       {lista.error && lista.cargada ? <Text style={styles.errorBarra} accessibilityRole="alert">{lista.error}</Text> : null}
     </View>
   );
 
   let vacio: React.ReactElement | null = null;
-  if (lista.cargando && !lista.cargada) vacio = <Estado icono="newspaper-outline" titulo="Cargando publicaciones…" cargando />;
+  if (lista.cargando && !lista.cargada) vacio = <Estado icono="newspaper-outline" titulo={t('Cargando publicaciones…')} cargando />;
   else if (lista.error && !lista.cargada) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar las publicaciones" texto={lista.error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar las publicaciones')} texto={lista.error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (lista.cargada) {
     vacio = (
       <Estado
         icono="newspaper-outline"
-        titulo="Aún no hay publicaciones en este grupo"
-        texto={g.member ? 'Sé el primero en compartir algo con el grupo.' : 'Únete y sé el primero en compartir algo.'}
-        accion={puedePublicarEnGrupo(g, user) ? { texto: 'Publicar', onPress: () => abrirPublicar({ grupo: g._id }) } : undefined}
+        titulo={t('Aún no hay publicaciones en este grupo')}
+        texto={g.member ? t('Sé el primero en compartir algo con el grupo.') : t('Únete y sé el primero en compartir algo.')}
+        accion={puedePublicarEnGrupo(g, user) ? { texto: t('Publicar'), onPress: () => abrirPublicar({ grupo: g._id }) } : undefined}
       />
     );
   }
@@ -264,7 +265,7 @@ const GroupScreen = () => {
             errorMas={lista.errorMas}
             alReintentar={() => lista.pedirMas(true)}
             fin={lista.cargada && !lista.hayMas && lista.publicaciones.length > 0}
-            textoFin="No hay más publicaciones."
+            textoFin={t('No hay más publicaciones.')}
           />
         }
         ItemSeparatorComponent={Separador}

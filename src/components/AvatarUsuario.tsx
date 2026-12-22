@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import { esUrl, iniciales } from '../utils/perfil';
 
 // Foto de perfil redonda o, si no hay (o no carga), las iniciales del usuario (F1.13).
@@ -24,12 +25,12 @@ const AvatarUsuario = ({ usuario, tamano = 80 }: Props) => {
         source={{ uri: url }}
         style={[styles.base, forma]}
         onError={() => setFallida(url)}
-        accessibilityLabel="Foto de perfil"
+        accessibilityLabel={t('Foto de perfil')}
       />
     );
   }
   return (
-    <View style={[styles.base, styles.vacio, forma]} accessibilityLabel="Sin foto de perfil">
+    <View style={[styles.base, styles.vacio, forma]} accessibilityLabel={t('Sin foto de perfil')}>
       <Text style={[styles.iniciales, { fontSize: Math.round(tamano / 3) }]}>{iniciales(usuario)}</Text>
     </View>
   );

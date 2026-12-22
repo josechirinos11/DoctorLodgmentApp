@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
 import { useAuth } from '../context/AuthContext';
+import { t, tn } from '../i18n';
 import { mensajeDeError } from '../services/errores';
 import { estanciasService } from '../services/estancias';
 import type { Estancia, Evento, MotivoEstancia } from '../types';
@@ -81,17 +82,17 @@ const Huespedes = ({ valor, maximo, cambiar }: { valor: number; maximo: number; 
       disabled={valor <= 1}
       onPress={() => cambiar(valor - 1)}
       accessibilityRole="button"
-      accessibilityLabel="Un huésped menos"
+      accessibilityLabel={t('Un huésped menos')}
     >
       <Ionicons name="remove" size={22} color={Colors.primaryDark} />
     </TouchableOpacity>
-    <Text style={styles.contadorValor} accessibilityLiveRegion="polite">{valor === 1 ? '1 huésped' : `${valor} huéspedes`}</Text>
+    <Text style={styles.contadorValor} accessibilityLiveRegion="polite">{tn(valor, '1 huésped', '{n} huéspedes')}</Text>
     <TouchableOpacity
       style={[styles.contadorBoton, valor >= maximo && styles.inactivo]}
       disabled={valor >= maximo}
       onPress={() => cambiar(valor + 1)}
       accessibilityRole="button"
-      accessibilityLabel="Un huésped más"
+      accessibilityLabel={t('Un huésped más')}
     >
       <Ionicons name="add" size={22} color={Colors.primaryDark} />
     </TouchableOpacity>
@@ -173,7 +174,7 @@ const SolicitudEstancia = ({
       if (recargar.calendario) alFechasOcupadas();
       if (recargar.alojamiento) alAnuncioCambiado();
       if (recargar.perfil) refreshUser().catch(() => {});
-      setError(mensajeErrorSolicitudEvento(e) ?? mensajeErrorSolicitud(e) ?? mensajeDeError(e, 'No se pudo enviar la solicitud. Inténtalo de nuevo.'));
+      setError(mensajeErrorSolicitudEvento(e) ?? mensajeErrorSolicitud(e) ?? mensajeDeError(e, t('No se pudo enviar la solicitud. Inténtalo de nuevo.')));
     } finally {
       setEnviando(false);
     }
@@ -183,10 +184,10 @@ const SolicitudEstancia = ({
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <View style={styles.cabecera}>
-          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.titulo}>Solicitar estancia</Text>
+          <Text style={styles.titulo}>{t('Solicitar estancia')}</Text>
           <View style={styles.icono} />
         </View>
 
@@ -198,12 +199,12 @@ const SolicitudEstancia = ({
               <View style={styles.evento} accessibilityRole="summary">
                 <Ionicons name="calendar-outline" size={18} color={Colors.primaryDark} />
                 <Text style={styles.eventoTexto}>
-                  {`Vinculada a «${evento.title || 'el evento'}» (${textoFechasEvento(evento)}): el anfitrión verá a qué vienes.`}
+                  {t('Vinculada a «{evento}» ({fechas}): el anfitrión verá a qué vienes.', { evento: evento.title || t('el evento'), fechas: textoFechasEvento(evento) })}
                 </Text>
               </View>
             ) : null}
 
-            <Apartado titulo="Fechas">
+            <Apartado titulo={t('Fechas')}>
               <CalendarioDisponibilidad
                 hoy={hoy}
                 noDisponibles={noDisponibles}
@@ -215,26 +216,26 @@ const SolicitudEstancia = ({
               />
             </Apartado>
 
-            <Apartado titulo="Huéspedes">
+            <Apartado titulo={t('Huéspedes')}>
               <Huespedes valor={form.guests} maximo={maxGuests} cambiar={(n) => cambiar('guests', n)} />
-              <Text style={styles.ayuda}>{`Este alojamiento admite hasta ${maxGuests === 1 ? '1 huésped' : `${maxGuests} huéspedes`}.`}</Text>
+              <Text style={styles.ayuda}>{tn(maxGuests, 'Este alojamiento admite hasta 1 huésped.', 'Este alojamiento admite hasta {n} huéspedes.')}</Text>
             </Apartado>
 
-            <Apartado titulo="Motivo">
+            <Apartado titulo={t('Motivo')}>
               <Motivos valor={form.reason} cambiar={(m) => cambiar('reason', m)} />
             </Apartado>
 
-            <Apartado titulo="Mensaje para el anfitrión">
+            <Apartado titulo={t('Mensaje para el anfitrión')}>
               <TextInput
                 style={styles.mensaje}
                 value={form.message}
-                onChangeText={(t) => cambiar('message', t)}
-                placeholder="Preséntate y cuéntale a qué vienes."
+                onChangeText={(texto) => cambiar('message', texto)}
+                placeholder={t('Preséntate y cuéntale a qué vienes.')}
                 placeholderTextColor={Colors.accent}
                 multiline
                 maxLength={MAX_MENSAJE_SOLICITUD}
                 textAlignVertical="top"
-                accessibilityLabel="Mensaje para el anfitrión"
+                accessibilityLabel={t('Mensaje para el anfitrión')}
               />
               <Text style={styles.ayuda}>{`${form.message.length}/${MAX_MENSAJE_SOLICITUD}`}</Text>
             </Apartado>
@@ -250,7 +251,7 @@ const SolicitudEstancia = ({
               accessibilityRole="button"
               accessibilityState={{ disabled: enviando, busy: enviando }}
             >
-              {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>Enviar solicitud</Text>}
+              {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>{t('Enviar solicitud')}</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

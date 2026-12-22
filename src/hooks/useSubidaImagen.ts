@@ -3,10 +3,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
+import { t } from '../i18n';
 import { ErrorApi } from '../services/errores';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
 import {
-  MAX_BYTES_IMAGEN, MENSAJE_ILEGIBLE, TIPOS_IMAGEN, type UsoImagen, calidadDe, mensajeSubida, nombreJpg, redimensionado, tipoDeFoto,
+  MAX_BYTES_IMAGEN, TIPOS_IMAGEN, type UsoImagen, calidadDe, mensajeSubida, nombreJpg, redimensionado, textoIlegible, tipoDeFoto,
 } from '../utils/imagenes';
 
 // Elegir una foto (cámara o galería), reducirla y subirla con progreso y cancelación (F0.13).
@@ -19,25 +20,25 @@ import {
 // - La foto se recomprime siempre a JPEG: sale sin EXIF ni GPS y pesa mucho menos de 10 MB.
 // - La galería usa el selector del sistema (no pide permiso en Android 13+ ni iOS 14+);
 //   la cámara sí: se explica antes de pedirlo y, si se deniega, se ofrece abrir Ajustes.
-// - Los textos de permisos para las tiendas están en app.json (plugin expo-image-picker).
+// - Los textos de permisos para las tiendas están en app.json (plugin expo-image-picker) y, por
+//   idioma, en locales/*.json (F9.11).
 
 export type OrigenImagen = 'camara' | 'galeria';
 export type EstadoSubida = 'inactivo' | 'preparando' | 'subiendo';
 export type EnviarImagen<T> = (archivo: ArchivoLocal, opciones: OpcionesSubida) => Promise<T>;
 
-const TEXTO_CAMARA = 'DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, '
-  + 'tus alojamientos, tus mensajes o la portada de un evento que propones.';
+const textoCamara = () => t('DoctorLodgment usa la cámara solo cuando tú haces una foto para tu perfil, tus documentos, tus alojamientos, tus mensajes o la portada de un evento que propones.');
 
 // Pregunta de dónde sacar la foto. `null` si el usuario cancela.
-export function preguntarOrigen(titulo = 'Añadir foto'): Promise<OrigenImagen | null> {
+export function preguntarOrigen(titulo = t('Añadir foto')): Promise<OrigenImagen | null> {
   return new Promise((resolver) => {
     Alert.alert(
       titulo,
       undefined,
       [
-        { text: 'Hacer una foto', onPress: () => resolver('camara') },
-        { text: 'Elegir de la galería', onPress: () => resolver('galeria') },
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolver(null) },
+        { text: t('Hacer una foto'), onPress: () => resolver('camara') },
+        { text: t('Elegir de la galería'), onPress: () => resolver('galeria') },
+        { text: t('Cancelar'), style: 'cancel', onPress: () => resolver(null) },
       ],
       { cancelable: true, onDismiss: () => resolver(null) },
     );
@@ -50,7 +51,7 @@ function confirmar(titulo: string, mensaje: string, aceptar: string): Promise<bo
       titulo,
       mensaje,
       [
-        { text: 'Ahora no', style: 'cancel', onPress: () => resolver(false) },
+        { text: t('Ahora no'), style: 'cancel', onPress: () => resolver(false) },
         { text: aceptar, onPress: () => resolver(true) },
       ],
       { cancelable: true, onDismiss: () => resolver(false) },
@@ -64,9 +65,9 @@ function avisarPermisoDenegado(titulo: string, mensaje: string, puedePreguntar: 
     return;
   }
   // Denegado para siempre: solo se puede cambiar en los ajustes del sistema.
-  Alert.alert(titulo, `${mensaje} Puedes activarlo en los ajustes del teléfono.`, [
-    { text: 'Ahora no', style: 'cancel' },
-    { text: 'Abrir ajustes', onPress: () => { Linking.openSettings().catch(() => {}); } },
+  Alert.alert(titulo, `${mensaje} ${t('Puedes activarlo en los ajustes del teléfono.')}`, [
+    { text: t('Ahora no'), style: 'cancel' },
+    { text: t('Abrir ajustes'), onPress: () => { Linking.openSettings().catch(() => {}); } },
   ]);
 }
 
@@ -74,11 +75,11 @@ async function permisoCamara(): Promise<boolean> {
   let permiso = await ImagePicker.getCameraPermissionsAsync();
   if (permiso.granted) return true;
   if (permiso.canAskAgain) {
-    if (!(await confirmar('Acceso a la cámara', TEXTO_CAMARA, 'Continuar'))) return false;
+    if (!(await confirmar(t('Acceso a la cámara'), textoCamara(), t('Continuar')))) return false;
     permiso = await ImagePicker.requestCameraPermissionsAsync();
     if (permiso.granted) return true;
   }
-  avisarPermisoDenegado('Sin acceso a la cámara', 'Sin permiso no se puede hacer la foto, pero puedes elegir una de la galería.', permiso.canAskAgain);
+  avisarPermisoDenegado(t('Sin acceso a la cámara'), t('Sin permiso no se puede hacer la foto, pero puedes elegir una de la galería.'), permiso.canAskAgain);
   return false;
 }
 
@@ -97,7 +98,7 @@ async function abrirGaleria(maximo = 1): Promise<ImagePicker.ImagePickerResult |
     // Versiones antiguas del sistema piden permiso de fotos para el selector.
     const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permiso.granted) {
-      avisarPermisoDenegado('Sin acceso a tus fotos', 'Sin permiso no se puede elegir una foto.', permiso.canAskAgain);
+      avisarPermisoDenegado(t('Sin acceso a tus fotos'), t('Sin permiso no se puede elegir una foto.'), permiso.canAskAgain);
       return null;
     }
     return ImagePicker.launchImageLibraryAsync(opciones);
@@ -152,7 +153,7 @@ export async function prepararImagen(foto: ImagePicker.ImagePickerAsset, uso: Us
     const tipo = tipoDeFoto(foto);
     const cabe = !foto.fileSize || foto.fileSize <= MAX_BYTES_IMAGEN;
     if (TIPOS_IMAGEN.includes(tipo) && cabe) return { uri: foto.uri, name: foto.fileName ?? undefined, type: tipo };
-    throw new Error(MENSAJE_ILEGIBLE);
+    throw new Error(textoIlegible());
   } finally {
     for (const objeto of liberar) {
       try {
@@ -196,7 +197,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
       ponerEstado('preparando');
       return await prepararImagen(foto, uso);
     } catch (e) {
-      if (montado.current) setError(e instanceof Error && e.message === MENSAJE_ILEGIBLE ? e.message : 'No se pudo abrir la foto. Inténtalo de nuevo.');
+      if (montado.current) setError(e instanceof Error && e.message === textoIlegible() ? e.message : t('No se pudo abrir la foto. Inténtalo de nuevo.'));
       return null;
     } finally {
       ponerEstado('inactivo');
@@ -209,11 +210,11 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
   const seleccionarVarias = useCallback(async (maximo: number, origen?: OrigenImagen): Promise<ImagePicker.ImagePickerAsset[]> => {
     setError(null);
     try {
-      const elegido = origen ?? (await preguntarOrigen(maximo > 1 ? 'Añadir fotos' : 'Añadir foto'));
+      const elegido = origen ?? (await preguntarOrigen(maximo > 1 ? t('Añadir fotos') : t('Añadir foto')));
       if (!elegido) return [];
       return await elegirFotos(elegido, maximo);
     } catch {
-      if (montado.current) setError('No se pudo abrir la foto. Inténtalo de nuevo.');
+      if (montado.current) setError(t('No se pudo abrir la foto. Inténtalo de nuevo.'));
       return [];
     }
   }, []);
@@ -225,7 +226,7 @@ export function useSubidaImagen(uso: UsoImagen = 'galeria', mensajeError: (error
     try {
       return await prepararImagen(foto, uso);
     } catch (e) {
-      if (montado.current) setError(e instanceof Error && e.message === MENSAJE_ILEGIBLE ? e.message : 'No se pudo abrir la foto. Inténtalo de nuevo.');
+      if (montado.current) setError(e instanceof Error && e.message === textoIlegible() ? e.message : t('No se pudo abrir la foto. Inténtalo de nuevo.'));
       return null;
     } finally {
       ponerEstado('inactivo');

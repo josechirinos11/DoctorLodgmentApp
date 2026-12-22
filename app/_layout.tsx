@@ -5,6 +5,7 @@ import PuertaLegal from '../src/components/legal/PuertaLegal';
 import Colors from '../src/constants/Colors';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ChatProvider } from '../src/context/ChatContext';
+import { IdiomaProvider } from '../src/context/IdiomaContext';
 import { NotificacionesProvider } from '../src/context/NotificacionesContext';
 import { PushProvider } from '../src/context/PushContext';
 import { iniciarCaptura } from '../src/services/capturaErrores';
@@ -20,6 +21,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 export default function RootLayout() {
   return (
+    // Idioma (F9.11): lo decide antes de pintar y, al cambiarlo en Ajustes, vuelve a montar todo.
+    <IdiomaProvider>
     <AuthProvider>
       {/* Chat en tiempo real y globo de Mensajes (F6.09): necesita la sesión. */}
       <ChatProvider>
@@ -69,5 +72,6 @@ export default function RootLayout() {
       </PushProvider>
       </ChatProvider>
     </AuthProvider>
+    </IdiomaProvider>
   );
 }

@@ -4,6 +4,7 @@ import TarjetaEvento from '../../../components/TarjetaEvento';
 import Colors from '../../../constants/Colors';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
+import { t } from '../../../i18n';
 import { eventosService } from '../../../services/eventos';
 import type { Evento, PeriodoAsistencia } from '../../../types';
 import { mensajeErrorEventos, TEXTO_PERIODO, textoTotalEventos } from '../../../utils/eventos';
@@ -24,8 +25,8 @@ const EventosQueVoy = ({ alVerTodos }: { alVerTodos: () => void }) => {
     clave: period,
     cargar: (pagina, signal) => eventosService.aLosQueVoy(period, pagina, signal),
     mensaje: mensajeErrorEventos,
-    textoError: 'No se pudieron cargar tus eventos.',
-    textoErrorMas: 'No se pudieron cargar más eventos.',
+    textoError: t('No se pudieron cargar tus eventos.'),
+    textoErrorMas: t('No se pudieron cargar más eventos.'),
   });
   const { datos, cargando, error } = lista;
   // Al volver del detalle (F4.10) tras marcar o quitar la asistencia, se recarga.
@@ -39,16 +40,16 @@ const EventosQueVoy = ({ alVerTodos }: { alVerTodos: () => void }) => {
   );
 
   let vacio: React.ReactElement | null = null;
-  if (cargando) vacio = <Estado icono="calendar-outline" titulo="Cargando tus eventos…" cargando />;
+  if (cargando) vacio = <Estado icono="calendar-outline" titulo={t('Cargando tus eventos…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar tus eventos" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar tus eventos')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
     vacio = (
       <Estado
         icono="calendar-outline"
-        titulo={period === 'pasados' ? 'Todavía no has ido a ningún evento' : 'No te has apuntado a ningún evento próximo'}
-        texto="Abre un evento y marca «Voy a asistir» para que aparezca aquí y otros colegas sepan que vas."
-        accion={{ texto: 'Ver eventos', onPress: alVerTodos }}
+        titulo={period === 'pasados' ? t('Todavía no has ido a ningún evento') : t('No te has apuntado a ningún evento próximo')}
+        texto={t('Abre un evento y marca «Voy a asistir» para que aparezca aquí y otros colegas sepan que vas.')}
+        accion={{ texto: t('Ver eventos'), onPress: alVerTodos }}
       />
     );
   }
@@ -70,7 +71,7 @@ const EventosQueVoy = ({ alVerTodos }: { alVerTodos: () => void }) => {
           ))}
         </View>
         <Text style={estilosLista.total} accessibilityLiveRegion="polite">
-          {cargando ? 'Cargando…' : datos ? textoTotalEventos(datos.total) : ''}
+          {cargando ? t('Cargando…') : datos ? textoTotalEventos(datos.total) : ''}
         </Text>
       </View>
       {error && datos ? <Text style={estilosLista.errorBarra}>{error}</Text> : null}

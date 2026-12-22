@@ -4,6 +4,8 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
+import { tx } from '../../i18n/react';
 import type { InfoLegal } from '../../types';
 import { enlacesLegales, type ClaveEnlaceLegal } from '../../utils/legal';
 
@@ -21,7 +23,7 @@ export function abrirPaginaLegal(url: string) {
 }
 
 export function CasillaLegal({
-  info, marcada, alCambiar, texto = 'He leído y acepto los', desactivada,
+  info, marcada, alCambiar, texto, desactivada,
 }: {
   info: InfoLegal;
   marcada: boolean;
@@ -30,6 +32,9 @@ export function CasillaLegal({
   desactivada?: boolean;
 }) {
   const { terms, privacy } = info.documents;
+  const inicio = texto ?? t('He leído y acepto los');
+  const terminos = terms.title.toLowerCase();
+  const privacidad = privacy.title.toLowerCase();
   return (
     <View style={styles.casilla}>
       <Pressable
@@ -38,21 +43,25 @@ export function CasillaLegal({
         hitSlop={10}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: marcada, disabled: desactivada }}
-        accessibilityLabel={`${texto} ${terms.title.toLowerCase()} y la ${privacy.title.toLowerCase()}`}
+        accessibilityLabel={t('{inicio} {terminos} y la {privacidad}.', { inicio, terminos, privacidad })}
         testID="casilla-legal"
       >
         <Ionicons name={marcada ? 'checkbox' : 'square-outline'} size={26} color={marcada ? Colors.primaryDark : Colors.textSecondary} />
       </Pressable>
       <Text style={styles.casillaTexto}>
-        <Text onPress={() => alCambiar(!marcada)}>{`${texto} `}</Text>
-        <Text style={styles.enlace} onPress={() => abrirPaginaLegal(terms.url)} accessibilityRole="link">
-          {terms.title.toLowerCase()}
-        </Text>
-        <Text onPress={() => alCambiar(!marcada)}> y la </Text>
-        <Text style={styles.enlace} onPress={() => abrirPaginaLegal(privacy.url)} accessibilityRole="link">
-          {privacy.title.toLowerCase()}
-        </Text>
-        <Text>.</Text>
+        {tx('{inicio} {terminos} y la {privacidad}.', {
+          inicio: <Text onPress={() => alCambiar(!marcada)}>{inicio}</Text>,
+          terminos: (
+            <Text style={styles.enlace} onPress={() => abrirPaginaLegal(terms.url)} accessibilityRole="link">
+              {terminos}
+            </Text>
+          ),
+          privacidad: (
+            <Text style={styles.enlace} onPress={() => abrirPaginaLegal(privacy.url)} accessibilityRole="link">
+              {privacidad}
+            </Text>
+          ),
+        })}
       </Text>
     </View>
   );
@@ -75,7 +84,7 @@ export function EnlacesLegales({ info, estilo }: { info: InfoLegal; estilo?: obj
           style={[styles.fila, i > 0 && styles.filaBorde]}
           onPress={() => abrirPaginaLegal(e.url)}
           accessibilityRole="link"
-          accessibilityHint="Se abre en el navegador"
+          accessibilityHint={t('Se abre en el navegador')}
         >
           <Ionicons name={ICONOS[e.clave]} size={22} color={Colors.primaryDark} />
           <Text style={styles.filaTexto}>{e.texto}</Text>

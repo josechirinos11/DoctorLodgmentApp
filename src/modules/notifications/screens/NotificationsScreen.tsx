@@ -10,6 +10,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat } from '../../../context/ChatContext';
 import { useNotificaciones } from '../../../context/NotificacionesContext';
+import { t } from '../../../i18n';
 import { notificacionesService } from '../../../services/notificaciones';
 import type { EventoNotificacionLeida, Notificacion } from '../../../types';
 import { idDe } from '../../../utils/chat';
@@ -55,8 +56,8 @@ const FilaNotificacion = ({ notificacion: n, alAbrir }: { notificacion: Notifica
       style={[styles.fila, nueva && styles.filaNueva]}
       onPress={() => alAbrir(n)}
       accessibilityRole="button"
-      accessibilityLabel={[nueva ? 'Sin leer' : '', texto, detalle, cuando].filter(Boolean).join(', ')}
-      accessibilityHint={rutaDeNotificacion(n) ? 'Abre el detalle' : undefined}
+      accessibilityLabel={[nueva ? t('Sin leer') : '', texto, detalle, cuando].filter(Boolean).join(', ')}
+      accessibilityHint={rutaDeNotificacion(n) ? t('Abre el detalle') : undefined}
     >
       <View style={styles.figura}>
         {n.actor ? (
@@ -121,7 +122,7 @@ const NotificationsScreen = () => {
       if (Number.isInteger(r.noLeidas)) setNoLeidas(r.noLeidas);
     } catch (error) {
       if (n !== peticion.current) return;
-      const mensaje = mensajeErrorNotificaciones(error, 'No se pudieron cargar las notificaciones.');
+      const mensaje = mensajeErrorNotificaciones(error, t('No se pudieron cargar las notificaciones.'));
       setEstado((e) => (pagina === 1
         ? { ...e, cargando: false, error: mensaje }
         : { ...e, masCargando: false, errorMas: mensaje }));
@@ -164,7 +165,7 @@ const NotificationsScreen = () => {
       setEstado((e) => ({ ...e, lista: conLeidas(e.lista, { ids: null, readAt: r?.readAt ?? null }) }));
       setNoLeidas(0);
     } catch (error) {
-      setAviso(mensajeErrorNotificaciones(error, 'No se pudieron marcar como leídas.'));
+      setAviso(mensajeErrorNotificaciones(error, t('No se pudieron marcar como leídas.')));
     } finally {
       setMarcando(false);
     }
@@ -190,29 +191,29 @@ const NotificationsScreen = () => {
   const hayNoLeidas = noLeidas > 0 || Boolean(estado.lista?.some(sinLeer));
 
   let vacio: React.ReactElement | null = null;
-  if (estado.cargando && !estado.lista) vacio = <Estado icono="notifications-outline" titulo="Cargando notificaciones…" cargando />;
+  if (estado.cargando && !estado.lista) vacio = <Estado icono="notifications-outline" titulo={t('Cargando notificaciones…')} cargando />;
   else if (estado.error && !estado.lista) {
     vacio = (
       <Estado
         icono="cloud-offline-outline"
-        titulo="No se pudieron cargar las notificaciones"
+        titulo={t('No se pudieron cargar las notificaciones')}
         texto={estado.error}
-        accion={{ texto: 'Reintentar', onPress: () => cargar(1) }}
+        accion={{ texto: t('Reintentar'), onPress: () => cargar(1) }}
       />
     );
   } else if (estado.lista) {
     vacio = soloNoLeidas ? (
       <Estado
         icono="checkmark-done-outline"
-        titulo="Estás al día"
-        texto="No tienes notificaciones sin leer."
-        accion={{ texto: 'Ver todas', onPress: () => setSoloNoLeidas(false) }}
+        titulo={t('Estás al día')}
+        texto={t('No tienes notificaciones sin leer.')}
+        accion={{ texto: t('Ver todas'), onPress: () => setSoloNoLeidas(false) }}
       />
     ) : (
       <Estado
         icono="notifications-outline"
-        titulo="Aún no tienes notificaciones"
-        texto="Aquí te avisaremos de tus estancias, de quién te sigue, de los «me gusta» y comentarios en tus publicaciones y de tus eventos."
+        titulo={t('Aún no tienes notificaciones')}
+        texto={t('Aquí te avisaremos de tus estancias, de quién te sigue, de los «me gusta» y comentarios en tus publicaciones y de tus eventos.')}
       />
     );
   }
@@ -223,33 +224,33 @@ const NotificationsScreen = () => {
     pie = (
       <View style={styles.pie}>
         <Text style={styles.error}>{estado.errorMas}</Text>
-        <BotonSecundario texto="Reintentar" onPress={() => pedirMas(true)} />
+        <BotonSecundario texto={t('Reintentar')} onPress={() => pedirMas(true)} />
       </View>
     );
   } else if (estado.lista && estado.lista.length > 0 && estado.pagina >= estado.paginas) {
-    pie = <Text style={[styles.pie, styles.tenue]}>No hay más notificaciones.</Text>;
+    pie = <Text style={[styles.pie, styles.tenue]}>{t('No hay más notificaciones.')}</Text>;
   }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
         <View style={styles.flex}>
-          <Text style={styles.headerTitle} accessibilityRole="header">Notificaciones</Text>
+          <Text style={styles.headerTitle} accessibilityRole="header">{t('Notificaciones')}</Text>
           <Text style={styles.subtitulo} accessibilityLiveRegion="polite">
-            {noLeidas > 0 ? etiquetaNotificaciones(noLeidas) : 'Todo leído'}
-            {!conectado && estado.lista ? ' · Conectando…' : ''}
+            {noLeidas > 0 ? etiquetaNotificaciones(noLeidas) : t('Todo leído')}
+            {!conectado && estado.lista ? ` · ${t('Conectando…')}` : ''}
           </Text>
         </View>
         <TouchableOpacity
           style={styles.headerBoton}
           onPress={abrirPreferenciasNotificacion}
           accessibilityRole="button"
-          accessibilityLabel="Preferencias de notificación"
-          accessibilityHint="Elige qué avisos recibes en el móvil y por correo"
+          accessibilityLabel={t('Preferencias de notificación')}
+          accessibilityHint={t('Elige qué avisos recibes en el móvil y por correo')}
         >
           <Ionicons name="options-outline" size={24} color={Colors.text} />
         </TouchableOpacity>
@@ -257,11 +258,11 @@ const NotificationsScreen = () => {
 
       <View style={styles.barra}>
         <View style={styles.conmutador} accessibilityRole="tablist">
-          {[{ valor: false, texto: 'Todas' }, { valor: true, texto: 'Sin leer' }].map((o) => {
+          {[{ valor: false, texto: t('Todas') }, { valor: true, texto: t('Sin leer') }].map((o) => {
             const activo = soloNoLeidas === o.valor;
             return (
               <TouchableOpacity
-                key={o.texto}
+                key={String(o.valor)}
                 style={[styles.opcion, activo && styles.opcionActiva]}
                 onPress={() => setSoloNoLeidas(o.valor)}
                 accessibilityRole="tab"
@@ -280,7 +281,7 @@ const NotificationsScreen = () => {
           hitSlop={6}
         >
           <Text style={[styles.enlace, (marcando || !hayNoLeidas) && styles.enlaceInactivo]}>
-            {marcando ? 'Marcando…' : 'Marcar todas como leídas'}
+            {marcando ? t('Marcando…') : t('Marcar todas como leídas')}
           </Text>
         </TouchableOpacity>
       </View>

@@ -1,6 +1,7 @@
 // Registro y perfil profesional (F1.12): validaciones y ayudas puras, iguales que las de la web
 // (DoctorLodgmentFrontend: src/logica/perfil.js y src/logica/validacion.js) y con los límites de
-// la API (F1.02, user.model.js). Sin dependencias: se prueba con `npm test` en Node.
+// la API (F1.02, user.model.js). Sin dependencias de React Native: se prueba con `npm test` en Node.
+import { compararTextos, idiomaActual, porIdioma, t } from '../i18n';
 
 export const MIN_PASSWORD = 6;
 export const MAX_ESPECIALIDADES = 3;
@@ -31,12 +32,12 @@ export const REGISTRO_VACIO: FormRegistro = {
 
 // Primer fallo del formulario de registro, o null si se puede enviar (mismo orden que la web).
 export function validarRegistro(d: FormRegistro): string | null {
-  if (!d.name?.trim() || !d.lastName?.trim()) return 'Escribe tu nombre y tus apellidos.';
-  if (!d.email?.trim() || !d.password) return 'Escribe tu correo y tu contraseña.';
-  if (!CORREO.test(d.email.trim())) return 'Escribe un correo válido.';
-  if (d.password.length < MIN_PASSWORD) return `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
-  if (d.password !== d.repassword) return 'Las contraseñas no coinciden.';
-  if ((d.specialties ?? []).length > MAX_ESPECIALIDADES) return `Elige como mucho ${MAX_ESPECIALIDADES} especialidades.`;
+  if (!d.name?.trim() || !d.lastName?.trim()) return t('Escribe tu nombre y tus apellidos.');
+  if (!d.email?.trim() || !d.password) return t('Escribe tu correo y tu contraseña.');
+  if (!CORREO.test(d.email.trim())) return t('Escribe un correo válido.');
+  if (d.password.length < MIN_PASSWORD) return t('La contraseña debe tener al menos {n} caracteres.', { n: MIN_PASSWORD });
+  if (d.password !== d.repassword) return t('Las contraseñas no coinciden.');
+  if ((d.specialties ?? []).length > MAX_ESPECIALIDADES) return t('Elige como mucho {n} especialidades.', { n: MAX_ESPECIALIDADES });
   return null;
 }
 
@@ -55,18 +56,22 @@ export function datosRegistro(d: FormRegistro) {
 
 type EspecialidadCatalogo = { code: string; name?: { es?: string; en?: string } };
 
+// Nombre de la especialidad en el idioma de la app (F9.11, como la web); si falta, el otro.
+const nombreEnIdioma = (s: EspecialidadCatalogo | undefined): string | undefined =>
+  s?.name?.[idiomaActual()] || s?.name?.es || s?.name?.en;
+
 // Nombre de una especialidad por su código; si no está en el catálogo (o aún no ha cargado), el código.
 export function nombreEspecialidad(catalogo: EspecialidadCatalogo[] | null | undefined, codigo: string): string {
   const s = (catalogo ?? []).find((e) => e.code === codigo);
-  return s?.name?.es || s?.name?.en || codigo;
+  return nombreEnIdioma(s) || codigo;
 }
 
 // Busca en el catálogo por nombre, sin distinguir mayúsculas ni tildes.
-const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 export function filtrarEspecialidades<T extends EspecialidadCatalogo>(catalogo: T[], texto: string): T[] {
   const q = normalizar(texto ?? '');
   if (!q) return catalogo;
-  return catalogo.filter((e) => normalizar(e.name?.es || e.name?.en || e.code).includes(q));
+  return catalogo.filter((e) => normalizar(nombreEnIdioma(e) || e.code).includes(q));
 }
 
 // Añade o quita un valor de una lista sin repetir y sin pasar del máximo.
@@ -86,7 +91,7 @@ type ErrorConCodigo = { status?: number; code?: string; message?: string };
 // código de la API, se explica igual.
 export function mensajeReenvio(error: unknown, porDefecto: string): string {
   const e = (error ?? {}) as ErrorConCodigo;
-  if (e.status === 429 && !e.code) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+  if (e.status === 429 && !e.code) return t('Demasiados intentos. Espera unos minutos y vuelve a probar.');
   return typeof e.message === 'string' && e.message && typeof e.status === 'number' ? e.message : porDefecto;
 }
 
@@ -99,38 +104,55 @@ export const LIMITES_PERFIL = { bio: 500, workplace: 150, licenseCountry: 100, l
 export const IDIOMA_VALIDO = /^[a-z]{2,3}$/;
 
 // Idiomas que se ofrecen (ISO 639-1), los mismos que la web. Los nombres van fijos: Hermes (el
-// motor JS de la app) no trae `Intl.DisplayNames`, así que no se puede depender de él.
-export const NOMBRES_IDIOMA: Record<string, string> = {
-  es: 'Español', en: 'Inglés', fr: 'Francés', de: 'Alemán', it: 'Italiano', pt: 'Portugués', ca: 'Catalán',
-  eu: 'Euskera', gl: 'Gallego', nl: 'Neerlandés', sv: 'Sueco', da: 'Danés', no: 'Noruego', fi: 'Finés',
-  pl: 'Polaco', cs: 'Checo', sk: 'Eslovaco', hu: 'Húngaro', ro: 'Rumano', bg: 'Búlgaro', el: 'Griego',
-  hr: 'Croata', sl: 'Esloveno', sr: 'Serbio', uk: 'Ucraniano', ru: 'Ruso', tr: 'Turco', ar: 'Árabe',
-  he: 'Hebreo', fa: 'Persa', hi: 'Hindi', ur: 'Urdu', bn: 'Bengalí', zh: 'Chino', ja: 'Japonés',
-  ko: 'Coreano', vi: 'Vietnamita', th: 'Tailandés', id: 'Indonesio', ms: 'Malayo', tl: 'Tagalo', sw: 'Suajili',
+// motor JS de la app) no trae `Intl.DisplayNames`, así que no se puede depender de él. Una tabla
+// por idioma de la app (F9.11); `NOMBRES_IDIOMA` es la del idioma activo.
+const NOMBRES_IDIOMA_ES: Record<string, string> = {
+  es: 'Español', en: 'Inglés', fr: 'Francés', de: 'Alemán', it: 'Italiano', pt: 'Portugués', ca: 'Catalán', // i18n-ignorar
+  eu: 'Euskera', gl: 'Gallego', nl: 'Neerlandés', sv: 'Sueco', da: 'Danés', no: 'Noruego', fi: 'Finés', // i18n-ignorar
+  pl: 'Polaco', cs: 'Checo', sk: 'Eslovaco', hu: 'Húngaro', ro: 'Rumano', bg: 'Búlgaro', el: 'Griego', // i18n-ignorar
+  hr: 'Croata', sl: 'Esloveno', sr: 'Serbio', uk: 'Ucraniano', ru: 'Ruso', tr: 'Turco', ar: 'Árabe', // i18n-ignorar
+  he: 'Hebreo', fa: 'Persa', hi: 'Hindi', ur: 'Urdu', bn: 'Bengalí', zh: 'Chino', ja: 'Japonés', // i18n-ignorar
+  ko: 'Coreano', vi: 'Vietnamita', th: 'Tailandés', id: 'Indonesio', ms: 'Malayo', tl: 'Tagalo', sw: 'Suajili', // i18n-ignorar
 };
-export const IDIOMAS = Object.keys(NOMBRES_IDIOMA);
+const NOMBRES_IDIOMA_EN: Record<string, string> = {
+  es: 'Spanish', en: 'English', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', ca: 'Catalan', // i18n-ignorar
+  eu: 'Basque', gl: 'Galician', nl: 'Dutch', sv: 'Swedish', da: 'Danish', no: 'Norwegian', fi: 'Finnish', // i18n-ignorar
+  pl: 'Polish', cs: 'Czech', sk: 'Slovak', hu: 'Hungarian', ro: 'Romanian', bg: 'Bulgarian', el: 'Greek', // i18n-ignorar
+  hr: 'Croatian', sl: 'Slovenian', sr: 'Serbian', uk: 'Ukrainian', ru: 'Russian', tr: 'Turkish', ar: 'Arabic', // i18n-ignorar
+  he: 'Hebrew', fa: 'Persian', hi: 'Hindi', ur: 'Urdu', bn: 'Bengali', zh: 'Chinese', ja: 'Japanese', // i18n-ignorar
+  ko: 'Korean', vi: 'Vietnamese', th: 'Thai', id: 'Indonesian', ms: 'Malay', tl: 'Tagalog', sw: 'Swahili', // i18n-ignorar
+};
+export const NOMBRES_IDIOMA: Record<string, string> = porIdioma(() => (idiomaActual() === 'en' ? NOMBRES_IDIOMA_EN : NOMBRES_IDIOMA_ES));
+export const IDIOMAS = Object.keys(NOMBRES_IDIOMA_ES);
 
 type NombresIntl = { of(codigo: string): string | undefined };
 type ConstructorNombres = new (locales: string[], opciones: { type: string }) => NombresIntl;
-let nombresIntl: NombresIntl | null = null;
-try {
-  const DisplayNames = (globalThis as { Intl?: { DisplayNames?: ConstructorNombres } }).Intl?.DisplayNames;
-  nombresIntl = DisplayNames ? new DisplayNames(['es'], { type: 'language' }) : null;
-} catch {
-  nombresIntl = null;
+const nombresIntl: Partial<Record<string, NombresIntl | null>> = {};
+function nombresIntlDe(idioma: string): NombresIntl | null {
+  if (!(idioma in nombresIntl)) {
+    try {
+      const DisplayNames = (globalThis as { Intl?: { DisplayNames?: ConstructorNombres } }).Intl?.DisplayNames;
+      nombresIntl[idioma] = DisplayNames ? new DisplayNames([idioma], { type: 'language' }) : null;
+    } catch {
+      nombresIntl[idioma] = null;
+    }
+  }
+  return nombresIntl[idioma] ?? null;
 }
 
-// «es» → «Español». Un código fuera de la lista: el nombre de Intl si lo hay; si no, en mayúsculas.
+// «es» → «Español» (en inglés, «Spanish»). Un código fuera de la lista: el nombre de Intl si lo hay;
+// si no, en mayúsculas.
 export function nombreIdioma(codigo: string): string {
   if (typeof codigo !== 'string' || !codigo) return '';
   if (NOMBRES_IDIOMA[codigo]) return NOMBRES_IDIOMA[codigo];
+  const idioma = idiomaActual();
   let n = '';
   try {
-    n = nombresIntl?.of(codigo) ?? '';
+    n = nombresIntlDe(idioma)?.of(codigo) ?? '';
   } catch {
     n = '';
   }
-  return n && n !== codigo ? n[0].toLocaleUpperCase('es') + n.slice(1) : codigo.toUpperCase();
+  return n && n !== codigo ? n[0].toLocaleUpperCase(idioma) + n.slice(1) : codigo.toUpperCase();
 }
 
 export type OpcionLista = { valor: string; texto: string };
@@ -138,7 +160,7 @@ export type OpcionLista = { valor: string; texto: string };
 // Opciones del selector de idiomas, por nombre (incluye los ya elegidos que no estén en la lista).
 export function opcionesIdioma(elegidos: string[] = []): OpcionLista[] {
   const codigos = [...new Set([...IDIOMAS, ...elegidos.filter((c) => IDIOMA_VALIDO.test(c))])];
-  return codigos.map((c) => ({ valor: c, texto: nombreIdioma(c) })).sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+  return codigos.map((c) => ({ valor: c, texto: nombreIdioma(c) })).sort((a, b) => compararTextos(a.texto, b.texto));
 }
 
 // Filtra opciones por texto, sin distinguir mayúsculas ni tildes.
@@ -179,22 +201,22 @@ export function datosPerfilForm(form: FormPerfil): FormPerfil {
 export const hayCambios = (form: FormPerfil, usuario: UsuarioParcial): boolean =>
   JSON.stringify(datosPerfilForm(form)) !== JSON.stringify(datosPerfilForm(formPerfil(usuario)));
 
-const NOMBRES_LIMITE: Record<keyof typeof LIMITES_PERFIL, string> = {
-  bio: 'La biografía', workplace: 'El centro de trabajo', licenseCountry: 'El país de colegiación',
-  licenseBody: 'El colegio u organismo', licenseNumber: 'El número de colegiado',
-};
+const nombresLimite = (): Record<keyof typeof LIMITES_PERFIL, string> => ({
+  bio: t('La biografía'), workplace: t('El centro de trabajo'), licenseCountry: t('El país de colegiación'),
+  licenseBody: t('El colegio u organismo'), licenseNumber: t('El número de colegiado'),
+});
 
 // Primer fallo del formulario, o null si se puede guardar. Nombre y apellidos no se pueden dejar
 // vacíos (como en el registro); el resto, como validarPerfilProfesional de la web.
 export function validarPerfil(d: FormPerfil): string | null {
-  if (!d.name?.trim() || !d.lastName?.trim()) return 'Escribe tu nombre y tus apellidos.';
+  if (!d.name?.trim() || !d.lastName?.trim()) return t('Escribe tu nombre y tus apellidos.');
   const specialties = d.specialties ?? [];
   const languages = d.languages ?? [];
-  if (specialties.length > MAX_ESPECIALIDADES) return `Elige como mucho ${MAX_ESPECIALIDADES} especialidades.`;
-  if (languages.length > MAX_IDIOMAS) return `Elige como mucho ${MAX_IDIOMAS} idiomas.`;
-  if (languages.some((c) => !IDIOMA_VALIDO.test(c))) return 'Hay un idioma no válido.';
+  if (specialties.length > MAX_ESPECIALIDADES) return t('Elige como mucho {n} especialidades.', { n: MAX_ESPECIALIDADES });
+  if (languages.length > MAX_IDIOMAS) return t('Elige como mucho {n} idiomas.', { n: MAX_IDIOMAS });
+  if (languages.some((c) => !IDIOMA_VALIDO.test(c))) return t('Hay un idioma no válido.');
   for (const k of Object.keys(LIMITES_PERFIL) as (keyof typeof LIMITES_PERFIL)[]) {
-    if ((d[k] ?? '').trim().length > LIMITES_PERFIL[k]) return `${NOMBRES_LIMITE[k]} admite como máximo ${LIMITES_PERFIL[k]} caracteres.`;
+    if ((d[k] ?? '').trim().length > LIMITES_PERFIL[k]) return t('{campo} admite como máximo {max} caracteres.', { campo: nombresLimite()[k], max: LIMITES_PERFIL[k] });
   }
   return null;
 }
@@ -213,12 +235,12 @@ export const iniciales = (usuario: ConNombre): string =>
 // Verificación de la colegiación (como estadoVerificacion de la web): los usuarios anteriores a
 // IMP-04 no tienen verificationStatus.
 export type EstadoColegiacion = 'sin_titulo' | 'pendiente' | 'verificado' | 'rechazado';
-export const TEXTO_VERIFICACION: Record<EstadoColegiacion, string> = {
-  sin_titulo: 'Envía tu colegiación para verificar tu cuenta',
-  pendiente: 'Colegiación en revisión',
-  verificado: 'Colegiación verificada',
-  rechazado: 'Verificación rechazada',
-};
+export const TEXTO_VERIFICACION: Record<EstadoColegiacion, string> = porIdioma(() => ({
+  sin_titulo: t('Envía tu colegiación para verificar tu cuenta'),
+  pendiente: t('Colegiación en revisión'),
+  verificado: t('Colegiación verificada'),
+  rechazado: t('Verificación rechazada'),
+}));
 
 export function estadoVerificacion(
   usuario: { isActive?: boolean; verificationStatus?: string; titleMedicineImage?: string } | null | undefined,
@@ -238,34 +260,38 @@ export type FormCambioPassword = { actual: string; password: string; repassword:
 
 export const CAMBIO_VACIO: FormCambioPassword = { actual: '', password: '', repassword: '' };
 
-export const TEXTO_CORTA = `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`;
-export const TEXTO_MISMA = 'La contraseña nueva debe ser distinta de la actual.';
+// Textos en español (claves del diccionario, para las pruebas); en pantalla salen traducidos.
+export const TEXTO_CORTA = `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`; // i18n-ignorar
+export const TEXTO_MISMA = 'La contraseña nueva debe ser distinta de la actual.'; // i18n-ignorar
+const textoCorta = () => t('La contraseña debe tener al menos {n} caracteres.', { n: MIN_PASSWORD });
+const textoMisma = () => t('La contraseña nueva debe ser distinta de la actual.');
 
 export function validarCambioPassword({ actual, password, repassword }: FormCambioPassword): string | null {
-  if (!actual) return 'Escribe tu contraseña actual.';
-  if (!password || password.length < MIN_PASSWORD) return TEXTO_CORTA;
-  if (password !== repassword) return 'Las contraseñas no coinciden.';
-  if (password === actual) return TEXTO_MISMA;
+  if (!actual) return t('Escribe tu contraseña actual.');
+  if (!password || password.length < MIN_PASSWORD) return textoCorta();
+  if (password !== repassword) return t('Las contraseñas no coinciden.');
+  if (password === actual) return textoMisma();
   return null;
 }
 
 // nginx limita los intentos (F1.07) y responde 429 sin el JSON de la API.
-export const DEMASIADOS_INTENTOS = 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
-export const CAMBIO_GENERICO = 'No se pudo cambiar la contraseña.';
+export const DEMASIADOS_INTENTOS = 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.'; // i18n-ignorar
+export const CAMBIO_GENERICO = 'No se pudo cambiar la contraseña.'; // i18n-ignorar
 
 // Textos para los códigos de la API; los demás errores traen ya un mensaje claro de la API.
-const TEXTOS: Record<string, string> = {
-  CONTRASENA_INCORRECTA: 'La contraseña actual no es correcta.',
-  CONTRASENA_CORTA: TEXTO_CORTA,
-  MISMA_CONTRASENA: TEXTO_MISMA,
-  CAMBIO_SIMULTANEO: 'La contraseña acaba de cambiar en otra sesión. Vuelve a iniciar sesión.',
-};
+const textos = (): Record<string, string> => ({
+  CONTRASENA_INCORRECTA: t('La contraseña actual no es correcta.'),
+  CONTRASENA_CORTA: textoCorta(),
+  MISMA_CONTRASENA: textoMisma(),
+  CAMBIO_SIMULTANEO: t('La contraseña acaba de cambiar en otra sesión. Vuelve a iniciar sesión.'),
+});
 
 export function mensajeCambioPassword(error: unknown): string {
   const e = (error ?? {}) as ErrorConCodigo;
-  if (e.status === 429) return DEMASIADOS_INTENTOS;
-  if (e.code && TEXTOS[e.code]) return TEXTOS[e.code];
-  return typeof e.message === 'string' && e.message ? e.message : CAMBIO_GENERICO;
+  if (e.status === 429) return t('Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.');
+  const propio = e.code ? textos()[e.code] : undefined;
+  if (propio) return propio;
+  return typeof e.message === 'string' && e.message ? e.message : t('No se pudo cambiar la contraseña.');
 }
 
 // 409: otra sesión cambió la contraseña a la vez y el token de esta ya no vale: hay que volver a entrar.

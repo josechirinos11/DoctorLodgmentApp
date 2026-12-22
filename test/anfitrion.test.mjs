@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { fijarIdioma } from '../src/i18n/index.ts';
+
 import {
-  FORM_NUEVO, MAX_FOTOS, MENSAJE_FOTOS_LLENAS, PASOS, aFormulario, alternar, avisoLoteFotos, avisoSobranFotos, datosAlojamiento,
+  FORM_NUEVO, MAX_FOTOS, mensajeFotosLlenas, PASOS, aFormulario, alternar, avisoLoteFotos, avisoSobranFotos, datosAlojamiento,
   esBorradoBloqueado, esFotosLlenas, esNoVerificado, esOrdenInvalido, fotosValidas, hacerPortada, hayCambios, huecosFotos,
   mensajeErrorFoto, moverFoto, normalizarHora, textoEstado, textoFotos, validarAlojamiento, validarPaso,
   bloqueoParaApi, bloqueosVigentes, elegirDiaBloqueo, estadoDiaAnfitrion, estanciasAceptadas, MAX_DIAS_BLOQUEO, mismoPunto,
@@ -184,8 +186,8 @@ test('errores de la API', () => {
   assert.equal(esFotosLlenas({ status: 400, message: 'Máximo 10 fotos' }), true);
   assert.equal(esFotosLlenas({ status: 409, message: 'Máximo 10 fotos' }), true);
   assert.equal(esFotosLlenas({ status: 400, message: 'Falta la imagen' }), false);
-  assert.equal(mensajeErrorFoto({ status: 409, code: 'FOTOS_LLENAS', message: 'Máximo 10 fotos' }, 'otro'), MENSAJE_FOTOS_LLENAS);
-  assert.equal(mensajeErrorFoto({ status: 400, message: 'Máximo 10 fotos' }, 'otro'), MENSAJE_FOTOS_LLENAS);
+  assert.equal(mensajeErrorFoto({ status: 409, code: 'FOTOS_LLENAS', message: 'Máximo 10 fotos' }, 'otro'), mensajeFotosLlenas());
+  assert.equal(mensajeErrorFoto({ status: 400, message: 'Máximo 10 fotos' }, 'otro'), mensajeFotosLlenas());
   assert.equal(mensajeErrorFoto({ status: 413 }, 'Muy grande'), 'Muy grande');
   assert.equal(esOrdenInvalido({ status: 400, code: 'ORDEN_INVALIDO' }), true);
   assert.equal(esBorradoBloqueado({ status: 409, code: 'ALOJAMIENTO_CON_ESTANCIAS' }), true);
@@ -297,4 +299,15 @@ test('textos de días del calendario del anfitrión', () => {
   assert.equal(textoDias('', '2027-03-15'), '');
   assert.equal(textoNumeroDias('2027-03-15', '2027-03-15'), '1 día');
   assert.equal(textoNumeroDias('2027-02-27', '2027-03-02'), '4 días');
+});
+
+test('en inglés: pasos, días, plurales y validación (F9.11)', (t) => {
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(PASOS[0].titulo, 'The basics');
+  assert.equal(textoDias('2027-03-15', '2027-03-20'), 'from 15 Mar 2027 to 20 Mar 2027');
+  assert.equal(textoNumeroDias('2027-02-27', '2027-03-02'), '4 days');
+  assert.equal(textoNumeroDias('2027-03-15', '2027-03-15'), '1 day');
+  assert.equal(mensajeFotosLlenas(), 'The place to stay already has 10 photos: delete some to add others.');
+  assert.equal(validarBloqueo({ desde: '2027-03-01', hasta: '' }, '2027-03-05'), 'Past days cannot be blocked.');
 });

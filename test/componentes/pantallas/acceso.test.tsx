@@ -5,8 +5,9 @@ import React from 'react';
 import { Alert } from 'react-native';
 
 import LoginScreen from '../../../src/modules/auth/screens/LoginScreen';
+import { fijarIdioma } from '../../../src/i18n';
 import ChangePasswordScreen from '../../../src/modules/settings/screens/ChangePasswordScreen';
-import { almacenSeguro, CLAVE_TOKEN, montar, respuesta, router, usuarioDePrueba } from '../entorno';
+import { almacenSeguro, CLAVE_TOKEN, montar, respuesta, router, SIN_RED, usuarioDePrueba } from '../entorno';
 
 const usuario = usuarioDePrueba();
 
@@ -50,7 +51,6 @@ describe('LoginScreen', () => {
   });
 
   test('sin conexión: mensaje de conexión', async () => {
-    const { SIN_RED } = require('../entorno');
     await montar(<LoginScreen />, { rutas: { 'POST /auth/login': SIN_RED } });
     fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
     fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'secreta1');
@@ -125,5 +125,31 @@ describe('ChangePasswordScreen', () => {
     await montar(<ChangePasswordScreen />, { usuario: usuarioDePrueba({ esDemo: true }) });
     expect(screen.getByText('La contraseña de la cuenta de demostración no se puede cambiar.')).toBeTruthy();
     expect(screen.queryByLabelText('Contraseña actual')).toBeNull();
+  });
+});
+
+// Idiomas (F9.11): la misma pantalla en inglés, también los errores de la API (por su code).
+describe('LoginScreen en inglés', () => {
+  beforeEach(() => {
+    fijarIdioma('en');
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+  afterEach(() => fijarIdioma('es'));
+
+  test('textos en inglés y error de la API traducido por code', async () => {
+    await montar(<LoginScreen />, {
+      rutas: { 'POST /auth/login': respuesta(403, { message: 'Tu cuenta está suspendida.', code: 'CUENTA_SUSPENDIDA' }) },
+    });
+    expect(screen.getByText('Forgot your password?')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Log in')); });
+    expect(Alert.alert).toHaveBeenCalledWith('Error', 'Please enter your email and password');
+
+    fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
+    fireEvent.changeText(screen.getByPlaceholderText('Password'), 'secreta1');
+    await act(async () => { fireEvent.press(screen.getByText('Log in')); });
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith(
+      'Login error',
+      'Your account is suspended. If you think this is a mistake, contact us.',
+    ));
   });
 });

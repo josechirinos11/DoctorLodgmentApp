@@ -5,6 +5,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
+import { t } from '../../../i18n';
 import BuscarEventos from '../components/BuscarEventos';
 import { MARGEN } from '../components/comunes';
 import EventosQueVoy from '../components/EventosQueVoy';
@@ -18,10 +19,10 @@ import { abrirFormEvento, tomarPropuestaNueva } from '../navegacion';
 
 type Vista = 'todos' | 'voy' | 'mias';
 
-const VISTAS: { vista: Vista; texto: string }[] = [
-  { vista: 'todos', texto: 'Todos' },
-  { vista: 'voy', texto: 'A los que voy' },
-  { vista: 'mias', texto: 'Mis propuestas' },
+const vistas = (): { vista: Vista; texto: string }[] => [
+  { vista: 'todos', texto: t('Todos') },
+  { vista: 'voy', texto: t('A los que voy') },
+  { vista: 'mias', texto: t('Mis propuestas') },
 ];
 
 const EventsScreen = () => {
@@ -40,20 +41,20 @@ const EventsScreen = () => {
       <StatusBar style="dark" />
       <View style={styles.header}>
         <View style={styles.titulo}>
-          <Text style={styles.headerTitle} accessibilityRole="header">Congresos</Text>
+          <Text style={styles.headerTitle} accessibilityRole="header">{t('Congresos')}</Text>
           <TouchableOpacity
             style={styles.proponer}
             onPress={() => abrirFormEvento()}
             accessibilityRole="button"
-            accessibilityLabel="Proponer un evento"
-            accessibilityHint="Un administrador lo revisará antes de publicarlo"
+            accessibilityLabel={t('Proponer un evento')}
+            accessibilityHint={t('Un administrador lo revisará antes de publicarlo')}
           >
             <Ionicons name="add" size={20} color={Colors.textLight} />
-            <Text style={styles.proponerTexto}>Proponer</Text>
+            <Text style={styles.proponerTexto}>{t('Proponer')}</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.pestanas} accessibilityRole="tablist">
-          {VISTAS.map((v) => (
+          {vistas().map((v) => (
             <TouchableOpacity
               key={v.vista}
               style={[styles.pestana, vista === v.vista && styles.pestanaActiva]}

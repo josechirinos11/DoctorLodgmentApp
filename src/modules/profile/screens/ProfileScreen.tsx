@@ -27,6 +27,7 @@ import {
   nombreIdioma,
   TEXTO_VERIFICACION,
 } from '../../../utils/perfil';
+import { porIdioma, t } from '../../../i18n';
 
 // Pestaña Perfil (F1.13): foto, nombre, especialidades, ciudad, centro, idiomas y biografía del
 // médico, con el estado de su email y de la verificación de la colegiación. Los datos se recargan
@@ -40,18 +41,18 @@ import {
 
 type Opcion = { id: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; ruta: string };
 
-const OPCIONES: Opcion[] = [
-  { id: 'edit-profile', title: 'Editar perfil', subtitle: 'Foto, datos personales y perfil profesional', icon: 'person-outline', ruta: '/edit-profile' },
-  { id: 'my-stays', title: 'Mis estancias', subtitle: 'Tus viajes y las solicitudes que recibes', icon: 'calendar-outline', ruta: '/estancias' },
-  { id: 'my-listings', title: 'Mis alojamientos', subtitle: 'Publica y edita los alojamientos que ofreces', icon: 'home-outline', ruta: '/mis-alojamientos' },
-  { id: 'my-photos', title: 'Mis fotos', subtitle: 'Las fotos de tu perfil público', icon: 'camera-outline', ruta: '/my-photos' },
-  { id: 'public-profile', title: 'Ver mi perfil público', subtitle: 'Cómo te ven los demás médicos', icon: 'eye-outline', ruta: '/medico/[id]' }, // con mi id al pulsar
-  { id: 'doctors', title: 'Médicos', subtitle: 'Busca colegas y síguelos', icon: 'people-outline', ruta: '/medicos' },
-  { id: 'follows', title: 'Seguidores y seguidos', subtitle: 'Quién te sigue y a quién sigues', icon: 'people-circle-outline', ruta: '/medicos/[id]/seguidores' }, // con mi id al pulsar
-  { id: 'settings', title: 'Configuración', subtitle: 'Ajustes y preferencias', icon: 'settings-outline', ruta: '/settings' },
-  { id: 'change-password', title: 'Cambiar contraseña', subtitle: 'Actualiza tu contraseña', icon: 'lock-closed-outline', ruta: '/change-password' },
-  { id: 'privacy', title: 'Privacidad y datos', subtitle: 'Tus datos, documentos legales y borrar la cuenta', icon: 'shield-outline', ruta: '/privacy' },
-];
+const OPCIONES: Opcion[] = porIdioma(() => [
+  { id: 'edit-profile', title: t('Editar perfil'), subtitle: t('Foto, datos personales y perfil profesional'), icon: 'person-outline', ruta: '/edit-profile' },
+  { id: 'my-stays', title: t('Mis estancias'), subtitle: t('Tus viajes y las solicitudes que recibes'), icon: 'calendar-outline', ruta: '/estancias' },
+  { id: 'my-listings', title: t('Mis alojamientos'), subtitle: t('Publica y edita los alojamientos que ofreces'), icon: 'home-outline', ruta: '/mis-alojamientos' },
+  { id: 'my-photos', title: t('Mis fotos'), subtitle: t('Las fotos de tu perfil público'), icon: 'camera-outline', ruta: '/my-photos' },
+  { id: 'public-profile', title: t('Ver mi perfil público'), subtitle: t('Cómo te ven los demás médicos'), icon: 'eye-outline', ruta: '/medico/[id]' }, // con mi id al pulsar
+  { id: 'doctors', title: t('Médicos'), subtitle: t('Busca colegas y síguelos'), icon: 'people-outline', ruta: '/medicos' },
+  { id: 'follows', title: t('Seguidores y seguidos'), subtitle: t('Quién te sigue y a quién sigues'), icon: 'people-circle-outline', ruta: '/medicos/[id]/seguidores' }, // con mi id al pulsar
+  { id: 'settings', title: t('Configuración'), subtitle: t('Ajustes y preferencias'), icon: 'settings-outline', ruta: '/settings' },
+  { id: 'change-password', title: t('Cambiar contraseña'), subtitle: t('Actualiza tu contraseña'), icon: 'lock-closed-outline', ruta: '/change-password' },
+  { id: 'privacy', title: t('Privacidad y datos'), subtitle: t('Tus datos, documentos legales y borrar la cuenta'), icon: 'shield-outline', ruta: '/privacy' },
+]);
 
 const ICONO_VERIFICACION: Record<EstadoColegiacion, { icono: keyof typeof Ionicons.glyphMap; color: string }> = {
   verificado: { icono: 'shield-checkmark', color: Colors.primary },
@@ -61,12 +62,12 @@ const ICONO_VERIFICACION: Record<EstadoColegiacion, { icono: keyof typeof Ionico
 };
 
 // La tarjeta de verificación abre la pantalla de verificación (F1.14).
-const TEXTO_ENLACE_VERIFICACION: Record<EstadoColegiacion, string> = {
-  sin_titulo: 'Enviar documentos',
-  pendiente: 'Ver la solicitud',
-  verificado: 'Ver detalles',
-  rechazado: 'Enviar de nuevo',
-};
+const TEXTO_ENLACE_VERIFICACION: Record<EstadoColegiacion, string> = porIdioma(() => ({
+  sin_titulo: t('Enviar documentos'),
+  pendiente: t('Ver la solicitud'),
+  verificado: t('Ver detalles'),
+  rechazado: t('Enviar de nuevo'),
+}));
 
 const Dato = ({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: string }) => (
   <View style={styles.dato}>
@@ -81,7 +82,7 @@ const ProfileScreen = () => {
   const [recargando, setRecargando] = useState(false);
 
   const nombre = nombreCompleto(user);
-  const lugar = [user?.city, user?.country].map((t) => (t ?? '').trim()).filter(Boolean).join(', ');
+  const lugar = [user?.city, user?.country].map((parte) => (parte ?? '').trim()).filter(Boolean).join(', ');
   const estado = estadoVerificacion(user);
   const verificacion = ICONO_VERIFICACION[estado];
   const codigosEspecialidad = user?.specialties ?? [];
@@ -116,10 +117,10 @@ const ProfileScreen = () => {
   };
 
   const handleLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres cerrar sesión?', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Cerrar sesión'), t('¿Seguro que quieres cerrar sesión?'), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Cerrar sesión',
+        text: t('Cerrar sesión'),
         style: 'destructive',
         onPress: async () => {
           await logout();
@@ -134,7 +135,7 @@ const ProfileScreen = () => {
       <StatusBar style="light" />
 
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Perfil</Text>
+        <Text style={styles.headerTitle}>{t('Perfil')}</Text>
       </View>
 
       <ScrollView
@@ -142,17 +143,17 @@ const ProfileScreen = () => {
         refreshControl={<RefreshControl refreshing={recargando} onRefresh={recargar} tintColor={Colors.primary} colors={[Colors.primary]} />}
       >
         <View style={styles.userSection}>
-          <TouchableOpacity onPress={() => router.push('/edit-profile')} accessibilityRole="button" accessibilityLabel="Editar perfil y foto">
+          <TouchableOpacity onPress={() => router.push('/edit-profile')} accessibilityRole="button" accessibilityLabel={t('Editar perfil y foto')}>
             <AvatarUsuario usuario={user} tamano={104} />
           </TouchableOpacity>
-          <Text style={styles.userName}>{nombre || 'Mi perfil'}</Text>
+          <Text style={styles.userName}>{nombre || t('Mi perfil')}</Text>
           {user?.email ? (
             <View style={styles.filaEmail}>
               <Text style={styles.userEmail}>{user.email}</Text>
               {emailPendiente(user) ? (
-                <Text style={[styles.chip, styles.chipAviso]}>Sin confirmar</Text>
+                <Text style={[styles.chip, styles.chipAviso]}>{t('Sin confirmar')}</Text>
               ) : user.emailVerifiedAt ? (
-                <Text style={[styles.chip, styles.chipOk]}>Confirmado</Text>
+                <Text style={[styles.chip, styles.chipOk]}>{t('Confirmado')}</Text>
               ) : null}
             </View>
           ) : null}
@@ -177,25 +178,25 @@ const ProfileScreen = () => {
             <Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
           </View>
           {estado === 'rechazado' && user?.verificationNote ? (
-            <Text style={styles.notaVerificacion}>{`Motivo: ${user.verificationNote}`}</Text>
+            <Text style={styles.notaVerificacion}>{t('Motivo: {nota}', { nota: user.verificationNote })}</Text>
           ) : null}
           {estado === 'sin_titulo' || estado === 'rechazado' ? (
             <Text style={styles.notaVerificacion}>
-              {estado === 'rechazado' ? 'Puedes enviar una nueva solicitud. ' : ''}
-              Haz una foto de tu título o de tu certificado de colegiación (o sube un PDF) para publicar alojamientos y solicitar estancias.
+              {estado === 'rechazado' ? `${t('Puedes enviar una nueva solicitud.')} ` : ''}
+              {t('Haz una foto de tu título o de tu certificado de colegiación (o sube un PDF) para publicar alojamientos y solicitar estancias.')}
             </Text>
           ) : null}
           <Text style={styles.enlace}>{TEXTO_ENLACE_VERIFICACION[estado]}</Text>
         </TouchableOpacity>
 
         <View style={styles.tarjeta}>
-          <Text style={styles.tarjetaTitulo}>Perfil profesional</Text>
+          <Text style={styles.tarjetaTitulo}>{t('Perfil profesional')}</Text>
           {perfilVacio ? (
             <TouchableOpacity onPress={() => router.push('/edit-profile')} accessibilityRole="button">
               <Text style={styles.textoTenue}>
-                Añade tus especialidades, idiomas, centro de trabajo y una breve biografía para que otros médicos te conozcan.
+                {t('Añade tus especialidades, idiomas, centro de trabajo y una breve biografía para que otros médicos te conozcan.')}
               </Text>
-              <Text style={styles.enlace}>Completar perfil</Text>
+              <Text style={styles.enlace}>{t('Completar perfil')}</Text>
             </TouchableOpacity>
           ) : (
             <>
@@ -236,7 +237,7 @@ const ProfileScreen = () => {
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.8} accessibilityRole="button">
           <Ionicons name="log-out-outline" size={20} color={Colors.error} />
-          <Text style={styles.logoutText}>Cerrar sesión</Text>
+          <Text style={styles.logoutText}>{t('Cerrar sesión')}</Text>
         </TouchableOpacity>
       </ScrollView>
 

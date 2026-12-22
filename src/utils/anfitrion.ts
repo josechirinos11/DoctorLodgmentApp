@@ -1,11 +1,13 @@
 import type {
   AlojamientoPropio, BloqueoCalendario, DatosAlojamiento, EstanciaConDatos, Norma, Servicio, TipoAlojamiento, UsuarioPublico,
 } from '../types';
+import { mesCorto, porIdioma, t, tn } from '../i18n';
 
 // «Mis alojamientos» (F2.11): formulario del anfitrión, validación por pasos, fotos y errores.
 // Lógica pura (se prueba con `npm test`), con los mismos criterios que la página «Anfitrión» de la
 // web (F2.07: src/logica/alojamiento.js y validarAlojamiento de validacion.js) y los límites de la
-// API (listing.model.js, F2.01/F2.03). Aquí no se importan valores de otros utils (solo tipos).
+// API (listing.model.js, F2.01/F2.03). Aquí no se importan valores de otros utils (solo tipos y,
+// desde F9.11, los idiomas de src/i18n).
 
 export const MAX_FOTOS = 10;
 export const MAX_NOCHES = 30;
@@ -24,13 +26,13 @@ const NORMAS: readonly string[] = ['no_fumar', 'no_mascotas', 'no_fiestas', 'no_
 // ---- Pasos del formulario (cómodo en el móvil) ----
 
 export type Paso = 'basico' | 'lugar' | 'normas' | 'estancias' | 'fotos';
-export const PASOS: { id: Paso; titulo: string }[] = [
-  { id: 'basico', titulo: 'Lo básico' },
-  { id: 'lugar', titulo: 'Dónde' },
-  { id: 'normas', titulo: 'Servicios y normas' },
-  { id: 'estancias', titulo: 'Estancias' },
-  { id: 'fotos', titulo: 'Fotos' },
-];
+export const PASOS: { id: Paso; titulo: string }[] = porIdioma(() => [
+  { id: 'basico' as const, titulo: t('Lo básico') },
+  { id: 'lugar' as const, titulo: t('Dónde') },
+  { id: 'normas' as const, titulo: t('Servicios y normas') },
+  { id: 'estancias' as const, titulo: t('Estancias') },
+  { id: 'fotos' as const, titulo: t('Fotos') },
+]);
 
 // ---- Formulario ----
 
@@ -175,13 +177,13 @@ export const alternar = <T>(valores: readonly T[], valor: T): T[] =>
 // Hora escrita a mano → 'HH:MM' si se puede entender («9» → «09:00», «930» → «09:30»,
 // «9.30» o «9h30» → «09:30»); si no, el texto tal cual (la validación avisará). '' = sin hora.
 export function normalizarHora(valor: string): string {
-  const t = (valor ?? '').trim();
-  if (!t) return '';
-  const m = /^(\d{1,2})(?:\s*[:.h,]\s*(\d{2}))?$/i.exec(t) ?? /^(\d{1,2})(\d{2})$/.exec(t);
-  if (!m) return t;
+  const v = (valor ?? '').trim();
+  if (!v) return '';
+  const m = /^(\d{1,2})(?:\s*[:.h,]\s*(\d{2}))?$/i.exec(v) ?? /^(\d{1,2})(\d{2})$/.exec(v);
+  if (!m) return v;
   const h = Number(m[1]);
   const min = m[2] === undefined ? 0 : Number(m[2]);
-  if (h > 23 || min > 59) return t;
+  if (h > 23 || min > 59) return v;
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
@@ -192,49 +194,49 @@ export type FalloFormulario = { paso: Paso; mensaje: string };
 const largo = (v: string, max: number) => v.trim().length > max;
 
 function validarBasico(f: FormAlojamiento): string | null {
-  if (!f.title.trim()) return 'Pon un título al alojamiento.';
-  if (largo(f.title, LIMITES.title)) return `El título admite como máximo ${LIMITES.title} caracteres.`;
-  if (!TIPOS.includes(f.type)) return 'Elige el tipo de alojamiento.';
+  if (!f.title.trim()) return t('Pon un título al alojamiento.');
+  if (largo(f.title, LIMITES.title)) return t('El título admite como máximo {n} caracteres.', { n: LIMITES.title });
+  if (!TIPOS.includes(f.type)) return t('Elige el tipo de alojamiento.');
   const max = Number(f.maxGuests);
-  if (!/^\d+$/.test(f.maxGuests.trim()) || max < 1 || max > MAX_HUESPEDES) return `Los huéspedes deben ser entre 1 y ${MAX_HUESPEDES}.`;
-  if (largo(f.description, LIMITES.description)) return `La descripción admite como máximo ${LIMITES.description} caracteres.`;
+  if (!/^\d+$/.test(f.maxGuests.trim()) || max < 1 || max > MAX_HUESPEDES) return t('Los huéspedes deben ser entre 1 y {max}.', { max: MAX_HUESPEDES });
+  if (largo(f.description, LIMITES.description)) return t('La descripción admite como máximo {n} caracteres.', { n: LIMITES.description });
   return null;
 }
 
 function validarLugar(f: FormAlojamiento): string | null {
-  if (!f.city.trim() || !f.country.trim()) return 'Indica la ciudad y el país.';
-  if (largo(f.city, LIMITES.city)) return `La ciudad admite como máximo ${LIMITES.city} caracteres.`;
-  if (largo(f.country, LIMITES.country)) return `El país admite como máximo ${LIMITES.country} caracteres.`;
-  if (largo(f.zone, LIMITES.zone)) return `La zona admite como máximo ${LIMITES.zone} caracteres.`;
-  if (largo(f.nearby, LIMITES.nearby)) return `«Cerca de» admite como máximo ${LIMITES.nearby} caracteres.`;
-  if (largo(f.address, LIMITES.address)) return `La dirección admite como máximo ${LIMITES.address} caracteres.`;
+  if (!f.city.trim() || !f.country.trim()) return t('Indica la ciudad y el país.');
+  if (largo(f.city, LIMITES.city)) return t('La ciudad admite como máximo {n} caracteres.', { n: LIMITES.city });
+  if (largo(f.country, LIMITES.country)) return t('El país admite como máximo {n} caracteres.', { n: LIMITES.country });
+  if (largo(f.zone, LIMITES.zone)) return t('La zona admite como máximo {n} caracteres.', { n: LIMITES.zone });
+  if (largo(f.nearby, LIMITES.nearby)) return t('«Cerca de» admite como máximo {n} caracteres.', { n: LIMITES.nearby });
+  if (largo(f.address, LIMITES.address)) return t('La dirección admite como máximo {n} caracteres.', { n: LIMITES.address });
   if (largo(f.arrivalInstructions, LIMITES.arrivalInstructions)) {
-    return `Las instrucciones de llegada admiten como máximo ${LIMITES.arrivalInstructions} caracteres.`;
+    return t('Las instrucciones de llegada admiten como máximo {n} caracteres.', { n: LIMITES.arrivalInstructions });
   }
   return null;
 }
 
 function validarNormas(f: FormAlojamiento): string | null {
-  if (f.quickRules.some((n) => !NORMAS.includes(n))) return 'Hay una norma no válida.';
+  if (f.quickRules.some((n) => !NORMAS.includes(n))) return t('Hay una norma no válida.');
   if (f.quickRules.includes('no_mascotas') && f.amenities.includes('admite_mascotas')) {
-    return 'No puedes marcar «Admite mascotas» y la norma «Sin mascotas» a la vez.';
+    return t('No puedes marcar «Admite mascotas» y la norma «Sin mascotas» a la vez.');
   }
-  if (largo(f.houseRules, LIMITES.houseRules)) return `Las normas de la casa admiten como máximo ${LIMITES.houseRules} caracteres.`;
-  if (f.checkInTime.trim() && !HORA.test(f.checkInTime.trim())) return 'La hora de llegada debe tener el formato HH:MM (por ejemplo, 15:00).';
-  if (f.checkOutTime.trim() && !HORA.test(f.checkOutTime.trim())) return 'La hora de salida debe tener el formato HH:MM (por ejemplo, 11:00).';
-  if (f.languages.length > MAX_IDIOMAS) return `Elige como mucho ${MAX_IDIOMAS} idiomas.`;
-  if (f.languages.some((c) => !IDIOMA_VALIDO.test(c))) return 'Hay un idioma no válido.';
+  if (largo(f.houseRules, LIMITES.houseRules)) return t('Las normas de la casa admiten como máximo {n} caracteres.', { n: LIMITES.houseRules });
+  if (f.checkInTime.trim() && !HORA.test(f.checkInTime.trim())) return t('La hora de llegada debe tener el formato HH:MM (por ejemplo, 15:00).');
+  if (f.checkOutTime.trim() && !HORA.test(f.checkOutTime.trim())) return t('La hora de salida debe tener el formato HH:MM (por ejemplo, 11:00).');
+  if (f.languages.length > MAX_IDIOMAS) return t('Elige como mucho {n} idiomas.', { n: MAX_IDIOMAS });
+  if (f.languages.some((c) => !IDIOMA_VALIDO.test(c))) return t('Hay un idioma no válido.');
   return null;
 }
 
 function validarEstancias(f: FormAlojamiento): string | null {
   const min = Number(f.minNights);
   const max = Number(f.maxNights);
-  for (const [v, n, nombre] of [[f.minNights, min, 'mínimas'], [f.maxNights, max, 'máximas']] as const) {
-    if (!/^\d+$/.test(v.trim()) || n < 1 || n > MAX_NOCHES) return `Las noches ${nombre} deben ser un número entre 1 y ${MAX_NOCHES}.`;
-  }
-  if (min > max) return 'Las noches máximas no pueden ser menos que las mínimas.';
-  if (f.availableFrom && f.availableTo && f.availableFrom > f.availableTo) return 'La disponibilidad termina antes de empezar.';
+  const valido = (v: string, n: number) => /^\d+$/.test(v.trim()) && n >= 1 && n <= MAX_NOCHES;
+  if (!valido(f.minNights, min)) return t('Las noches mínimas deben ser un número entre 1 y {max}.', { max: MAX_NOCHES });
+  if (!valido(f.maxNights, max)) return t('Las noches máximas deben ser un número entre 1 y {max}.', { max: MAX_NOCHES });
+  if (min > max) return t('Las noches máximas no pueden ser menos que las mínimas.');
+  if (f.availableFrom && f.availableTo && f.availableFrom > f.availableTo) return t('La disponibilidad termina antes de empezar.');
   return null;
 }
 
@@ -282,14 +284,12 @@ export function hacerPortada(fotos: string[], i: number): string[] {
 // Aviso de las fotos que no cupieron al elegir varias.
 export function avisoSobranFotos(sobran: number): string {
   if (!sobran) return '';
-  return sobran === 1
-    ? `Una foto no se ha añadido: el alojamiento admite ${MAX_FOTOS} como máximo.`
-    : `${sobran} fotos no se han añadido: el alojamiento admite ${MAX_FOTOS} como máximo.`;
+  return tn(sobran, 'Una foto no se ha añadido: el alojamiento admite {max} como máximo.', '{n} fotos no se han añadido: el alojamiento admite {max} como máximo.', { max: MAX_FOTOS });
 }
 
 export function avisoLoteFotos(subidas: number, total: number, sobran: number): string {
   const partes: string[] = [];
-  if (total > 1 && subidas < total) partes.push(`Se han añadido ${subidas} de ${total} fotos.`);
+  if (total > 1 && subidas < total) partes.push(t('Se han añadido {subidas} de {total} fotos.', { subidas, total }));
   if (sobran) partes.push(avisoSobranFotos(sobran));
   return partes.join(' ');
 }
@@ -321,12 +321,12 @@ export function elegirDiaBloqueo(r: EleccionBloqueo, d: string): EleccionBloqueo
 const hastaDe = (r: EleccionBloqueo) => r.hasta || r.desde;
 
 export function validarBloqueo(r: EleccionBloqueo & { nota?: string }, hoy: string): string | null {
-  if (!DIA.test(r.desde ?? '')) return 'Toca en el calendario el primer y el último día que quieres bloquear.';
+  if (!DIA.test(r.desde ?? '')) return t('Toca en el calendario el primer y el último día que quieres bloquear.');
   const hasta = hastaDe(r);
-  if (r.desde < hoy) return 'No se pueden bloquear días pasados.';
-  if (hasta < r.desde) return 'El último día no puede ser anterior al primero.';
-  if (diasEntre(r.desde, hasta) + 1 > MAX_DIAS_BLOQUEO) return `Un bloqueo puede durar como mucho ${MAX_DIAS_BLOQUEO} días.`;
-  if ((r.nota ?? '').trim().length > MAX_NOTA_BLOQUEO) return `La nota admite como máximo ${MAX_NOTA_BLOQUEO} caracteres.`;
+  if (r.desde < hoy) return t('No se pueden bloquear días pasados.');
+  if (hasta < r.desde) return t('El último día no puede ser anterior al primero.');
+  if (diasEntre(r.desde, hasta) + 1 > MAX_DIAS_BLOQUEO) return t('Un bloqueo puede durar como mucho {n} días.', { n: MAX_DIAS_BLOQUEO });
+  if ((r.nota ?? '').trim().length > MAX_NOTA_BLOQUEO) return t('La nota admite como máximo {n} caracteres.', { n: MAX_NOTA_BLOQUEO });
   return null;
 }
 
@@ -356,9 +356,9 @@ export function estanciasAceptadas(estancias: EstanciaConDatos[] | null | undefi
 }
 
 export type EstadoDiaAnfitrion = 'pasado' | 'bloqueado' | 'estancia' | 'no_disponible' | 'libre';
-export const TEXTO_ESTADO_ANFITRION: Record<EstadoDiaAnfitrion, string> = {
-  pasado: 'pasado', libre: 'libre', bloqueado: 'bloqueado por ti', estancia: 'estancia', no_disponible: 'no disponible',
-};
+export const TEXTO_ESTADO_ANFITRION: Record<EstadoDiaAnfitrion, string> = porIdioma(() => ({
+  pasado: t('pasado'), libre: t('libre'), bloqueado: t('bloqueado por ti'), estancia: t('estancia'), no_disponible: t('no disponible'),
+}));
 
 const dentro = (d: string, r: { start: string; end: string }) => r.start <= d && d < r.end;
 
@@ -377,24 +377,22 @@ export function estadoDiaAnfitrion(d: string, c: {
   return 'libre';
 }
 
-// «del 3 mar 2027 al 7 mar 2027» / «el 3 mar 2027» (días incluidos). Meses fijos: Hermes no
+// «del 3 mar 2027 al 7 mar 2027» / «el 3 mar 2027» (días incluidos). Meses de src/i18n: Hermes no
 // tiene Intl completo.
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const fechaCorta = (d: string) => `${Number(d.slice(8, 10))} ${MESES_CORTOS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+const fechaCorta = (d: string) => `${Number(d.slice(8, 10))} ${mesCorto(Number(d.slice(5, 7)) - 1)} ${d.slice(0, 4)}`;
 export function textoDias(desde: string, hasta: string): string {
   if (!DIA.test(desde) || !DIA.test(hasta)) return '';
-  if (desde === hasta) return `el ${fechaCorta(desde)}`;
-  return `del ${fechaCorta(desde)} al ${fechaCorta(hasta)}`;
+  if (desde === hasta) return t('el {fecha}', { fecha: fechaCorta(desde) });
+  return t('del {desde} al {hasta}', { desde: fechaCorta(desde), hasta: fechaCorta(hasta) });
 }
 
 export function textoNumeroDias(desde: string, hasta: string): string {
-  const n = diasEntre(desde, hasta) + 1;
-  return n === 1 ? '1 día' : `${n} días`;
+  return tn(diasEntre(desde, hasta) + 1, '1 día', '{n} días');
 }
 
 // ---- Errores de la API ----
 
-type ErrorConEstado = { status?: number; code?: string; message?: string };
+type ErrorConEstado = { status?: number; code?: string; message?: string; textoApi?: string };
 const comoError = (e: unknown): ErrorConEstado => (e ?? {}) as ErrorConEstado;
 
 // Ya hay 10 fotos (p. ej. se añadieron desde la web): 409 con code FOTOS_LLENAS. Respaldo sin
@@ -403,17 +401,17 @@ export const FOTOS_LLENAS = 'FOTOS_LLENAS';
 export function esFotosLlenas(error: unknown): boolean {
   const e = comoError(error);
   if (e.code) return e.code === FOTOS_LLENAS;
-  return (e.status === 400 || e.status === 409) && /^Máximo \d+ fotos/.test(e.message ?? '');
+  return (e.status === 400 || e.status === 409) && /^Máximo \d+ fotos/.test(e.textoApi ?? e.message ?? ''); // i18n-ignorar (texto de la API)
 }
-export const MENSAJE_FOTOS_LLENAS = `El alojamiento ya tiene ${MAX_FOTOS} fotos: borra alguna para añadir otras.`;
+export const mensajeFotosLlenas = (): string => t('El alojamiento ya tiene {n} fotos: borra alguna para añadir otras.', { n: MAX_FOTOS });
 
 // Las fotos cambiaron en otro sitio mientras se ordenaban.
 export const esOrdenInvalido = (e: unknown): boolean => comoError(e).code === 'ORDEN_INVALIDO';
-export const MENSAJE_ORDEN_INVALIDO = 'Las fotos han cambiado desde otro dispositivo. Revisa el orden y vuelve a intentarlo.';
+export const mensajeOrdenInvalido = (): string => t('Las fotos han cambiado desde otro dispositivo. Revisa el orden y vuelve a intentarlo.');
 
 // Texto del error al subir una foto: el del máximo o `motivo` (el de mensajeSubida de utils/imagenes.ts).
 export const mensajeErrorFoto = (e: unknown, motivo: string): string =>
-  (esFotosLlenas(e) ? MENSAJE_FOTOS_LLENAS : motivo || 'No se pudo añadir la foto.');
+  (esFotosLlenas(e) ? mensajeFotosLlenas() : motivo || t('No se pudo añadir la foto.'));
 
 // Borrar con estancias aceptadas pendientes: 409 con code ALOJAMIENTO_CON_ESTANCIAS (la API
 // sugiere desactivarlo). Respaldo sin code (API anterior): cualquier 409.
@@ -429,9 +427,9 @@ export const esNoVerificado = (e: unknown): boolean => comoError(e).code === 'NO
 
 // ---- Textos de la lista ----
 
-export const textoEstado = (a: { isActive?: boolean }): string => (a.isActive ? 'Publicado' : 'Desactivado');
+export const textoEstado = (a: { isActive?: boolean }): string => (a.isActive ? t('Publicado') : t('Desactivado'));
 
 export function textoFotos(n: number): string {
-  if (!n) return 'Sin fotos';
-  return n === 1 ? '1 foto' : `${n} fotos`;
+  if (!n) return t('Sin fotos');
+  return tn(n, '1 foto', '{n} fotos');
 }

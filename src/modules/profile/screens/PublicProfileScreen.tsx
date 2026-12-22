@@ -40,13 +40,14 @@ import {
   galeriaPublica,
   idDeRuta,
   lugarDe,
-  PERFIL_NO_DISPONIBLE,
-  TEXTO_NO_DISPONIBLE,
+  textoNoDisponible,
+  textoPerfilNoDisponible,
   textoHuespedes,
   textoReferencias,
   textoTipoAlojamiento,
 } from '../../../utils/perfilPublico';
 import { textoSeguidores, textoSeguidos } from '../../../utils/seguir';
+import { t } from '../../../i18n';
 
 // Perfil público de otro médico (F1.17), con la misma información que la web (Medico.jsx):
 // foto, nombre, verificación, especialidades, centro, ciudad, idiomas, «Sobre mí», galería,
@@ -89,7 +90,7 @@ const volver = () => {
 
 const Cabecera = ({ titulo, acciones }: { titulo: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
@@ -124,7 +125,7 @@ const Estado = ({ icono, titulo, texto, reintentar }: {
     <Text style={styles.estadoTexto}>{texto}</Text>
     {reintentar ? (
       <TouchableOpacity style={styles.botonSecundario} onPress={reintentar} accessibilityRole="button">
-        <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+        <Text style={styles.botonSecundarioTexto}>{t('Reintentar')}</Text>
       </TouchableOpacity>
     ) : null}
   </View>
@@ -139,10 +140,10 @@ const Visor = ({ foto, total, nombre, cerrar }: { foto: Foto | null; total: numb
     <Modal visible={Boolean(foto)} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
       <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.visorBarra}>
-          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.textLight} />
           </TouchableOpacity>
-          <Text style={styles.visorTitulo}>{foto ? `Foto ${foto.n} de ${total}` : ''}</Text>
+          <Text style={styles.visorTitulo}>{foto ? t('Foto {n} de {total}', { n: foto.n, total }) : ''}</Text>
           <View style={styles.visorBoton} />
         </View>
         <View style={styles.visorCuerpo}>
@@ -152,7 +153,7 @@ const Visor = ({ foto, total, nombre, cerrar }: { foto: Foto | null; total: numb
               style={styles.visorImagen}
               resizeMode="contain"
               onLoadEnd={() => setCargando(false)}
-              accessibilityLabel={`Foto ${foto.n} de ${nombre}`}
+              accessibilityLabel={t('Foto {n} de {nombre}', { n: foto.n, nombre })}
             />
           ) : null}
           {cargando ? <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={Colors.textLight} /> : null}
@@ -175,11 +176,11 @@ const TarjetaAlojamiento = ({ alojamiento }: { alojamiento: AlojamientoPerfil })
       onPress={() => router.push(rutaAlojamiento(alojamiento._id))}
       activeOpacity={0.85}
       accessibilityRole="button"
-      accessibilityLabel={[alojamiento.title, lugar, detalles, medias && `Valoración ${medias.texto}`].filter(Boolean).join('. ')}
-      accessibilityHint="Abre el alojamiento"
+      accessibilityLabel={[alojamiento.title, lugar, detalles, medias && t('Valoración {media}', { media: medias.texto })].filter(Boolean).join('. ')}
+      accessibilityHint={t('Abre el alojamiento')}
     >
       {foto ? (
-        <Image source={{ uri: miniatura(foto, ladoPx, ladoPx) }} style={styles.alojamientoFoto} accessibilityLabel={`Foto de ${alojamiento.title}`} />
+        <Image source={{ uri: miniatura(foto, ladoPx, ladoPx) }} style={styles.alojamientoFoto} accessibilityLabel={t('Foto de {titulo}', { titulo: alojamiento.title })} />
       ) : (
         <View style={[styles.alojamientoFoto, styles.alojamientoSinFoto]}>
           <Ionicons name="home-outline" size={32} color={Colors.accent} />
@@ -229,13 +230,13 @@ const PublicProfileScreen: React.FC = () => {
       .catch((e) => {
         if (!vivo) return;
         if (esPerfilNoDisponible(e)) setCarga({ estado: 'no_disponible' });
-        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudo cargar el perfil.') }));
+        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, t('No se pudo cargar el perfil.')) }));
       })
       .finally(() => vivo && setRecargando(false));
     referenciasService
       .recibidas(id, control.signal)
       .then((datos) => vivo && setRefs({ estado: 'listo', datos }))
-      .catch((e) => vivo && setRefs((r) => (r.estado === 'listo' ? r : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudieron cargar las referencias.') })));
+      .catch((e) => vivo && setRefs((r) => (r.estado === 'listo' ? r : { estado: 'error', mensaje: mensajeDeError(e, t('No se pudieron cargar las referencias.')) })));
     return () => {
       vivo = false;
       control.abort();
@@ -269,22 +270,22 @@ const PublicProfileScreen: React.FC = () => {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        <Cabecera titulo={carga.estado === 'no_disponible' ? PERFIL_NO_DISPONIBLE : 'Médico'} />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? textoPerfilNoDisponible() : t('Médico')} />
         {carga.estado === 'cargando' ? (
           <View style={styles.estado}>
             <ActivityIndicator size="large" color={Colors.primary} />
           </View>
         ) : carga.estado === 'no_disponible' ? (
-          <Estado icono="person-remove-outline" titulo={PERFIL_NO_DISPONIBLE} texto={TEXTO_NO_DISPONIBLE} />
+          <Estado icono="person-remove-outline" titulo={textoPerfilNoDisponible()} texto={textoNoDisponible()} />
         ) : (
-          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el perfil" texto={carga.mensaje} reintentar={reintentar} />
+          <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar el perfil')} texto={carga.mensaje} reintentar={reintentar} />
         )}
       </View>
     );
   }
 
   const { usuario: u, referencias: resumen, alojamientos, seguimiento: seguimientoApi, bloqueo } = carga.perfil;
-  const nombre = nombreCompleto(u) || 'Médico sin nombre';
+  const nombre = nombreCompleto(u) || t('Médico sin nombre');
   const esPropio = user?._id === u._id;
   const bloqueado = Boolean(bloqueo?.blocked);
   const seguimiento = bloqueado ? undefined : seguimientoApi;
@@ -325,7 +326,7 @@ const PublicProfileScreen: React.FC = () => {
             estilo={styles.headerBoton}
             tamano={24}
             color={Colors.text}
-            etiqueta={`Más opciones sobre ${nombre}`}
+            etiqueta={t('Más opciones sobre {nombre}', { nombre })}
           />
         ) : null}
       />
@@ -344,16 +345,16 @@ const PublicProfileScreen: React.FC = () => {
               color={u.isActive ? Colors.primaryDark : Colors.textSecondary}
             />
             <Text style={[styles.verificacionTexto, { color: u.isActive ? Colors.primaryDark : Colors.textSecondary }]}>
-              {u.isActive ? 'Título verificado' : 'Título sin verificar'}
+              {u.isActive ? t('Título verificado') : t('Título sin verificar')}
             </Text>
           </View>
-          {esPropio ? <Text style={styles.textoTenue}>Así ven tu perfil los demás médicos.</Text> : null}
+          {esPropio ? <Text style={styles.textoTenue}>{t('Así ven tu perfil los demás médicos.')}</Text> : null}
           {seguimiento ? (
             <View style={styles.seguimiento}>
               <TouchableOpacity
                 onPress={() => abrirListaSeguimiento(u._id, 'seguidores')}
                 accessibilityRole="link"
-                accessibilityHint="Abre la lista de seguidores"
+                accessibilityHint={t('Abre la lista de seguidores')}
                 hitSlop={6}
               >
                 <Text style={styles.contador}>{textoSeguidores(seguimiento.followersCount)}</Text>
@@ -362,12 +363,12 @@ const PublicProfileScreen: React.FC = () => {
               <TouchableOpacity
                 onPress={() => abrirListaSeguimiento(u._id, 'siguiendo')}
                 accessibilityRole="link"
-                accessibilityHint="Abre la lista de médicos a los que sigue"
+                accessibilityHint={t('Abre la lista de médicos a los que sigue')}
                 hitSlop={6}
               >
                 <Text style={styles.contador}>{textoSeguidos(seguimiento.followingCount)}</Text>
               </TouchableOpacity>
-              {!esPropio && seguimiento.followsYou ? <Text style={styles.chipTeSigue}>Te sigue</Text> : null}
+              {!esPropio && seguimiento.followsYou ? <Text style={styles.chipTeSigue}>{t('Te sigue')}</Text> : null}
             </View>
           ) : null}
           {!esPropio && !bloqueado ? (
@@ -378,10 +379,10 @@ const PublicProfileScreen: React.FC = () => {
                   style={styles.botonPrincipal}
                   onPress={() => abrirConversacion(u._id, u)}
                   accessibilityRole="button"
-                  accessibilityHint="Abre la conversación con este médico"
+                  accessibilityHint={t('Abre la conversación con este médico')}
                 >
                   <Ionicons name="chatbubble-outline" size={18} color={Colors.textLight} />
-                  <Text style={styles.botonPrincipalTexto}>Escribir</Text>
+                  <Text style={styles.botonPrincipalTexto}>{t('Escribir')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -392,27 +393,27 @@ const PublicProfileScreen: React.FC = () => {
 
         <View style={styles.tarjeta}>
           {especialidades.length > 0 ? (
-            <View style={styles.chips} accessibilityLabel="Especialidades">
+            <View style={styles.chips} accessibilityLabel={t('Especialidades')}>
               {especialidades.map((c) => (
                 <Text key={c} style={styles.chipEspecialidad}>{nombreEspecialidad(catalogo, c)}</Text>
               ))}
             </View>
           ) : null}
-          {centro ? <Dato icono="medkit-outline" texto={centro} etiqueta="Centro de trabajo" /> : null}
-          {lugar ? <Dato icono="location-outline" texto={lugar} etiqueta="Ciudad" /> : null}
-          {idiomas.length > 0 ? <Dato icono="chatbubbles-outline" texto={idiomas.join(', ')} etiqueta="Idiomas" /> : null}
+          {centro ? <Dato icono="medkit-outline" texto={centro} etiqueta={t('Centro de trabajo')} /> : null}
+          {lugar ? <Dato icono="location-outline" texto={lugar} etiqueta={t('Ciudad')} /> : null}
+          {idiomas.length > 0 ? <Dato icono="chatbubbles-outline" texto={idiomas.join(', ')} etiqueta={t('Idiomas')} /> : null}
           <Dato icono="star-outline" texto={medias.texto ? `${medias.texto} · ${textoReferencias(resumenRefs)}` : textoReferencias(resumenRefs)} />
-          {u.createdAt ? <Text style={styles.textoPequeno}>{`Miembro desde ${fechaCorta(u.createdAt)}`}</Text> : null}
+          {u.createdAt ? <Text style={styles.textoPequeno}>{t('Miembro desde {fecha}', { fecha: fechaCorta(u.createdAt) })}</Text> : null}
         </View>
 
         {bio ? (
-          <Seccion titulo="Sobre mí">
+          <Seccion titulo={t('Sobre mí')}>
             <Text style={styles.bio}>{bio}</Text>
           </Seccion>
         ) : null}
 
         {fotos.length > 0 ? (
-          <Seccion titulo="Fotos">
+          <Seccion titulo={t('Fotos')}>
             <View style={styles.rejilla}>
               {fotos.map((url, i) => (
                 <TouchableOpacity
@@ -421,7 +422,7 @@ const PublicProfileScreen: React.FC = () => {
                   onPress={() => setVisor({ url, n: i + 1 })}
                   activeOpacity={0.85}
                   accessibilityRole="imagebutton"
-                  accessibilityLabel={`Ver en grande la foto ${i + 1} de ${nombre}`}
+                  accessibilityLabel={t('Ver en grande la foto {n} de {nombre}', { n: i + 1, nombre })}
                 >
                   <Image source={{ uri: miniatura(url, ladoPx, ladoPx) }} style={styles.miniatura} />
                 </TouchableOpacity>
@@ -431,12 +432,12 @@ const PublicProfileScreen: React.FC = () => {
         ) : null}
 
         {alojamientos.length > 0 && !bloqueado ? (
-          <Seccion titulo="Alojamientos">
+          <Seccion titulo={t('Alojamientos')}>
             {alojamientos.map((a) => <TarjetaAlojamiento key={a._id} alojamiento={a} />)}
           </Seccion>
         ) : null}
 
-        <Seccion titulo="Valoraciones">
+        <Seccion titulo={t('Valoraciones')}>
           {medias.media !== null ? (
             <View style={styles.resumenValoraciones}>
               <MediaValoracion media={medias.media} texto={textoNumValoraciones(medias.puntuadas)} />
@@ -451,10 +452,10 @@ const PublicProfileScreen: React.FC = () => {
           {refs.estado === 'cargando' ? <ActivityIndicator color={Colors.primary} /> : null}
           {refs.estado === 'error' ? <Text style={styles.errorTexto}>{refs.mensaje}</Text> : null}
           {refs.estado === 'listo' && listaRefs.length === 0 ? (
-            <Text style={styles.textoTenue}>Todavía no ha recibido valoraciones.</Text>
+            <Text style={styles.textoTenue}>{t('Todavía no ha recibido valoraciones.')}</Text>
           ) : null}
           {esPropio && listaRefs.length > 0 ? (
-            <Text style={styles.textoTenue}>Puedes responder una vez a cada valoración que recibes. Tu respuesta es pública.</Text>
+            <Text style={styles.textoTenue}>{t('Puedes responder una vez a cada valoración que recibes. Tu respuesta es pública.')}</Text>
           ) : null}
           {listaRefs.map((r) => (
             <TarjetaValoracion

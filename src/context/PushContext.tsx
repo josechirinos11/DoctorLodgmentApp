@@ -142,6 +142,6 @@ export const PushProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 export const usePush = () => {
   const context = useContext(PushContext);
-  if (context === undefined) throw new Error('usePush debe usarse dentro de PushProvider');
+  if (context === undefined) throw new Error('usePush debe usarse dentro de PushProvider'); // i18n-ignorar (error de programación, no se muestra)
   return context;
 };

@@ -103,3 +103,22 @@ test('textos y utilidades', () => {
   assert.match(textoVacio(b({ donde: { modo: 'zona', bbox: 'x', etiqueta: 'y' } })), /mover el mapa/);
   assert.match(textoVacio(b({ guests: 2 })), /otras fechas/);
 });
+
+test('en inglés (F9.11): fechas, plurales, distancia y servicios', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  const { DIAS_SEMANA, MESES, TEXTO_SERVICIO, textoHuespedesBusqueda } = await import('../src/utils/busqueda.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(textoFechas('2027-01-10', '2027-01-11'), '10 Jan – 11 Jan · 1 night');
+  assert.equal(textoFechas('2027-01-10', '2027-01-13'), '10 Jan – 13 Jan · 3 nights');
+  assert.equal(textoFechas('2027-01-10', ''), 'From 10 Jan');
+  assert.equal(textoTotal(1), '1 place to stay');
+  assert.equal(textoDistancia(2.35), 'about 2.4 km away');
+  assert.equal(textoHuespedesBusqueda(2), '2 guests');
+  assert.equal(MESES[0], 'January');
+  assert.equal(DIAS_SEMANA[2], 'W');
+  assert.equal(TEXTO_SERVICIO.cocina, 'Kitchen');
+  fijarIdioma('es');
+  assert.equal(TEXTO_SERVICIO.cocina, 'Cocina');
+  assert.equal(MESES[0], 'enero');
+});

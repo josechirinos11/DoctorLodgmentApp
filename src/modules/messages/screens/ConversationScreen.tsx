@@ -18,6 +18,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useChat, useSondeo } from '../../../context/ChatContext';
 import { useSubidaImagen } from '../../../hooks/useSubidaImagen';
+import { t } from '../../../i18n';
 import { chatService } from '../../../services/chat';
 import { ErrorApi } from '../../../services/errores';
 import type { ArchivoLocal } from '../../../services/peticion';
@@ -28,7 +29,7 @@ import {
   SONDEO_SIN_CONEXION, sinLeerDe, textoContador, unirMensajes, validarMensaje,
 } from '../../../utils/chat';
 import { miniatura } from '../../../utils/galeria';
-import { CHAT_CUENTA_BORRADA, esCuentaBorrada } from '../../../utils/legal';
+import { esCuentaBorrada, textoChatCuentaBorrada } from '../../../utils/legal';
 import { esUrl, nombreCompleto } from '../../../utils/perfil';
 import { textoBloqueado } from '../../../utils/moderacion';
 import { EVENTOS_TIEMPO_REAL } from '../../../utils/tiempoReal';
@@ -69,23 +70,23 @@ const Burbuja = ({ mensaje: m, mio, nombreOtro, alAbrirImagen, alDenunciar }: {
 }) => {
   const hora = horaMensaje(m.createdAt);
   const imagen = esUrl(m.image) ? m.image : null;
-  const estado = mio ? (m.readAt ? 'Leído' : 'Enviado') : '';
+  const estado = mio ? (m.readAt ? t('Leído') : t('Enviado')) : '';
   return (
     <Pressable
       style={[styles.burbuja, mio ? styles.burbujaMia : styles.burbujaSuya]}
       onLongPress={alDenunciar ? () => alDenunciar(m) : undefined}
       delayLongPress={400}
       accessible={!imagen}
-      accessibilityLabel={!imagen ? [mio ? 'Tú' : nombreOtro, m.content, hora, estado].filter(Boolean).join(', ') : undefined}
-      accessibilityHint={alDenunciar && !imagen ? 'Mantén pulsado para denunciar este mensaje' : undefined}
-      accessibilityActions={alDenunciar ? [{ name: 'longpress', label: 'Denunciar este mensaje' }] : undefined}
+      accessibilityLabel={!imagen ? [mio ? t('Tú') : nombreOtro, m.content, hora, estado].filter(Boolean).join(', ') : undefined}
+      accessibilityHint={alDenunciar && !imagen ? t('Mantén pulsado para denunciar este mensaje') : undefined}
+      accessibilityActions={alDenunciar ? [{ name: 'longpress', label: t('Denunciar este mensaje') }] : undefined}
       onAccessibilityAction={alDenunciar ? () => alDenunciar(m) : undefined}
     >
       {imagen ? (
         <Pressable
           onPress={() => alAbrirImagen(imagen)}
           accessibilityRole="imagebutton"
-          accessibilityLabel={mio ? 'Ver en grande la imagen que enviaste' : `Ver en grande la imagen de ${nombreOtro}`}
+          accessibilityLabel={mio ? t('Ver en grande la imagen que enviaste') : t('Ver en grande la imagen de {nombre}', { nombre: nombreOtro })}
         >
           <Image
             source={{ uri: miniatura(imagen, PixelRatio.getPixelSizeForLayoutSize(ANCHO_IMAGEN), PixelRatio.getPixelSizeForLayoutSize(ANCHO_IMAGEN)) }}
@@ -143,7 +144,7 @@ const ConversationScreen = () => {
   hiloRef.current = hilo;
   const cargado = useRef(false); // ya llegó el primer tramo
   const pidiendoAnteriores = useRef(false);
-  const nombreOtro = otro ? nombreCompleto(otro) || 'Médico' : 'tu contacto';
+  const nombreOtro = otro ? nombreCompleto(otro) || t('Médico') : t('tu contacto');
   const valido = esIdUsuario(id);
   // F8.04: la otra persona borró su cuenta (llega así desde la lista de conversaciones). El hilo se
   // lee, pero no tiene perfil (404) ni se le puede escribir, denunciar o bloquear.
@@ -175,7 +176,7 @@ const ConversationScreen = () => {
   // (la lista ya la quita con el aviso de bloqueo) y se explica dónde deshacerlo.
   const alBloquear = useCallback(() => {
     volver();
-    Alert.alert('Usuario bloqueado', textoBloqueado(nombreCompleto(otro) || 'este usuario'));
+    Alert.alert(t('Usuario bloqueado'), textoBloqueado(nombreCompleto(otro) || t('este usuario')));
   }, [otro]);
 
   const abrirModeracion = moderacion.abrir;
@@ -350,18 +351,18 @@ const ConversationScreen = () => {
       <View style={styles.tope}>
         <Text style={styles.error}>{anteriores.error}</Text>
         <TouchableOpacity style={styles.botonTope} onPress={cargarAnteriores} accessibilityRole="button">
-          <Text style={styles.botonTopeTexto}>Reintentar</Text>
+          <Text style={styles.botonTopeTexto}>{t('Reintentar')}</Text>
         </TouchableOpacity>
       </View>
     );
   } else if (hilo.hayMas) {
     tope = (
       <TouchableOpacity style={[styles.tope, styles.botonTope]} onPress={cargarAnteriores} accessibilityRole="button">
-        <Text style={styles.botonTopeTexto}>Cargar mensajes anteriores</Text>
+        <Text style={styles.botonTopeTexto}>{t('Cargar mensajes anteriores')}</Text>
       </TouchableOpacity>
     );
   } else if (mensajes && mensajes.length > 0) {
-    tope = <Text style={[styles.tope, styles.tenue]}>Inicio de la conversación</Text>;
+    tope = <Text style={[styles.tope, styles.tenue]}>{t('Inicio de la conversación')}</Text>;
   }
 
   const contador = textoContador(texto);
@@ -379,18 +380,18 @@ const ConversationScreen = () => {
     cuerpo = (
       <View style={styles.centro}>
         <Ionicons name="person-remove-outline" size={48} color={Colors.accent} />
-        <Text style={styles.centroTitulo}>Conversación no disponible</Text>
-        <Text style={styles.centroTexto}>Este usuario no existe o ya no está disponible.</Text>
+        <Text style={styles.centroTitulo}>{t('Conversación no disponible')}</Text>
+        <Text style={styles.centroTexto}>{t('Este usuario no existe o ya no está disponible.')}</Text>
       </View>
     );
   } else if (!mensajes) {
     cuerpo = hilo.error ? (
       <View style={styles.centro}>
         <Ionicons name="cloud-offline-outline" size={48} color={Colors.accent} />
-        <Text style={styles.centroTitulo}>No se pudieron cargar los mensajes</Text>
+        <Text style={styles.centroTitulo}>{t('No se pudieron cargar los mensajes')}</Text>
         <Text style={styles.centroTexto}>{hilo.error}</Text>
         <TouchableOpacity style={styles.botonTope} onPress={() => cargarUltimos()} accessibilityRole="button">
-          <Text style={styles.botonTopeTexto}>Reintentar</Text>
+          <Text style={styles.botonTopeTexto}>{t('Reintentar')}</Text>
         </TouchableOpacity>
       </View>
     ) : (
@@ -401,8 +402,8 @@ const ConversationScreen = () => {
     cuerpo = (
       <View style={styles.centro}>
         <Ionicons name="chatbubbles-outline" size={48} color={Colors.accent} />
-        <Text style={styles.centroTitulo}>Aún no os habéis escrito</Text>
-        <Text style={styles.centroTexto}>{`Saluda a ${nombreOtro}.`}</Text>
+        <Text style={styles.centroTitulo}>{t('Aún no os habéis escrito')}</Text>
+        <Text style={styles.centroTexto}>{t('Saluda a {nombre}.', { nombre: nombreOtro })}</Text>
       </View>
     );
   } else {
@@ -428,7 +429,7 @@ const ConversationScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver a Mensajes">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver a Mensajes')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
         <TouchableOpacity
@@ -436,13 +437,13 @@ const ConversationScreen = () => {
           onPress={() => router.push({ pathname: '/medico/[id]', params: { id } })}
           disabled={!valido || hilo.noDisponible || borrada}
           accessibilityRole="link"
-          accessibilityLabel={otro ? `Conversación con ${nombreOtro}` : 'Conversación'}
-          accessibilityHint={borrada ? undefined : 'Abre su perfil'}
+          accessibilityLabel={otro ? t('Conversación con {nombre}', { nombre: nombreOtro }) : t('Conversación')}
+          accessibilityHint={borrada ? undefined : t('Abre su perfil')}
         >
           {otro ? <AvatarUsuario usuario={otro} tamano={38} /> : null}
           <View style={styles.flex}>
-            <Text style={styles.headerTitulo} numberOfLines={1} accessibilityRole="header">{otro ? nombreOtro : 'Conversación'}</Text>
-            {!conectado && !hilo.noDisponible ? <Text style={styles.headerSub}>Conectando…</Text> : null}
+            <Text style={styles.headerTitulo} numberOfLines={1} accessibilityRole="header">{otro ? nombreOtro : t('Conversación')}</Text>
+            {!conectado && !hilo.noDisponible ? <Text style={styles.headerSub}>{t('Conectando…')}</Text> : null}
           </View>
         </TouchableOpacity>
         {otro && valido && !borrada ? (
@@ -457,7 +458,7 @@ const ConversationScreen = () => {
             estilo={styles.headerBoton}
             tamano={24}
             color={Colors.text}
-            etiqueta={`Más opciones sobre ${nombreOtro}`}
+            etiqueta={t('Más opciones sobre {nombre}', { nombre: nombreOtro })}
           />
         ) : null}
       </View>
@@ -467,7 +468,7 @@ const ConversationScreen = () => {
         {borrada && !hilo.noDisponible ? (
           <View style={[styles.cuentaBorrada, { paddingBottom: insets.bottom + 12 }]} accessibilityRole="text" testID="chat-cuenta-borrada">
             <Ionicons name="person-remove-outline" size={20} color={Colors.textSecondary} />
-            <Text style={styles.cuentaBorradaTexto}>{CHAT_CUENTA_BORRADA}</Text>
+            <Text style={styles.cuentaBorradaTexto}>{textoChatCuentaBorrada()}</Text>
           </View>
         ) : null}
         {!hilo.noDisponible && valido && !borrada ? (
@@ -478,13 +479,13 @@ const ConversationScreen = () => {
             {adjunto ? (
               <View style={styles.adjunto}>
                 <Image source={{ uri: adjunto.uri }} style={styles.adjuntoImagen} contentFit="cover" accessibilityIgnoresInvertColors />
-                <Text style={styles.adjuntoTexto} numberOfLines={1}>Imagen adjunta</Text>
+                <Text style={styles.adjuntoTexto} numberOfLines={1}>{t('Imagen adjunta')}</Text>
                 <TouchableOpacity
                   onPress={() => { setAdjunto(null); imagen.limpiarError(); }}
                   disabled={ocupado}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel="Quitar la imagen"
+                  accessibilityLabel={t('Quitar la imagen')}
                 >
                   <Ionicons name="close-circle" size={24} color={Colors.textSecondary} />
                 </TouchableOpacity>
@@ -497,30 +498,30 @@ const ConversationScreen = () => {
                 onPress={elegirImagen}
                 disabled={ocupado}
                 accessibilityRole="button"
-                accessibilityLabel={adjunto ? 'Cambiar la imagen adjunta' : 'Adjuntar una imagen'}
+                accessibilityLabel={adjunto ? t('Cambiar la imagen adjunta') : t('Adjuntar una imagen')}
               >
                 <Ionicons name="image-outline" size={24} color={ocupado ? Colors.accent : Colors.primaryDark} />
               </TouchableOpacity>
               <TextInput
                 style={styles.entrada}
                 value={texto}
-                onChangeText={(t) => {
-                  setTexto(t);
+                onChangeText={(valor) => {
+                  setTexto(valor);
                   if (errorEnvio) setErrorEnvio(null);
                 }}
-                placeholder="Escribe un mensaje…"
+                placeholder={t('Escribe un mensaje…')}
                 placeholderTextColor={Colors.textSecondary}
                 multiline
                 maxLength={MAX_MENSAJE}
                 editable={!ocupado}
-                accessibilityLabel="Mensaje"
+                accessibilityLabel={t('Mensaje')}
               />
               <TouchableOpacity
                 style={[styles.enviar, !puedeEnviar && styles.enviarApagado]}
                 onPress={enviar}
                 disabled={!puedeEnviar}
                 accessibilityRole="button"
-                accessibilityLabel="Enviar"
+                accessibilityLabel={t('Enviar')}
                 accessibilityState={{ disabled: !puedeEnviar, busy: ocupado }}
               >
                 {enviando && !adjunto ? <ActivityIndicator color={Colors.textLight} /> : <Ionicons name="send" size={20} color={Colors.textLight} />}
@@ -530,7 +531,7 @@ const ConversationScreen = () => {
         ) : null}
       </KeyboardAvoidingView>
 
-      <VisorFotos fotos={fotos} inicio={visor} titulo={`Conversación con ${nombreOtro}`} cerrar={() => setVisor(null)} />
+      <VisorFotos fotos={fotos} inicio={visor} titulo={t('Conversación con {nombre}', { nombre: nombreOtro })} cerrar={() => setVisor(null)} />
       {moderacion.elementos}
     </View>
   );

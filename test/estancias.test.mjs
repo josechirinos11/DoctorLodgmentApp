@@ -126,3 +126,13 @@ test('puedeValorar solo con review.canReview (F3.10)', () => {
   assert.equal(puedeValorar({ review: { canReview: false } }), false);
   assert.equal(puedeValorar({ review: null }), false);
 });
+
+test('en inglés (F9.11): estados, botones y fechas de la estancia', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(TEXTO_ESTADO.cancelada, 'Cancelled');
+  assert.equal(ACCIONES_ESTANCIA.registrar_salida.texto, 'Record check-out');
+  assert.equal(textoFechasEstancia({ checkIn: '2026-12-12T00:00:00.000Z', checkOut: '2026-12-13T00:00:00.000Z', guests: 2 }), '12 Dec 2026 → 13 Dec 2026 · 1 night · 2 guests');
+  assert.deepEqual(accionesVisibles({ acciones: ['aceptar'] }).map((b) => b.texto), ['Accept']);
+});

@@ -177,3 +177,23 @@ test('denuncia_revisada (F7.04/F7.09): texto neutro, icono, sin destino y nombre
   assert.equal(seccion.filas[0].texto, 'Revisamos una denuncia que enviaste');
   assert.equal(seccion.filas[0].canales.email, null);
 });
+
+test('en inglés (F9.11): textos de notificación, fechas y nombres de las preferencias', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  const n = await import('../src/utils/notificaciones.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(n.etiquetaNotificaciones(2), '2 unread notifications');
+  const r = n.textoNotificacion({
+    type: 'estancia_aceptada', actor: { name: 'Lucía', lastName: 'Gil' },
+    data: { title: 'Piso', checkIn: '2026-03-01T00:00:00.000Z', checkOut: '2026-03-05T00:00:00.000Z' },
+  });
+  assert.match(r.texto, /^Lucía Gil .*«Piso»$/);
+  assert.doesNotMatch(r.texto, /ha aceptado/);
+  assert.equal(r.detalle, '1 Mar 2026 – 5 Mar 2026');
+  assert.equal(n.CANALES[0].texto, 'Mobile');
+  assert.equal(n.NOMBRES_GRUPO.chat, 'Messages');
+  assert.equal(n.momentoNotificacion(new Date(Date.now() - 5 * 60000).toISOString()), '5 min ago');
+  fijarIdioma('es');
+  assert.equal(n.CANALES[0].texto, 'Móvil');
+});

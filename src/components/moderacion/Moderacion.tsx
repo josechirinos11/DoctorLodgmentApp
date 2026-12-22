@@ -9,10 +9,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../constants/Colors';
 import { useAuth } from '../../context/AuthContext';
 import { avisarBloqueo, moderacionService } from '../../services/moderacion';
+import { t } from '../../i18n';
 import type { TipoObjetivoDenuncia } from '../../types';
 import {
   confirmacionDenuncia, datosDenuncia, EFECTOS_BLOQUEO, idDe, mensajeErrorBloqueo, mensajeErrorDenuncia, opcionesDenuncia,
-  type OpcionesDenuncia, puedeBloquear, puedeDenunciar, queSeDenuncia, validarDenuncia,
+  etiquetaMasOpciones, type OpcionesDenuncia, puedeBloquear, puedeDenunciar, tituloDenuncia, validarDenuncia,
 } from '../../utils/moderacion';
 import { nombreCompleto } from '../../utils/perfil';
 
@@ -62,10 +63,10 @@ export function useModeracion() {
     const lista: Opcion[] = [];
     const nombre = nombreDe(o);
     if (o.conBloquear && bloqueable(o)) {
-      lista.push({ texto: `Bloquear a ${nombre || 'este usuario'}`, icono: 'ban-outline', alElegir: () => setVista('bloquear') });
+      lista.push({ texto: t('Bloquear a {nombre}', { nombre: nombre || t('este usuario') }), icono: 'ban-outline', alElegir: () => setVista('bloquear') });
     }
     if (puedeDenunciar(user, o.responsable)) {
-      lista.push({ texto: `Denunciar ${queSeDenuncia(o.tipo)}`, icono: 'flag-outline', peligro: true, alElegir: () => setVista('denunciar') });
+      lista.push({ texto: tituloDenuncia(o.tipo), icono: 'flag-outline', peligro: true, alElegir: () => setVista('denunciar') });
     }
     return lista;
   }, [user, bloqueable]);
@@ -117,7 +118,7 @@ export function MenuModeracion({ etiqueta, estilo, tamano = 22, color = Colors.t
         onPress={() => abrir(objetivo)}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={etiqueta ?? `Más opciones de ${queSeDenuncia(objetivo.tipo)}`}
+        accessibilityLabel={etiqueta ?? etiquetaMasOpciones(objetivo.tipo)}
       >
         <Ionicons name="ellipsis-horizontal" size={tamano} color={color} />
       </TouchableOpacity>
@@ -156,7 +157,7 @@ function HojaModeracion({ vista, objetivo, opciones, bloqueoPosible, cerrar, tra
   return (
     <Modal visible={vista !== null} transparent animationType="fade" onRequestClose={salir} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fondo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={salir} accessibilityRole="button" accessibilityLabel="Cerrar" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={salir} accessibilityRole="button" accessibilityLabel={t('Cerrar')} />
         <View style={[styles.hoja, vista !== 'menu' && styles.hojaAlta, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.asa} />
           {vista === 'menu' ? (
@@ -168,7 +169,7 @@ function HojaModeracion({ vista, objetivo, opciones, bloqueoPosible, cerrar, tra
                 </TouchableOpacity>
               ))}
               <TouchableOpacity style={[styles.opcion, styles.cancelar]} onPress={cerrar} accessibilityRole="button">
-                <Text style={styles.cancelarTexto}>Cancelar</Text>
+                <Text style={styles.cancelarTexto}>{t('Cancelar')}</Text>
               </TouchableOpacity>
             </View>
           ) : vista === 'denunciar' ? (
@@ -236,11 +237,11 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
     setError(null);
     try {
       const r = await moderacionService.denunciar(datosDenuncia(objetivo.tipo, objetivo.id, { reason, comment, block: block && bloqueoPosible }));
-      setHecho({ titulo: 'Denuncia enviada', texto: confirmacionDenuncia(r, nombre) });
+      setHecho({ titulo: t('Denuncia enviada'), texto: confirmacionDenuncia(r, nombre) });
       alEnviada(Boolean(r.blocked));
     } catch (e) {
       // 409: ya la denunció y sigue abierta → se le da las gracias igual (sin formulario).
-      if ((e as { code?: string } | null)?.code === 'DENUNCIA_DUPLICADA') setHecho({ titulo: 'Ya lo habías denunciado', texto: mensajeErrorDenuncia(e) });
+      if ((e as { code?: string } | null)?.code === 'DENUNCIA_DUPLICADA') setHecho({ titulo: t('Ya lo habías denunciado'), texto: mensajeErrorDenuncia(e) });
       else setError(mensajeErrorDenuncia(e));
     } finally {
       setEnviando(false);
@@ -248,7 +249,7 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
     }
   };
 
-  const titulo = `Denunciar ${queSeDenuncia(objetivo.tipo)}`;
+  const titulo = tituloDenuncia(objetivo.tipo);
   if (hecho) {
     return (
       <View style={styles.contenido}>
@@ -256,7 +257,7 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
         <Text style={styles.titulo} accessibilityRole="header">{hecho.titulo}</Text>
         <Text style={styles.texto} accessibilityLiveRegion="polite">{hecho.texto}</Text>
         <TouchableOpacity style={styles.botonPrincipal} onPress={cerrar} accessibilityRole="button">
-          <Text style={styles.botonPrincipalTexto}>Cerrar</Text>
+          <Text style={styles.botonPrincipalTexto}>{t('Cerrar')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -266,13 +267,13 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
     <>
       <View style={styles.cabecera}>
         <Text style={[styles.titulo, styles.flex]} accessibilityRole="header">{titulo}</Text>
-        <TouchableOpacity onPress={cerrar} disabled={enviando} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cerrar">
+        <TouchableOpacity onPress={cerrar} disabled={enviando} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
           <Ionicons name="close" size={26} color={Colors.text} />
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-        <Text style={styles.tenue}>Nadie más sabrá que lo has denunciado. El equipo de DoctorLodgment lo revisará.</Text>
-        <Text style={styles.subtitulo}>Motivo</Text>
+        <Text style={styles.tenue}>{t('Nadie más sabrá que lo has denunciado. El equipo de DoctorLodgment lo revisará.')}</Text>
+        <Text style={styles.subtitulo}>{t('Motivo')}</Text>
         <View accessibilityRole="radiogroup">
           {opciones.motivos.map((m) => {
             const elegido = reason === m.code;
@@ -295,25 +296,25 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
             );
           })}
         </View>
-        <Text style={styles.subtitulo}>{reason === 'otro' ? 'Comentario' : 'Comentario (opcional)'}</Text>
+        <Text style={styles.subtitulo}>{reason === 'otro' ? t('Comentario') : t('Comentario (opcional)')}</Text>
         <TextInput
           style={styles.entrada}
           value={comment}
-          onChangeText={(t) => { setComment(t); if (error) setError(null); }}
+          onChangeText={(texto) => { setComment(texto); if (error) setError(null); }}
           multiline
           maxLength={opciones.maxComentario}
           editable={!enviando}
           textAlignVertical="top"
-          placeholder={reason === 'otro' ? `Cuéntanos qué ocurre (al menos ${opciones.minComentarioOtro} caracteres)` : 'Añade lo que nos ayude a revisarlo'}
+          placeholder={reason === 'otro' ? t('Cuéntanos qué ocurre (al menos {min} caracteres)', { min: opciones.minComentarioOtro }) : t('Añade lo que nos ayude a revisarlo')}
           placeholderTextColor={Colors.textSecondary}
-          accessibilityLabel="Comentario"
+          accessibilityLabel={t('Comentario')}
         />
         <Text style={styles.pequeno}>{`${largo}/${opciones.maxComentario}`}</Text>
         {bloqueoPosible ? (
           <View style={styles.filaBloqueo}>
             <View style={styles.flex}>
-              <Text style={styles.motivoTexto}>{`Bloquear también a ${nombre || 'esta persona'}`}</Text>
-              <Text style={styles.pequeno}>Dejaréis de veros y de poder escribiros. Puedes deshacerlo en Ajustes.</Text>
+              <Text style={styles.motivoTexto}>{t('Bloquear también a {nombre}', { nombre: nombre || t('esta persona') })}</Text>
+              <Text style={styles.pequeno}>{t('Dejaréis de veros y de poder escribiros. Puedes deshacerlo en Ajustes.')}</Text>
             </View>
             <Switch
               value={block}
@@ -321,7 +322,7 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
               disabled={enviando}
               trackColor={{ false: Colors.surfaceGray, true: Colors.primaryLight }}
               thumbColor={block ? Colors.primaryDark : Colors.accent}
-              accessibilityLabel={`Bloquear también a ${nombre || 'esta persona'}`}
+              accessibilityLabel={t('Bloquear también a {nombre}', { nombre: nombre || t('esta persona') })}
             />
           </View>
         ) : null}
@@ -334,7 +335,7 @@ function FormularioDenuncia({ objetivo, nombre, bloqueoPosible, setOcupado, alEn
           accessibilityState={{ disabled: enviando, busy: enviando }}
         >
           {enviando ? <ActivityIndicator size="small" color={Colors.textLight} /> : null}
-          <Text style={styles.botonPrincipalTexto}>{enviando ? 'Enviando…' : 'Enviar denuncia'}</Text>
+          <Text style={styles.botonPrincipalTexto}>{enviando ? t('Enviando…') : t('Enviar denuncia')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </>
@@ -367,11 +368,11 @@ function ConfirmarBloqueo({ usuarioId, nombre, setOcupado, alBloquear, cerrar }:
   };
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
-      <Text style={styles.titulo} accessibilityRole="header">{`¿Bloquear a ${nombre || 'este usuario'}?`}</Text>
-      {EFECTOS_BLOQUEO.map((t) => (
-        <View key={t} style={styles.efecto}>
+      <Text style={styles.titulo} accessibilityRole="header">{t('¿Bloquear a {nombre}?', { nombre: nombre || t('este usuario') })}</Text>
+      {EFECTOS_BLOQUEO.map((efecto) => (
+        <View key={efecto} style={styles.efecto}>
           <Ionicons name="remove-circle-outline" size={18} color={Colors.textSecondary} style={styles.efectoIcono} />
-          <Text style={[styles.texto, styles.flex]}>{t}</Text>
+          <Text style={[styles.texto, styles.flex]}>{efecto}</Text>
         </View>
       ))}
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
@@ -383,10 +384,10 @@ function ConfirmarBloqueo({ usuarioId, nombre, setOcupado, alBloquear, cerrar }:
         accessibilityState={{ disabled: enviando, busy: enviando }}
       >
         {enviando ? <ActivityIndicator size="small" color={Colors.textLight} /> : null}
-        <Text style={styles.botonPrincipalTexto}>{enviando ? 'Bloqueando…' : 'Bloquear'}</Text>
+        <Text style={styles.botonPrincipalTexto}>{enviando ? t('Bloqueando…') : t('Bloquear')}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.botonSecundario} onPress={cerrar} disabled={enviando} accessibilityRole="button">
-        <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
+        <Text style={styles.botonSecundarioTexto}>{t('Cancelar')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -417,9 +418,9 @@ export function BloqueadoPorMi({ usuarioId, nombre, alDesbloquear, estilo }: {
   return (
     <View style={[styles.bloqueado, estilo]}>
       <Ionicons name="ban-outline" size={28} color={Colors.textSecondary} />
-      <Text style={styles.titulo}>{`Has bloqueado a ${nombre || 'este usuario'}`}</Text>
+      <Text style={styles.titulo}>{t('Has bloqueado a {nombre}', { nombre: nombre || t('este usuario') })}</Text>
       <Text style={[styles.texto, styles.centrado]}>
-        No veréis vuestras publicaciones, no podréis seguiros ni escribiros. No se le ha avisado.
+        {t('No veréis vuestras publicaciones, no podréis seguiros ni escribiros. No se le ha avisado.')}
       </Text>
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       <TouchableOpacity
@@ -430,7 +431,7 @@ export function BloqueadoPorMi({ usuarioId, nombre, alDesbloquear, estilo }: {
         accessibilityState={{ disabled: enviando, busy: enviando }}
       >
         {enviando ? <ActivityIndicator size="small" color={Colors.primaryDark} /> : null}
-        <Text style={styles.botonSecundarioTexto}>{enviando ? 'Desbloqueando…' : 'Desbloquear'}</Text>
+        <Text style={styles.botonSecundarioTexto}>{enviando ? t('Desbloqueando…') : t('Desbloquear')}</Text>
       </TouchableOpacity>
     </View>
   );

@@ -11,6 +11,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { gruposService } from '../../../services/grupos';
+import { t } from '../../../i18n';
 import type { Grupo } from '../../../types';
 import {
   conCambiosGrupos, consultaGrupos, especialidadesParaSugerir, esSoloMios, FORM_GRUPOS_VACIO, type FormGrupos, hayFiltrosGrupos,
@@ -65,8 +66,8 @@ const GroupsScreen = () => {
     clave,
     cargar: (pagina, signal) => gruposService.buscar(consultaGrupos(busqueda, pagina), signal),
     mensaje: (e) => mensajeErrorGrupos(e),
-    textoError: 'No se pudieron cargar los grupos.',
-    textoErrorMas: 'No se pudieron cargar más grupos.',
+    textoError: t('No se pudieron cargar los grupos.'),
+    textoErrorMas: t('No se pudieron cargar más grupos.'),
   });
   const { datos, cargando, error } = lista;
 
@@ -130,70 +131,74 @@ const GroupsScreen = () => {
   const secciones = conFiltros ? null : (
     <View style={styles.secciones}>
       <Text style={styles.seccionTitulo} accessibilityRole="header">
-        {mios.estado === 'listo' ? `Mis grupos (${mios.datos.total})` : 'Mis grupos'}
+        {mios.estado === 'listo' ? t('Mis grupos ({n})', { n: mios.datos.total }) : t('Mis grupos')}
       </Text>
       {mios.estado === 'cargando' ? <ActivityIndicator color={Colors.primary} style={styles.cargandoSeccion} /> : null}
       {mios.estado === 'error' ? <Text style={styles.error}>{mios.mensaje}</Text> : null}
       {mios.estado === 'listo' && misGrupos.length === 0 ? (
         <Text style={styles.ayuda}>
           {listaSugeridos.length > 0
-            ? 'Aún no estás en ningún grupo. Los de tus especialidades aparecen abajo como sugeridos.'
-            : 'Aún no estás en ningún grupo. Busca el de tu especialidad más abajo.'}
+            ? t('Aún no estás en ningún grupo. Los de tus especialidades aparecen abajo como sugeridos.')
+            : t('Aún no estás en ningún grupo. Busca el de tu especialidad más abajo.')}
         </Text>
       ) : null}
       {misGrupos.map((g) => <TarjetaGrupo key={g._id} grupo={g} alAbrir={abrir} alCambiar={alCambiar} />)}
       {mios.estado === 'listo' && mios.datos.paginas > 1 ? (
         <TouchableOpacity onPress={() => abrirGrupos({ soloMios: true })} accessibilityRole="button" hitSlop={6}>
-          <Text style={styles.enlace}>Ver todos mis grupos</Text>
+          <Text style={styles.enlace}>{t('Ver todos mis grupos')}</Text>
         </TouchableOpacity>
       ) : null}
 
       {listaSugeridos.length > 0 ? (
         <>
-          <Text style={[styles.seccionTitulo, styles.seccionSiguiente]} accessibilityRole="header">Sugeridos para ti</Text>
-          <Text style={styles.ayuda}>De tus especialidades.</Text>
+          <Text style={[styles.seccionTitulo, styles.seccionSiguiente]} accessibilityRole="header">{t('Sugeridos para ti')}</Text>
+          <Text style={styles.ayuda}>{t('De tus especialidades.')}</Text>
           {listaSugeridos.map((g) => <TarjetaGrupo key={g._id} grupo={g} alAbrir={abrir} alCambiar={alCambiar} />)}
         </>
       ) : null}
 
-      <Text style={[styles.seccionTitulo, styles.seccionSiguiente]} accessibilityRole="header">Explorar grupos</Text>
+      <Text style={[styles.seccionTitulo, styles.seccionSiguiente]} accessibilityRole="header">{t('Explorar grupos')}</Text>
     </View>
   );
 
   let vacio: React.ReactElement | null = null;
-  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo="Cargando grupos…" cargando />;
+  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo={t('Cargando grupos…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar los grupos" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar los grupos')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
     vacio = (
       <Estado
         icono="people-outline"
-        titulo={hayFiltrosGrupos(busqueda) ? 'No hay grupos con estos filtros' : 'Todavía no hay grupos'}
-        texto={busqueda.mine ? 'No estás en ningún grupo que coincida.' : 'Prueba con otro nombre u otra especialidad.'}
-        accion={conFiltros ? { texto: 'Quitar filtros', onPress: limpiar } : undefined}
+        titulo={hayFiltrosGrupos(busqueda) ? t('No hay grupos con estos filtros') : t('Todavía no hay grupos')}
+        texto={busqueda.mine ? t('No estás en ningún grupo que coincida.') : t('Prueba con otro nombre u otra especialidad.')}
+        accion={conFiltros ? { texto: t('Quitar filtros'), onPress: limpiar } : undefined}
       />
     );
   }
 
   let total = '';
-  if (cargando) total = 'Buscando…';
-  else if (datos) total = `${textoTotalGrupos(datos.total)}${hayFiltrosGrupos(busqueda) ? ' con estos filtros' : ''}`;
+  if (cargando) total = t('Buscando…');
+  else if (datos) {
+    total = hayFiltrosGrupos(busqueda)
+      ? t('{total} con estos filtros', { total: textoTotalGrupos(datos.total) })
+      : textoTotalGrupos(datos.total);
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Grupos</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Grupos')}</Text>
         <View style={styles.headerHueco} />
       </View>
 
       <View style={styles.panel}>
-        <Text style={styles.ayuda}>Un grupo por especialidad: únete para ver y compartir casos, dudas y congresos con colegas.</Text>
+        <Text style={styles.ayuda}>{t('Un grupo por especialidad: únete para ver y compartir casos, dudas y congresos con colegas.')}</Text>
         {motivo ? (
-          <Text style={styles.aviso}>{motivo} Mientras tanto puedes ver los grupos y lo que se publica en ellos.</Text>
+          <Text style={styles.aviso}>{t('{motivo} Mientras tanto puedes ver los grupos y lo que se publica en ellos.', { motivo })}</Text>
         ) : null}
         <View style={styles.campoTexto}>
           <Ionicons name="search" size={20} color={Colors.textSecondary} />
@@ -202,32 +207,32 @@ const GroupsScreen = () => {
             value={texto}
             onChangeText={setTexto}
             onSubmitEditing={buscarYa}
-            placeholder="Cardiología, pediatría…"
+            placeholder={t('Cardiología, pediatría…')}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             maxLength={MAX_TEXTO_GRUPOS}
             autoCorrect={false}
-            accessibilityLabel="Buscar grupos por nombre"
+            accessibilityLabel={t('Buscar grupos por nombre')}
           />
           {texto ? (
-            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar la búsqueda">
+            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Borrar la búsqueda')}>
               <Ionicons name="close-circle" size={20} color={Colors.accent} />
             </TouchableOpacity>
           ) : null}
         </View>
         <SelectorEspecialidades
-          etiqueta="Especialidad"
+          etiqueta={t('Especialidad')}
           valores={busqueda.specialty ? [busqueda.specialty] : []}
           onChange={(v) => setBusqueda((b) => ({ ...b, specialty: v[v.length - 1] ?? '' }))}
           max={1}
-          textoError="No se pudo cargar la lista de especialidades."
+          textoError={t('No se pudo cargar la lista de especialidades.')}
         />
       </View>
 
       <View style={estilosLista.barra}>
         <Text style={estilosLista.total} accessibilityLiveRegion="polite">{total}</Text>
         <View style={estilosLista.conmutador} accessibilityRole="radiogroup">
-          {[{ mine: false, texto: 'Todos' }, { mine: true, texto: 'Mis grupos' }].map((o) => {
+          {[{ mine: false, texto: t('Todos') }, { mine: true, texto: t('Mis grupos') }].map((o) => {
             const activo = busqueda.mine === o.mine;
             return (
               <TouchableOpacity
@@ -245,7 +250,7 @@ const GroupsScreen = () => {
       </View>
       {conFiltros ? (
         <TouchableOpacity style={styles.quitar} onPress={limpiar} accessibilityRole="button" hitSlop={6}>
-          <Text style={styles.enlace}>Quitar filtros</Text>
+          <Text style={styles.enlace}>{t('Quitar filtros')}</Text>
         </TouchableOpacity>
       ) : null}
       {error && datos ? <Text style={estilosLista.errorBarra} accessibilityRole="alert">{error}</Text> : null}
@@ -264,7 +269,7 @@ const GroupsScreen = () => {
             errorMas={lista.errorMas}
             alReintentar={() => lista.pedirMas(true)}
             fin={Boolean(datos && datos.pagina >= datos.paginas && resultados.length > 0)}
-            textoFin="No hay más grupos."
+            textoFin={t('No hay más grupos.')}
           />
         }
         contentContainerStyle={[estilosLista.contenido, { paddingBottom: insets.bottom + 24 }, cargando && datos ? estilosLista.recargando : null]}

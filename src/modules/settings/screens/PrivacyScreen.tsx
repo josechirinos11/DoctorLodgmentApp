@@ -20,7 +20,9 @@ import Colors from '../../../constants/Colors';
 import { useInfoLegal } from '../../../hooks/useInfoLegal';
 import { cuentaService } from '../../../services/cuenta';
 import { mensajeDeError } from '../../../services/errores';
-import { AVISO_IRREVERSIBLE, EXPORTACION_LISTA, mensajeErrorExportacion, TEXTO_EXPORTACION } from '../../../utils/legal';
+import { mensajeErrorExportacion, TEXTOS_BAJA, TEXTOS_EXPORTACION } from '../../../utils/legal';
+import { t } from '../../../i18n';
+import { tx } from '../../../i18n/react';
 
 // Privacidad y datos (F8.07, como «Tus datos y tu cuenta» de la web F8.06): descargar una copia de los
 // datos (API F8.05, se comparte con el menú del sistema), usuarios bloqueados (F7.09), las páginas
@@ -55,14 +57,14 @@ const Privacy: React.FC = () => {
     setHecho(false);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Descargar mis datos', 'Este dispositivo no permite compartir ficheros. Descarga tus datos desde la web.');
+        Alert.alert(t('Descargar mis datos'), t('Este dispositivo no permite compartir ficheros. Descarga tus datos desde la web.'));
         return;
       }
       const { uri } = await cuentaService.descargarDatos();
-      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Guardar mis datos', UTI: 'public.json' });
+      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: t('Guardar mis datos'), UTI: 'public.json' });
       setHecho(true);
     } catch (error) {
-      Alert.alert('Descargar mis datos', mensajeErrorExportacion({ message: mensajeDeError(error, '') }));
+      Alert.alert(t('Descargar mis datos'), mensajeErrorExportacion({ message: mensajeDeError(error, '') }));
     } finally {
       setDescargando(false);
     }
@@ -74,31 +76,33 @@ const Privacy: React.FC = () => {
 
       {/* Header */}
       <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? 10 : 20 }]}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.neumorphicText} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Privacidad y datos</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Privacidad y datos')}</Text>
         <View style={{ width: 44 }} />
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.description}>
-          Cómo tratamos tus datos y tus derechos:{' '}
-          <Text style={styles.enlace} onPress={() => abrirPaginaLegal(info.documents.privacy.url)} accessibilityRole="link">
-            política de privacidad
-          </Text>
-          .
+          {tx('Cómo tratamos tus datos y tus derechos: {enlace}.', {
+            enlace: (
+              <Text style={styles.enlace} onPress={() => abrirPaginaLegal(info.documents.privacy.url)} accessibilityRole="link">
+                {t('política de privacidad')}
+              </Text>
+            ),
+          })}
         </Text>
 
         <View style={styles.group}>
-          <Text style={styles.groupTitle}>Tus datos</Text>
+          <Text style={styles.groupTitle}>{t('Tus datos')}</Text>
 
           <TouchableOpacity
             style={styles.actionButton}
             onPress={descargar}
             disabled={descargando}
             accessibilityRole="button"
-            accessibilityLabel="Descargar mis datos"
+            accessibilityLabel={t('Descargar mis datos')}
             accessibilityState={{ busy: descargando }}
             testID="descargar-datos"
           >
@@ -108,9 +112,9 @@ const Privacy: React.FC = () => {
                 : <Ionicons name="download-outline" size={20} color={Colors.neumorphicLight} />}
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>{descargando ? 'Preparando…' : 'Descargar mis datos'}</Text>
-              <Text style={styles.actionSubtitle}>{TEXTO_EXPORTACION}</Text>
-              {hecho ? <Text style={styles.ok}>{EXPORTACION_LISTA}</Text> : null}
+              <Text style={styles.actionTitle}>{descargando ? t('Preparando…') : t('Descargar mis datos')}</Text>
+              <Text style={styles.actionSubtitle}>{TEXTOS_EXPORTACION.texto}</Text>
+              {hecho ? <Text style={styles.ok}>{TEXTOS_EXPORTACION.lista}</Text> : null}
             </View>
           </TouchableOpacity>
 
@@ -119,20 +123,20 @@ const Privacy: React.FC = () => {
               <Ionicons name="ban-outline" size={20} color={Colors.neumorphicLight} />
             </View>
             <View style={styles.actionContent}>
-              <Text style={styles.actionTitle}>Usuarios bloqueados</Text>
-              <Text style={styles.actionSubtitle}>Ver y desbloquear a quien has bloqueado</Text>
+              <Text style={styles.actionTitle}>{t('Usuarios bloqueados')}</Text>
+              <Text style={styles.actionSubtitle}>{t('Ver y desbloquear a quien has bloqueado')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={Colors.neumorphicTextSecondary} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.groupTitle}>Documentos legales</Text>
+          <Text style={styles.groupTitle}>{t('Documentos legales')}</Text>
           <EnlacesLegales info={info} />
         </View>
 
         <View style={styles.group}>
-          <Text style={styles.groupTitle}>Tu cuenta</Text>
+          <Text style={styles.groupTitle}>{t('Tu cuenta')}</Text>
           <TouchableOpacity
             style={styles.actionButton}
             onPress={() => router.push('/borrar-cuenta')}
@@ -143,8 +147,8 @@ const Privacy: React.FC = () => {
               <Ionicons name="trash-outline" size={20} color={Colors.neumorphicLight} />
             </View>
             <View style={styles.actionContent}>
-              <Text style={[styles.actionTitle, { color: Colors.error }]}>Borrar mi cuenta</Text>
-              <Text style={styles.actionSubtitle}>{`Borra tu cuenta y tus datos de DoctorLodgment. ${AVISO_IRREVERSIBLE}`}</Text>
+              <Text style={[styles.actionTitle, { color: Colors.error }]}>{t('Borrar mi cuenta')}</Text>
+              <Text style={styles.actionSubtitle}>{t('Borra tu cuenta y tus datos de DoctorLodgment. {avisoIrreversible}', { avisoIrreversible: TEXTOS_BAJA.avisoIrreversible })}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={Colors.neumorphicTextSecondary} />
           </TouchableOpacity>

@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system';
 
 import type { RespuestaBaja } from '../types';
+import { t } from '../i18n';
 import { nombreDeCabecera } from '../utils/legal';
 import { aErrorApi, ErrorApi } from './errores';
 import { pedir } from './peticion';
@@ -54,7 +55,7 @@ export const cuentaService = {
       throw aErrorApi(error);
     }
     const dir = FileSystem.cacheDirectory;
-    if (!dir) throw new ErrorApi('No hay dónde guardar el fichero en este dispositivo.');
+    if (!dir) throw new ErrorApi(t('No hay dónde guardar el fichero en este dispositivo.'));
     await borrarExportacionesAnteriores(dir);
     const nombre = nombreDeCabecera(disposicion);
     const uri = dir + nombre;

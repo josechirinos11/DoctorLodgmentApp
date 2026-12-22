@@ -88,3 +88,15 @@ test('nombre, iniciales y URL de imagen', () => {
   assert.equal(esUrl(''), false);
   assert.equal(esUrl('file:///a.jpg'), false);
 });
+
+test('en inglés (F9.11): nombres de idioma, verificación y validación traducidos', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(nombreIdioma('es'), 'Spanish');
+  assert.equal(nombreIdioma('de'), 'German');
+  assert.equal(opcionesIdioma()[0].texto, 'Arabic');
+  assert.equal(TEXTO_VERIFICACION.verificado, 'Medical licence verified');
+  assert.equal(validarPerfil({ ...formPerfil(usuario), name: '' }), 'Enter your first name and surname.');
+  assert.equal(validarPerfil({ ...formPerfil(usuario), languages: IDIOMAS.slice(0, 11) }), 'Choose at most 10 languages.');
+});

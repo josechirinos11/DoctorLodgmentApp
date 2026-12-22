@@ -5,6 +5,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../constants/Colors';
 import { useAuth } from '../context/AuthContext';
+import { t } from '../i18n';
 import { estadoVerificacion } from '../utils/perfil';
 import { textoNoVerificado } from '../utils/verificacion';
 
@@ -12,13 +13,13 @@ import { textoNoVerificado } from '../utils/verificacion';
 // (F2.x), solicitar estancias (F3.x)... Explica por qué no están disponibles y lleva a la pantalla
 // de verificación. No ocupa nada si la cuenta está verificada.
 //
-//   <AvisoVerificacion accion="publicar un alojamiento" />
+//   <AvisoVerificacion accion={t('publicar un alojamiento')} />
 //
 // Si la API responde 403 con `error.code === 'NO_VERIFICADO'` (el perfil cargado estaba
 // desfasado), basta con `refreshUser()`: el aviso aparece solo.
 
 type Props = {
-  // «Para <accion> necesitas…»
+  // «Para <accion> necesitas…»: ya traducida (t()), en infinitivo (en inglés, sin «to»).
   accion?: string;
 };
 
@@ -34,7 +35,7 @@ const AvisoVerificacion = ({ accion }: Props) => {
       <View style={styles.cuerpo}>
         <Text style={styles.texto}>{texto}</Text>
         <TouchableOpacity onPress={() => router.push('/verification')} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.enlace}>{estado === 'pendiente' ? 'Ver el estado' : 'Verificar mi cuenta'}</Text>
+          <Text style={styles.enlace}>{estado === 'pendiente' ? t('Ver el estado') : t('Verificar mi cuenta')}</Text>
         </TouchableOpacity>
       </View>
     </View>

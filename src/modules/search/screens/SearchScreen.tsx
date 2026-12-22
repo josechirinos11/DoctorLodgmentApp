@@ -20,6 +20,7 @@ import SelectorFechas from '../../../components/SelectorFechas';
 import TarjetaAlojamiento from '../../../components/TarjetaAlojamiento';
 import Colors from '../../../constants/Colors';
 import { TEXTO_UBICACION, ubicacionActual } from '../../../hooks/ubicacionActual';
+import { t } from '../../../i18n';
 import { alojamientosService } from '../../../services/alojamientos';
 import { mensajeDeError } from '../../../services/errores';
 import type { AlojamientoConAnfitrion, Lugar, PaginaAlojamientos } from '../../../types';
@@ -141,7 +142,7 @@ const SearchScreen = () => {
       })
       .catch((e) => {
         if (control.signal.aborted) return;
-        setError(mensajeDeError(e, 'No se pudo hacer la búsqueda.'));
+        setError(mensajeDeError(e, t('No se pudo hacer la búsqueda.')));
       })
       .finally(() => {
         if (control.signal.aborted) return;
@@ -169,7 +170,7 @@ const SearchScreen = () => {
       })
       .catch((e) => {
         if (control.signal.aborted) return;
-        setErrorMas(mensajeDeError(e, 'No se pudieron cargar más alojamientos.'));
+        setErrorMas(mensajeDeError(e, t('No se pudieron cargar más alojamientos.')));
       })
       .finally(() => {
         if (!control.signal.aborted) setMasCargando(false);
@@ -232,27 +233,27 @@ const SearchScreen = () => {
       <View style={styles.pie}>
         <Text style={styles.errorTexto}>{errorMas}</Text>
         <TouchableOpacity style={styles.botonSecundario} onPress={() => pedirMas(true)} accessibilityRole="button">
-          <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+          <Text style={styles.botonSecundarioTexto}>{t('Reintentar')}</Text>
         </TouchableOpacity>
       </View>
     );
   } else if (datos && datos.total > 0 && datos.pagina >= datos.paginas && datos.paginas > 1) {
-    pieLista = <Text style={[styles.pie, styles.textoTenue]}>No hay más resultados.</Text>;
+    pieLista = <Text style={[styles.pie, styles.textoTenue]}>{t('No hay más resultados.')}</Text>;
   }
 
   let vacioLista: React.ReactElement | null = null;
-  if (cargando) vacioLista = <Estado icono="search-outline" titulo="Buscando alojamientos…" cargando />;
+  if (cargando) vacioLista = <Estado icono="search-outline" titulo={t('Buscando alojamientos…')} cargando />;
   else if (error && !datos) {
-    vacioLista = <Estado icono="cloud-offline-outline" titulo="No se pudo buscar" texto={error} accion={{ texto: 'Reintentar', onPress: reintentar }} />;
+    vacioLista = <Estado icono="cloud-offline-outline" titulo={t('No se pudo buscar')} texto={error} accion={{ texto: t('Reintentar'), onPress: reintentar }} />;
   } else if (datos) {
-    vacioLista = <Estado icono="home-outline" titulo="No hay alojamientos con esos filtros" texto={textoVacio(busqueda)} />;
+    vacioLista = <Estado icono="home-outline" titulo={t('No hay alojamientos con esos filtros')} texto={textoVacio(busqueda)} />;
   }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.headerTitle} accessibilityRole="header">Buscar</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Buscar')}</Text>
       </View>
 
       <View style={styles.panel}>
@@ -267,7 +268,7 @@ const SearchScreen = () => {
               onPress={cercaDeMi}
               disabled={ubicando}
               accessibilityRole="button"
-              accessibilityLabel="Buscar cerca de mí"
+              accessibilityLabel={t('Buscar cerca de mí')}
             >
               {ubicando ? (
                 <ActivityIndicator size="small" color={Colors.primaryDark} />
@@ -283,11 +284,11 @@ const SearchScreen = () => {
             <View style={styles.avisoAcciones}>
               {avisoUbicacion.ajustes ? (
                 <TouchableOpacity onPress={() => Linking.openSettings().catch(() => {})} accessibilityRole="button">
-                  <Text style={styles.enlace}>Abrir ajustes</Text>
+                  <Text style={styles.enlace}>{t('Abrir ajustes')}</Text>
                 </TouchableOpacity>
               ) : null}
               <TouchableOpacity onPress={() => setAvisoUbicacion(null)} accessibilityRole="button">
-                <Text style={styles.enlace}>Cerrar</Text>
+                <Text style={styles.enlace}>{t('Cerrar')}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -295,7 +296,7 @@ const SearchScreen = () => {
         <View style={styles.chips}>
           <Chip
             icono="calendar-outline"
-            texto={textoFechas(busqueda.from, busqueda.to) || 'Fechas'}
+            texto={textoFechas(busqueda.from, busqueda.to) || t('Fechas')}
             activo={Boolean(busqueda.from)}
             onPress={() => setModal('fechas')}
           />
@@ -307,10 +308,10 @@ const SearchScreen = () => {
           />
           <Chip
             icono="options-outline"
-            texto="Filtros"
+            texto={t('Filtros')}
             activo={nFiltros > 0}
             insignia={nFiltros}
-            etiqueta={nFiltros ? `Filtros, ${nFiltros} marcados` : 'Filtros'}
+            etiqueta={nFiltros ? t('Filtros, {n} marcados', { n: nFiltros }) : t('Filtros')}
             onPress={() => setModal('filtros')}
           />
         </View>
@@ -318,7 +319,7 @@ const SearchScreen = () => {
 
       <View style={styles.barra}>
         <Text style={styles.total} accessibilityLiveRegion="polite">
-          {cargando ? 'Buscando…' : datos ? textoTotal(datos.total) : ''}
+          {cargando ? t('Buscando…') : datos ? textoTotal(datos.total) : ''}
         </Text>
         <View style={styles.conmutador} accessibilityRole="tablist">
           {(['lista', 'mapa'] as Vista[]).map((v) => (
@@ -330,7 +331,7 @@ const SearchScreen = () => {
               accessibilityState={{ selected: vista === v }}
             >
               <Ionicons name={v === 'lista' ? 'list' : 'map-outline'} size={16} color={vista === v ? Colors.textLight : Colors.text} />
-              <Text style={[styles.conmutadorTexto, vista === v && styles.conmutadorTextoActivo]}>{v === 'lista' ? 'Lista' : 'Mapa'}</Text>
+              <Text style={[styles.conmutadorTexto, vista === v && styles.conmutadorTextoActivo]}>{v === 'lista' ? t('Lista') : t('Mapa')}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -342,7 +343,7 @@ const SearchScreen = () => {
         {mapaMontado ? (
           <View style={StyleSheet.absoluteFill}>
             <Text style={styles.notaMapa}>
-              {`Las zonas son aproximadas: la dirección exacta se comparte al confirmar la estancia.${sinUbicacion > 0 ? ` ${textoSinUbicacion(sinUbicacion)}` : ''}`}
+              {`${t('Las zonas son aproximadas: la dirección exacta se comparte al confirmar la estancia.')}${sinUbicacion > 0 ? ` ${textoSinUbicacion(sinUbicacion)}` : ''}`}
             </Text>
             <View style={styles.mapa}>
               <MapaZonas
@@ -357,11 +358,11 @@ const SearchScreen = () => {
               {zonaMovida && zonaMovida !== bboxBuscado && !cargando ? (
                 <TouchableOpacity
                   style={styles.buscarZona}
-                  onPress={() => cambiar({ donde: { modo: 'zona', bbox: zonaMovida, etiqueta: 'Zona del mapa' } })}
+                  onPress={() => cambiar({ donde: { modo: 'zona', bbox: zonaMovida, etiqueta: t('Zona del mapa') } })}
                   accessibilityRole="button"
                 >
                   <Ionicons name="search" size={16} color={Colors.textLight} />
-                  <Text style={styles.buscarZonaTexto}>Buscar en esta zona</Text>
+                  <Text style={styles.buscarZonaTexto}>{t('Buscar en esta zona')}</Text>
                 </TouchableOpacity>
               ) : null}
               {cargando ? <ActivityIndicator style={styles.cargandoMapa} color={Colors.primaryDark} /> : null}
@@ -373,7 +374,7 @@ const SearchScreen = () => {
                     onPress={() => setSeleccionado(null)}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel="Cerrar la tarjeta"
+                    accessibilityLabel={t('Cerrar la tarjeta')}
                   >
                     <Ionicons name="close" size={18} color={Colors.text} />
                   </TouchableOpacity>

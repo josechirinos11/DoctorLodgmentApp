@@ -11,8 +11,9 @@ import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { gruposService } from '../../../services/grupos';
+import { t } from '../../../i18n';
 import type { MiembroGrupo } from '../../../types';
-import { GRUPO_NO_DISPONIBLE, mensajeErrorMiembros, textoMiembros } from '../../../utils/grupos';
+import { mensajeErrorMiembros, textoGrupoNoDisponible, textoMiembros } from '../../../utils/grupos';
 import { idDeRuta } from '../../../utils/perfilPublico';
 import { abrirMedico } from '../../doctors/navegacion';
 import { Estado, estilosLista, PieLista } from '../../events/components/comunes';
@@ -41,10 +42,10 @@ const GroupMembersScreen = () => {
   const lista = useListaPaginada<MiembroGrupo>({
     clave: id ?? '',
     cargar: (pagina, signal) => gruposService.miembros(id ?? '', pagina, signal),
-    problema: id ? null : GRUPO_NO_DISPONIBLE,
+    problema: id ? null : textoGrupoNoDisponible(),
     mensaje: (e) => mensajeErrorMiembros(e),
-    textoError: 'No se pudieron cargar los miembros.',
-    textoErrorMas: 'No se pudieron cargar más miembros.',
+    textoError: t('No se pudieron cargar los miembros.'),
+    textoErrorMas: t('No se pudieron cargar más miembros.'),
   });
   const { datos, cargando, error } = lista;
   const resultados = datos?.resultados ?? [];
@@ -52,33 +53,33 @@ const GroupMembersScreen = () => {
   const renderItem = useCallback(
     ({ item }: { item: MiembroGrupo }) => (
       <FilaMedico usuario={item} catalogo={catalogo} alAbrir={abrirMedico}>
-        {item._id === user?._id ? <Text style={styles.chipTu}>Tú</Text> : <Ionicons name="chevron-forward" size={20} color={Colors.accent} />}
+        {item._id === user?._id ? <Text style={styles.chipTu}>{t('Tú')}</Text> : <Ionicons name="chevron-forward" size={20} color={Colors.accent} />}
       </FilaMedico>
     ),
     [catalogo, user?._id],
   );
 
   let vacio: React.ReactElement | null = null;
-  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo="Cargando miembros…" cargando />;
+  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo={t('Cargando miembros…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudieron cargar los miembros" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudieron cargar los miembros')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
-    vacio = <Estado icono="people-outline" titulo="Todavía no hay miembros" texto="Cuando alguien se una al grupo aparecerá aquí." />;
+    vacio = <Estado icono="people-outline" titulo={t('Todavía no hay miembros')} texto={t('Cuando alguien se una al grupo aparecerá aquí.')} />;
   }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Miembros</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Miembros')}</Text>
         <View style={styles.headerHueco} />
       </View>
       <View style={estilosLista.barra}>
         <Text style={estilosLista.total} accessibilityLiveRegion="polite">
-          {cargando ? 'Cargando…' : datos ? textoMiembros(datos.total) : ''}
+          {cargando ? t('Cargando…') : datos ? textoMiembros(datos.total) : ''}
         </Text>
       </View>
       {error && datos ? <Text style={estilosLista.errorBarra} accessibilityRole="alert">{error}</Text> : null}
@@ -94,7 +95,7 @@ const GroupMembersScreen = () => {
             errorMas={lista.errorMas}
             alReintentar={() => lista.pedirMas(true)}
             fin={Boolean(datos && datos.pagina >= datos.paginas && resultados.length > 0)}
-            textoFin="No hay más miembros."
+            textoFin={t('No hay más miembros.')}
           />
         }
         contentContainerStyle={[estilosLista.contenido, { paddingBottom: insets.bottom + 24 }, cargando && datos ? estilosLista.recargando : null]}

@@ -66,6 +66,6 @@ export const NotificacionesProvider: React.FC<{ children: React.ReactNode }> = (
 
 export const useNotificaciones = () => {
   const context = useContext(NotificacionesContext);
-  if (context === undefined) throw new Error('useNotificaciones debe usarse dentro de NotificacionesProvider');
+  if (context === undefined) throw new Error('useNotificaciones debe usarse dentro de NotificacionesProvider'); // i18n-ignorar (error de programación, no se muestra)
   return context;
 };

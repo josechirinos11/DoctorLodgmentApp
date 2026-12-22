@@ -1,3 +1,4 @@
+import { mesCorto, numeroDecimal, porIdioma, t, tn } from '../i18n';
 import type {
   Referencia, ReferenciaConAutor, ResumenReferencias, Subpuntuacion, Subpuntuaciones, ValoracionAlojamiento,
   ValoracionDeEstancia,
@@ -10,13 +11,14 @@ import type {
 //   publican a la vez) o vence el plazo (review.deadline = primer instante fuera de plazo).
 // - El valorado puede responder una vez, cuando la valoración ya es visible.
 // - Las referencias anteriores a F3.04 no tienen puntuación: se muestran solo con su experiencia.
-// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos).
+// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos y los idiomas).
+// Textos en el idioma activo (F9.11), con las mismas claves que la web.
 
-export const SUBPUNTUACIONES: Record<Subpuntuacion, string> = {
-  cleanliness: 'Limpieza',
-  communication: 'Comunicación',
-  accuracy: 'Exactitud del anuncio',
-};
+export const SUBPUNTUACIONES: Record<Subpuntuacion, string> = porIdioma(() => ({
+  cleanliness: t('Limpieza'),
+  communication: t('Comunicación'),
+  accuracy: t('Exactitud del anuncio'),
+}));
 const CLAVES_SUB = Object.keys(SUBPUNTUACIONES) as Subpuntuacion[];
 
 export const TEXTO_MIN = 10;
@@ -28,11 +30,11 @@ export const MINIMOS_VALORACION = [3, 4, 5] as const;
 
 const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const esPuntuacion = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5;
-const recortar = (t: unknown): string => (typeof t === 'string' ? t.trim() : '');
+const recortar = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-// 4.5 → «4,5» (Hermes no tiene Intl completo: a mano); null o vacío → ''.
-export const formatoMedia = (media: unknown): string => (esNumero(media) ? media.toFixed(1).replace('.', ',') : '');
-export const textoNumValoraciones = (n: number | null | undefined): string => (n === 1 ? '1 valoración' : `${n || 0} valoraciones`);
+// 4.5 → «4,5» (en inglés «4.5»; Hermes no tiene Intl completo: a mano); null o vacío → ''.
+export const formatoMedia = (media: unknown): string => (esNumero(media) ? numeroDecimal(media, 1) : '');
+export const textoNumValoraciones = (n: number | null | undefined): string => tn(n || 0, '1 valoración', '{n} valoraciones');
 
 // «4,5 · 3 valoraciones» o '' si no hay ninguna puntuada.
 export function textoValoracionMedia(media: unknown, n: number | null | undefined): string {
@@ -41,12 +43,10 @@ export function textoValoracionMedia(media: unknown, n: number | null | undefine
 }
 
 // Texto accesible de unas estrellas: «4,5 de 5 estrellas».
-export const textoEstrellas = (valor: number): string => `${Number.isInteger(valor) ? valor : formatoMedia(valor)} de 5 estrellas`;
+export const textoEstrellas = (valor: number): string => t('{valor} de 5 estrellas', { valor: Number.isInteger(valor) ? valor : formatoMedia(valor) });
 
 // Estrellas llenas (redondeo de la media) para pintar 5 iconos.
 export const estrellasLlenas = (valor: unknown): number => (esNumero(valor) ? Math.max(0, Math.min(5, Math.round(valor))) : 0);
-
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 
 // Último día para valorar (el plazo incluye ese día): deadline − 1 día, «5 dic 2026» (UTC, como la web).
 export function ultimoDiaValoracion(deadline: string | null | undefined): string {
@@ -54,7 +54,7 @@ export function ultimoDiaValoracion(deadline: string | null | undefined): string
   const d = new Date(deadline);
   if (Number.isNaN(d.getTime())) return '';
   const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 86400000);
-  return `${ultimo.getUTCDate()} ${MESES[ultimo.getUTCMonth()]} ${ultimo.getUTCFullYear()}`;
+  return `${ultimo.getUTCDate()} ${mesCorto(ultimo.getUTCMonth())} ${ultimo.getUTCFullYear()}`;
 }
 
 type ConPlazo = { publishedAt?: string | null; deadline?: string | null } | null | undefined;
@@ -99,35 +99,35 @@ export function estadoValoracion(review: ValoracionDeEstancia | null | undefined
 }
 
 // Explicación del doble ciego para la estancia (quien = nombre de la otra persona).
-export function textoDobleCiego(estado: EstadoValoracion | null, quien = 'la otra persona'): string {
+export function textoDobleCiego(estado: EstadoValoracion | null, quien = t('la otra persona')): string {
   if (!estado) return '';
   const dia = estado.ultimoDia;
   if (estado.puedeValorar) {
-    return `Tienes hasta el ${dia} para valorar. Las valoraciones son a ciegas: ${quien} no verá la tuya, ni tú la suya, `
-      + 'hasta que valoréis los dos o termine el plazo, lo que ocurra antes.';
+    return t('Tienes hasta el {dia} para valorar. Las valoraciones son a ciegas: {quien} no verá la tuya, ni tú la suya, hasta que valoréis los dos o termine el plazo, lo que ocurra antes.', { dia, quien });
   }
   if (estado.mia && !estado.miaPublicada) {
-    return `Tu valoración se publicará cuando ${quien} también valore o, si no lo hace, al terminar el plazo (el ${dia}), lo que ocurra antes.`;
+    return t('Tu valoración se publicará cuando {quien} también valore o, si no lo hace, al terminar el plazo (el {dia}), lo que ocurra antes.', { quien, dia });
   }
-  if (!estado.mia && !estado.plazoAbierto) return `El plazo para valorar esta estancia terminó el ${dia}.`;
+  if (!estado.mia && !estado.plazoAbierto) return t('El plazo para valorar esta estancia terminó el {dia}.', { dia });
   return '';
 }
 
-// Texto corto bajo «Enviar valoración» (pista de la issue).
-export const TEXTO_ENVIO_A_CIEGAS = 'No se puede editar después. Se publicará cuando la otra persona también valore o al terminar el plazo.';
+// Texto corto bajo «Enviar valoración» (pista de la issue). Función: sale en el idioma activo.
+export const textoEnvioACiegas = (): string =>
+  t('No se puede editar después. Se publicará cuando la otra persona también valore o al terminar el plazo.');
 
 export type FormValoracion = { rating: number; subratings: Subpuntuaciones; text: string };
 export const FORM_VALORACION_VACIO: FormValoracion = { rating: 0, subratings: {}, text: '' };
 
 // Formulario → mensaje de error o null.
 export function validarValoracion({ rating, subratings, text }: Partial<FormValoracion> = {}): string | null {
-  if (!esPuntuacion(rating)) return 'Elige una puntuación de 1 a 5 estrellas.';
+  if (!esPuntuacion(rating)) return t('Elige una puntuación de 1 a 5 estrellas.');
   for (const [k, v] of Object.entries(subratings ?? {})) {
-    if (v && (!(k in SUBPUNTUACIONES) || !esPuntuacion(v))) return 'Las puntuaciones del alojamiento van de 1 a 5 estrellas.';
+    if (v && (!(k in SUBPUNTUACIONES) || !esPuntuacion(v))) return t('Las puntuaciones del alojamiento van de 1 a 5 estrellas.');
   }
-  const t = recortar(text);
-  if (t.length < TEXTO_MIN) return `Escribe al menos ${TEXTO_MIN} caracteres sobre tu experiencia.`;
-  if (t.length > TEXTO_MAX) return `La valoración no puede pasar de ${TEXTO_MAX} caracteres.`;
+  const txt = recortar(text);
+  if (txt.length < TEXTO_MIN) return t('Escribe al menos {min} caracteres sobre tu experiencia.', { min: TEXTO_MIN });
+  if (txt.length > TEXTO_MAX) return t('La valoración no puede pasar de {max} caracteres.', { max: TEXTO_MAX });
   return null;
 }
 
@@ -144,9 +144,9 @@ export function datosValoracion(stayId: string, { rating, subratings, text }: Fo
 }
 
 export function validarRespuesta(text: unknown): string | null {
-  const t = recortar(text);
-  if (t.length < RESPUESTA_MIN) return 'Escribe tu respuesta.';
-  if (t.length > RESPUESTA_MAX) return `La respuesta no puede pasar de ${RESPUESTA_MAX} caracteres.`;
+  const txt = recortar(text);
+  if (txt.length < RESPUESTA_MIN) return t('Escribe tu respuesta.');
+  if (txt.length > RESPUESTA_MAX) return t('La respuesta no puede pasar de {max} caracteres.', { max: RESPUESTA_MAX });
   return null;
 }
 
@@ -154,23 +154,23 @@ export function validarRespuesta(text: unknown): string | null {
 export const puedeResponder = (ref: (ConPlazo & { reply?: { text?: string } }) | null | undefined, soyElValorado: boolean, ahora: Date = new Date()): boolean =>
   Boolean(ref && soyElValorado && !ref.reply?.text && publicada(ref, ahora));
 
-const MENSAJES_ERROR: Record<string, string> = {
-  PUNTUACION_INVALIDA: 'Revisa la puntuación: debe ser de 1 a 5 estrellas.',
-  PLAZO_VALORACION_VENCIDO: 'El plazo para valorar esta estancia ya ha terminado.',
-  VALORACION_REPETIDA: 'Ya habías valorado esta estancia.',
-  ESTANCIA_NO_TERMINADA: 'Podrás valorar cuando la estancia esté finalizada.',
-  ESTANCIA_NO_VALORABLE: 'Esta estancia no se puede valorar.',
-  RESPUESTA_REPETIDA: 'Ya habías respondido a esta valoración.',
-  VALORACION_NO_PUBLICADA: 'Esta valoración aún no se ha publicado: podrás responder cuando se publique.',
-  NO_ES_TU_VALORACION: 'Solo puede responder quien recibió la valoración.',
-  RESPUESTA_INVALIDA: `La respuesta debe tener entre ${RESPUESTA_MIN} y ${RESPUESTA_MAX} caracteres.`,
-};
+const MENSAJES_ERROR: Record<string, string> = porIdioma(() => ({
+  PUNTUACION_INVALIDA: t('Revisa la puntuación: debe ser de 1 a 5 estrellas.'),
+  PLAZO_VALORACION_VENCIDO: t('El plazo para valorar esta estancia ya ha terminado.'),
+  VALORACION_REPETIDA: t('Ya habías valorado esta estancia.'),
+  ESTANCIA_NO_TERMINADA: t('Podrás valorar cuando la estancia esté finalizada.'),
+  ESTANCIA_NO_VALORABLE: t('Esta estancia no se puede valorar.'),
+  RESPUESTA_REPETIDA: t('Ya habías respondido a esta valoración.'),
+  VALORACION_NO_PUBLICADA: t('Esta valoración aún no se ha publicado: podrás responder cuando se publique.'),
+  NO_ES_TU_VALORACION: t('Solo puede responder quien recibió la valoración.'),
+  RESPUESTA_INVALIDA: t('La respuesta debe tener entre {min} y {max} caracteres.', { min: RESPUESTA_MIN, max: RESPUESTA_MAX }),
+}));
 
 type ErrorConCodigo = { code?: string; message?: string; status?: number } | null | undefined;
 
 export const mensajeErrorValoracion = (error: unknown): string => {
   const e = error as ErrorConCodigo;
-  return (e?.code && MENSAJES_ERROR[e.code]) || e?.message || 'No se pudo guardar.';
+  return (e?.code && MENSAJES_ERROR[e.code]) || e?.message || t('No se pudo guardar.');
 };
 // Tras estos errores lo que se ve está desfasado: se recarga.
 export const debeRecargarValoracion = (error: unknown): boolean => (error as ErrorConCodigo)?.status === 409;
@@ -184,8 +184,8 @@ export function resumenPerfil(resumen: Partial<ResumenReferencias> | null | unde
   const media = esNumero(resumen?.media) ? resumen.media : null;
   const puntuadas = resumen?.puntuadas || 0;
   const papeles = ([
-    ['Como anfitrión', resumen?.comoAnfitrion],
-    ['Como huésped', resumen?.comoHuesped],
+    [t('Como anfitrión'), resumen?.comoAnfitrion],
+    [t('Como huésped'), resumen?.comoHuesped],
   ] as const)
     .filter(([, b]) => esNumero(b?.media) && b?.puntuadas)
     .map(([papel, b]) => ({ papel, media: b!.media as number, puntuadas: b!.puntuadas, texto: textoValoracionMedia(b!.media, b!.puntuadas) }));
@@ -222,7 +222,7 @@ export function alojamientoValorado(ref: Pick<ReferenciaConAutor, 'authorRole' |
   const l = ref.listing;
   if (ref.authorRole !== 'huesped' || !l || typeof l !== 'object' || !l._id) return null;
   const lugar = [l.city, l.country].map(recortar).filter(Boolean).join(', ');
-  return { _id: l._id, title: l.title || 'Alojamiento', lugar };
+  return { _id: l._id, title: l.title || t('Alojamiento'), lugar };
 }
 
 // Sustituye la respuesta de una referencia de la lista tras responder.
@@ -232,4 +232,4 @@ export function conRespuesta<T extends { _id: string; reply?: unknown }>(lista: 
 }
 
 // Texto del filtro de valoración mínima.
-export const textoMinimo = (n: number): string => (n === 5 ? '5 estrellas' : `${n} estrellas o más`);
+export const textoMinimo = (n: number): string => (n === 5 ? t('5 estrellas') : t('{n} estrellas o más', { n }));

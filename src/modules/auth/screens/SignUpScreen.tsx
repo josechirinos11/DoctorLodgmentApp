@@ -21,6 +21,7 @@ import SelectorEspecialidades from "../../../components/SelectorEspecialidades";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
 import { useInfoLegal } from "../../../hooks/useInfoLegal";
+import { t } from '../../../i18n';
 import { mensajeDeError } from "../../../services/errores";
 import {
   esVersionCambiada,
@@ -80,7 +81,7 @@ const SignUp = () => {
     if (isLoading) return;
     const fallo = validarRegistro(datos) || validarAceptacionLegal(acepta, legal.info);
     if (fallo) {
-      Alert.alert("Revisa el formulario", fallo);
+      Alert.alert(t('Revisa el formulario'), fallo);
       return;
     }
 
@@ -89,8 +90,8 @@ const SignUp = () => {
       // Entra directamente (AuthContext navega a las pestañas).
       await register({ ...datosRegistro(datos), legal: versionesAceptadas(legal.info)! });
       Alert.alert(
-        "Cuenta creada",
-        `Te hemos enviado un correo a ${email} para confirmar tu email. Ábrelo y pulsa el enlace; si no llega, revisa el correo no deseado o pide otro con «Reenviar enlace».`
+        t('Cuenta creada'),
+        t('Te hemos enviado un correo a {email} para confirmar tu email. Ábrelo y pulsa el enlace; si no llega, revisa el correo no deseado o pide otro con «Reenviar enlace».', { email })
       );
     } catch (error) {
       // Los textos cambiaron mientras se rellenaba el formulario: se cargan los nuevos y se pide
@@ -98,14 +99,14 @@ const SignUp = () => {
       if (esVersionCambiada(error)) {
         setAcepta(false);
         await legal.recargar();
-        Alert.alert("Error de registro", mensajeErrorLegal(error));
+        Alert.alert(t('Error de registro'), mensajeErrorLegal(error));
         return;
       }
       const errorMessage = mensajeDeError(
         error,
-        "No se pudo completar el registro. Por favor intenta nuevamente."
+        t('No se pudo completar el registro. Por favor intenta nuevamente.')
       );
-      Alert.alert("Error de registro", errorMessage);
+      Alert.alert(t('Error de registro'), errorMessage);
     }
   };
   return (
@@ -135,7 +136,7 @@ const SignUp = () => {
             {!isKeyboardVisible && (
               <View style={styles.logoContainer}>
                 <Logo size="large" showText={false} />
-                <Text style={styles.subtitle}>Únete a Doctor Lodgment</Text>
+                <Text style={styles.subtitle}>{t('Únete a Doctor Lodgment')}</Text>
               </View>
             )}
 
@@ -148,12 +149,12 @@ const SignUp = () => {
               ]}
             >
               <Text style={styles.intro}>
-                Crea tu cuenta de médico. Te enviaremos un correo para confirmar tu email.
+                {t('Crea tu cuenta de médico. Te enviaremos un correo para confirmar tu email.')}
               </Text>
 
               <Campo
                 icono="person-outline"
-                placeholder="Nombre"
+                placeholder={t('Nombre')}
                 value={datos.name}
                 onChangeText={cambiar("name")}
                 autoComplete="given-name"
@@ -162,7 +163,7 @@ const SignUp = () => {
               />
               <Campo
                 icono="person-outline"
-                placeholder="Apellidos"
+                placeholder={t('Apellidos')}
                 value={datos.lastName}
                 onChangeText={cambiar("lastName")}
                 autoComplete="family-name"
@@ -171,7 +172,7 @@ const SignUp = () => {
               />
               <Campo
                 icono="mail-outline"
-                placeholder="Email"
+                placeholder={t('Email')}
                 value={datos.email}
                 onChangeText={cambiar("email")}
                 keyboardType="email-address"
@@ -189,7 +190,7 @@ const SignUp = () => {
                 />
                 <TextInput
                   style={styles.input}
-                  placeholder={`Contraseña (mínimo ${MIN_PASSWORD} caracteres)`}
+                  placeholder={t('Contraseña (mínimo {n} caracteres)', { n: MIN_PASSWORD })}
                   placeholderTextColor={Colors.textSecondary}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
@@ -202,7 +203,7 @@ const SignUp = () => {
                   style={styles.passwordToggle}
                   onPress={() => setShowPassword(!showPassword)}
                   accessibilityRole="button"
-                  accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  accessibilityLabel={showPassword ? t('Ocultar contraseña') : t('Mostrar contraseña')}
                 >
                   <Ionicons
                     name={showPassword ? "eye-off-outline" : "eye-outline"}
@@ -214,7 +215,7 @@ const SignUp = () => {
 
               <Campo
                 icono="lock-closed-outline"
-                placeholder="Repite la contraseña"
+                placeholder={t('Repite la contraseña')}
                 value={datos.repassword}
                 onChangeText={cambiar("repassword")}
                 secureTextEntry={!showPassword}
@@ -224,7 +225,7 @@ const SignUp = () => {
               />
               <Campo
                 icono="business-outline"
-                placeholder="Ciudad (opcional)"
+                placeholder={t('Ciudad (opcional)')}
                 value={datos.city}
                 onChangeText={cambiar("city")}
                 autoComplete="postal-address-locality"
@@ -233,7 +234,7 @@ const SignUp = () => {
               />
               <Campo
                 icono="globe-outline"
-                placeholder="País (opcional)"
+                placeholder={t('País (opcional)')}
                 value={datos.country}
                 onChangeText={cambiar("country")}
                 autoComplete="postal-address-country"
@@ -244,15 +245,15 @@ const SignUp = () => {
               <SelectorEspecialidades
                 valores={datos.specialties}
                 onChange={(specialties) => setDatos((d) => ({ ...d, specialties }))}
-                ayuda="Puedes cambiarlas después en tu perfil."
+                ayuda={t('Puedes cambiarlas después en tu perfil.')}
               />
 
               <CasillaLegal info={legal.info} marcada={acepta} alCambiar={setAcepta} desactivada={isLoading} />
               {legal.error && !versionesAceptadas(legal.info) ? (
                 <Text style={styles.avisoLegal}>
-                  No se pudieron cargar los textos legales.{" "}
+                  {`${t('No se pudieron cargar los textos legales.')} `}
                   <Text style={styles.loginLink} onPress={() => legal.recargar()}>
-                    Reintentar
+                    {t('Reintentar')}
                   </Text>
                 </Text>
               ) : null}
@@ -265,13 +266,13 @@ const SignUp = () => {
                 {isLoading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.signupButtonText}>Registrarse</Text>
+                  <Text style={styles.signupButtonText}>{t('Registrarse')}</Text>
                 )}
               </TouchableOpacity>
               <View style={styles.loginContainer}>
-                <Text style={styles.loginText}>¿Ya tienes una cuenta? </Text>
+                <Text style={styles.loginText}>{`${t('¿Ya tienes una cuenta?')} `}</Text>
                 <TouchableOpacity onPress={() => router.push("/login")}>
-                  <Text style={styles.loginLink}>Inicia sesión</Text>
+                  <Text style={styles.loginLink}>{t('Inicia sesión')}</Text>
                 </TouchableOpacity>
               </View>
             </View>

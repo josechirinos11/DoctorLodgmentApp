@@ -1,8 +1,10 @@
+import { mesCorto, porIdioma, t, tn } from '../i18n';
 import type { AlojamientoConAnfitrion, MotivoEstancia, Norma, SolicitudEstancia } from '../types';
 
 // Detalle de un alojamiento (F2.10): textos y comprobaciones sin dependencias de React Native, con
 // los mismos criterios que la web (DoctorLodgmentFrontend: Alojamiento.jsx y logica/alojamiento.js
-// tras F2.08). Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos).
+// tras F2.08). Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos y,
+// desde F9.11, los idiomas de src/i18n).
 
 // Como MAX_NOCHES de la API (listing.model.js) y de utils/busqueda.ts.
 const MAX_NOCHES = 30;
@@ -10,8 +12,9 @@ const MAX_NOCHES = 30;
 export const DIAS_CALENDARIO = 366;
 export const MESES_DISPONIBILIDAD = 12;
 
-export const ALOJAMIENTO_NO_DISPONIBLE = 'Alojamiento no disponible';
-export const TEXTO_ALOJAMIENTO_NO_DISPONIBLE = 'Este alojamiento no existe o no está disponible para ti.';
+// Funciones (no constantes) para que salgan en el idioma activo (F9.11).
+export const textoTituloNoDisponible = (): string => t('Alojamiento no disponible');
+export const textoAlojamientoNoDisponible = (): string => t('Este alojamiento no existe o no está disponible para ti.');
 
 // 404 (no existe, o su anfitrión está fuera del ámbito demo del visor) o 400 (id inválido).
 export function esAlojamientoNoDisponible(error: unknown): boolean {
@@ -20,13 +23,13 @@ export function esAlojamientoNoDisponible(error: unknown): boolean {
 }
 
 // Normas rápidas (lista cerrada NORMAS de la API) con su texto, como la web.
-export const TEXTO_NORMA: Record<Norma, string> = {
-  no_fumar: 'No fumar',
-  no_mascotas: 'Sin mascotas',
-  no_fiestas: 'Sin fiestas',
-  no_visitas: 'Sin visitas',
-  silencio_nocturno: 'Silencio por la noche',
-};
+export const TEXTO_NORMA: Record<Norma, string> = porIdioma(() => ({
+  no_fumar: t('No fumar'),
+  no_mascotas: t('Sin mascotas'),
+  no_fiestas: t('Sin fiestas'),
+  no_visitas: t('Sin visitas'),
+  silencio_nocturno: t('Silencio por la noche'),
+}));
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -61,25 +64,22 @@ export function normasDelAnuncio(a: ConNormas | null | undefined): NormasAnuncio
   };
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-
 // «Hasta 30 noches por estancia», «De 2 a 7 noches por estancia», «Estancias de 3 noches».
 export function textoNoches({ minNights, maxNights }: Pick<NormasAnuncio, 'minNights' | 'maxNights'>): string {
-  if (minNights === maxNights) return `Estancias de ${plural(minNights, 'noche', 'noches')}`;
-  if (minNights <= 1) return `Hasta ${plural(maxNights, 'noche', 'noches')} por estancia`;
-  return `De ${minNights} a ${maxNights} noches por estancia`;
+  if (minNights === maxNights) return tn(minNights, 'Estancias de 1 noche', 'Estancias de {n} noches');
+  if (minNights <= 1) return tn(maxNights, 'Hasta 1 noche por estancia', 'Hasta {n} noches por estancia');
+  return t('De {min} a {max} noches por estancia', { min: minNights, max: maxNights });
 }
 
 // Fotos que se pueden mostrar (solo URLs http(s), sin repetir); la primera es la portada.
 export const fotosDe = (a: { photos?: unknown } | null | undefined): string[] =>
   [...new Set(lista(a?.photos).filter((u): u is string => typeof u === 'string' && /^https?:\/\//.test(u)))];
 
-// Hermes no tiene Intl completo: meses fijos. Fechas de la API en UTC (como la web).
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+// Hermes no tiene Intl completo: meses de src/i18n. Fechas de la API en UTC (como la web).
 const fecha = (iso?: string | null): string => {
   if (!iso) return '';
   const f = new Date(iso);
-  return Number.isNaN(f.getTime()) ? '' : `${f.getUTCDate()} ${MESES[f.getUTCMonth()]} ${f.getUTCFullYear()}`;
+  return Number.isNaN(f.getTime()) ? '' : `${f.getUTCDate()} ${mesCorto(f.getUTCMonth())} ${f.getUTCFullYear()}`;
 };
 
 // Fechas en las que el anfitrión ofrece el alojamiento: «Desde el 1 ene 2027 hasta el 30 jun 2027»,
@@ -87,9 +87,9 @@ const fecha = (iso?: string | null): string => {
 export function textoFechasOfrecidas(a: { availableFrom?: string | null; availableTo?: string | null } | null | undefined): string {
   const desde = fecha(a?.availableFrom);
   const hasta = fecha(a?.availableTo);
-  if (desde && hasta) return `Desde el ${desde} hasta el ${hasta}`;
-  if (desde) return `Desde el ${desde}`;
-  if (hasta) return `Hasta el ${hasta}`;
+  if (desde && hasta) return t('Desde el {desde} hasta el {hasta}', { desde, hasta });
+  if (desde) return t('Desde el {desde}', { desde });
+  if (hasta) return t('Hasta el {hasta}', { hasta });
   return '';
 }
 
@@ -108,7 +108,7 @@ export function estadoDia(dia: string, hoy: string, noDisponibles: ReadonlySet<s
   return noDisponibles.has(dia) ? 'no_disponible' : 'libre';
 }
 
-export const TEXTO_ESTADO_DIA: Record<EstadoDia, string> = { pasado: 'pasado', no_disponible: 'ocupado', libre: 'libre' };
+export const TEXTO_ESTADO_DIA: Record<EstadoDia, string> = porIdioma(() => ({ pasado: t('pasado'), no_disponible: t('ocupado'), libre: t('libre') }));
 
 // Año y mes (0-11) que se ven en el calendario, `desplazamiento` meses después del de hoy.
 export function mesVisible(hoy: string, desplazamiento: number): { anio: number; mes: number } {
@@ -155,14 +155,14 @@ export function elegirEstancia({ checkIn, checkOut }: FechasEstancia, dia: strin
   return { checkIn, checkOut: dia };
 }
 
-export const textoNumNoches = (n: number): string => (n === 1 ? '1 noche' : `${n} noches`);
+export const textoNumNoches = (n: number): string => tn(n, '1 noche', '{n} noches');
 
 // Texto de ayuda bajo el calendario (como la web).
 export function ayudaCalendario({ checkIn, checkOut }: FechasEstancia, seleccionable: boolean): string {
-  if (!seleccionable) return 'Los días marcados como ocupados no se pueden reservar como día de llegada.';
-  if (!checkIn) return 'Toca el día de llegada y después el de salida.';
-  if (!checkOut) return `Llegada el ${fecha(checkIn)}. Ahora toca el día de salida (puede ser un día ocupado si la noche anterior está libre).`;
-  return `Llegada el ${fecha(checkIn)} y salida el ${fecha(checkOut)}: ${textoNumNoches(nochesEntre(checkIn, checkOut))}.`;
+  if (!seleccionable) return t('Los días marcados como ocupados no se pueden reservar como día de llegada.');
+  if (!checkIn) return t('Toca el día de llegada y después el de salida.');
+  if (!checkOut) return t('Llegada el {llegada}. Ahora toca el día de salida (puede ser un día ocupado si la noche anterior está libre).', { llegada: fecha(checkIn) });
+  return t('Llegada el {llegada} y salida el {salida}: {noches}.', { llegada: fecha(checkIn), salida: fecha(checkOut), noches: textoNumNoches(nochesEntre(checkIn, checkOut)) });
 }
 
 // «12 dic 2026 → 15 dic 2026 · 3 noches» (pie del detalle y formulario); '' sin fechas completas.
@@ -185,32 +185,33 @@ export type ContextoFechas = {
 // calendario. Devuelve el texto del problema o null. Sirve también para avisar mientras se eligen.
 export function validarFechas({ checkIn, checkOut }: FechasEstancia, contexto: ContextoFechas): string | null {
   const { hoy, availableFrom, availableTo, minNights = 1, maxNights = MAX_NOCHES, noDisponibles } = contexto;
-  if (!checkIn || !checkOut) return 'Elige las fechas de llegada y salida.';
-  if (checkIn < hoy) return 'La llegada no puede ser en el pasado.';
-  if (checkOut <= checkIn) return 'La salida debe ser posterior a la llegada.';
+  if (!checkIn || !checkOut) return t('Elige las fechas de llegada y salida.');
+  if (checkIn < hoy) return t('La llegada no puede ser en el pasado.');
+  if (checkOut <= checkIn) return t('La salida debe ser posterior a la llegada.');
   const n = nochesEntre(checkIn, checkOut);
-  if (n > MAX_NOCHES) return `Como máximo ${MAX_NOCHES} noches por estancia.`;
-  if (n < minNights) return `Este alojamiento pide como mínimo ${minNights} noches.`;
-  if (n > maxNights) return `Este alojamiento admite como máximo ${textoNumNoches(maxNights)}.`;
-  if (availableFrom && checkIn < availableFrom.slice(0, 10)) return 'Fuera de las fechas disponibles.';
-  if (availableTo && checkOut > availableTo.slice(0, 10)) return 'Fuera de las fechas disponibles.';
+  if (n > MAX_NOCHES) return t('Como máximo {n} noches por estancia.', { n: MAX_NOCHES });
+  if (n < minNights) return t('Este alojamiento pide como mínimo {n} noches.', { n: minNights });
+  if (n > maxNights) return tn(maxNights, 'Este alojamiento admite como máximo {n} noche.', 'Este alojamiento admite como máximo {n} noches.');
+  if (availableFrom && checkIn < availableFrom.slice(0, 10)) return t('Fuera de las fechas disponibles.');
+  if (availableTo && checkOut > availableTo.slice(0, 10)) return t('Fuera de las fechas disponibles.');
   const ocupadas = nochesOcupadas(checkIn, checkOut, noDisponibles ?? new Set());
   if (ocupadas.length) {
-    const cuales = ocupadas.length === 1 ? `la noche del ${fecha(ocupadas[0])}` : `${ocupadas.length} noches (desde el ${fecha(ocupadas[0])})`;
-    return `Las fechas incluyen días ocupados: ${cuales}. Elige otras.`;
+    return ocupadas.length === 1
+      ? t('Las fechas incluyen días ocupados: la noche del {fecha}. Elige otras.', { fecha: fecha(ocupadas[0]) })
+      : t('Las fechas incluyen días ocupados: {n} noches (desde el {fecha}). Elige otras.', { n: ocupadas.length, fecha: fecha(ocupadas[0]) });
   }
   return null;
 }
 
 // Motivos de POST /stays (MOTIVOS de stay.model.js), en el orden del selector.
 export const MOTIVOS: MotivoEstancia[] = ['congreso', 'rotacion', 'guardia', 'curso', 'otro'];
-export const TEXTO_MOTIVO: Record<MotivoEstancia, string> = {
-  congreso: 'Congreso',
-  rotacion: 'Rotación',
-  guardia: 'Guardia',
-  curso: 'Curso',
-  otro: 'Otro',
-};
+export const TEXTO_MOTIVO: Record<MotivoEstancia, string> = porIdioma(() => ({
+  congreso: t('Congreso'),
+  rotacion: t('Rotación'),
+  guardia: t('Guardia'),
+  curso: t('Curso'),
+  otro: t('Otro'),
+}));
 // Como maxlength de `message` en stay.model.js.
 export const MAX_MENSAJE_SOLICITUD = 1000;
 
@@ -226,9 +227,9 @@ export function validarSolicitud(
   const fallo = validarFechas(fechas, contexto);
   if (fallo) return fallo;
   const maxGuests = contexto.maxGuests ?? 10;
-  if (!Number.isInteger(form.guests) || form.guests < 1) return 'Indica cuántos huéspedes sois.';
-  if (form.guests > maxGuests) return `Este alojamiento admite hasta ${maxGuests} huéspedes.`;
-  if (form.message.trim().length > MAX_MENSAJE_SOLICITUD) return `El mensaje admite como máximo ${MAX_MENSAJE_SOLICITUD} caracteres.`;
+  if (!Number.isInteger(form.guests) || form.guests < 1) return t('Indica cuántos huéspedes sois.');
+  if (form.guests > maxGuests) return t('Este alojamiento admite hasta {n} huéspedes.', { n: maxGuests });
+  if (form.message.trim().length > MAX_MENSAJE_SOLICITUD) return t('El mensaje admite como máximo {n} caracteres.', { n: MAX_MENSAJE_SOLICITUD });
   return null;
 }
 
@@ -259,12 +260,12 @@ export function recargasTrasError(e: unknown): { calendario: boolean; perfil: bo
 // Texto propio para algunos errores de POST /stays; null = usar el de la API (mensajeDeError).
 export function mensajeErrorSolicitud(e: unknown): string | null {
   const { status, code, message } = comoError(e);
-  if (code === 'FECHAS_NO_DISPONIBLES') return 'Esas fechas acaban de ocuparse. Hemos actualizado el calendario: elige otras.';
+  if (code === 'FECHAS_NO_DISPONIBLES') return t('Esas fechas acaban de ocuparse. Hemos actualizado el calendario: elige otras.');
   if (code === 'ESTANCIA_CORTA' || code === 'ESTANCIA_LARGA') {
-    return `${message || 'Las noches no encajan con el anuncio'}. El anfitrión ha cambiado las normas: revisa las fechas.`;
+    return t('{motivo}. El anfitrión ha cambiado las normas: revisa las fechas.', { motivo: message || t('Las noches no encajan con el anuncio') });
   }
-  if (status === 404 && code !== 'EVENTO_NO_ENCONTRADO') return 'Este alojamiento ya no acepta solicitudes.';
+  if (status === 404 && code !== 'EVENTO_NO_ENCONTRADO') return t('Este alojamiento ya no acepta solicitudes.');
   return null;
 }
 
-export const AVISO_SOLICITUD_ENVIADA = 'Solicitud enviada. Te avisaremos cuando el anfitrión responda.';
+export const avisoSolicitudEnviada = (): string => t('Solicitud enviada. Te avisaremos cuando el anfitrión responda.');

@@ -2,9 +2,10 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { publicacionesService } from '../services/publicaciones';
+import { t } from '../i18n';
 import type { Publicacion, Usuario } from '../types';
 import {
-  esPublicacionNoDisponible, mensajeErrorBorrar, PUBLICACION_NO_DISPONIBLE, puedeBorrarPublicacion, puedeEditarPublicacion,
+  esPublicacionNoDisponible, mensajeErrorBorrar, puedeBorrarPublicacion, puedeEditarPublicacion, textoPublicacionNoDisponible,
 } from '../utils/publicaciones';
 
 // Menú «…» de una publicación en una lista (F5.10; sacado de HomeScreen en F5.13 para usarlo también
@@ -25,9 +26,9 @@ export function useOpcionesPublicacion(usuario: Usuario | null, quitar: (id: str
     } catch (e) {
       if (esPublicacionNoDisponible(e)) {
         quitar(p._id);
-        Alert.alert('Publicación', PUBLICACION_NO_DISPONIBLE);
+        Alert.alert(t('Publicación'), textoPublicacionNoDisponible());
       } else {
-        Alert.alert('No se pudo borrar', mensajeErrorBorrar(e));
+        Alert.alert(t('No se pudo borrar'), mensajeErrorBorrar(e));
       }
     } finally {
       setBorrando(null);
@@ -36,23 +37,23 @@ export function useOpcionesPublicacion(usuario: Usuario | null, quitar: (id: str
 
   const opciones = useCallback((p: Publicacion) => {
     const acciones: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
-    if (puedeEditarPublicacion(p, usuario)) acciones.push({ text: 'Editar el texto', onPress: () => setEditando(p) });
+    if (puedeEditarPublicacion(p, usuario)) acciones.push({ text: t('Editar el texto'), onPress: () => setEditando(p) });
     if (puedeBorrarPublicacion(p, usuario)) {
       acciones.push({
-        text: 'Borrar',
+        text: t('Borrar'),
         style: 'destructive',
         onPress: () => Alert.alert(
-          'Borrar la publicación',
-          'Se borrará con sus fotos, «me gusta» y comentarios. No se puede deshacer.',
+          t('Borrar la publicación'),
+          t('Se borrará con sus fotos, «me gusta» y comentarios. No se puede deshacer.'),
           [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Borrar', style: 'destructive', onPress: () => { borrar(p); } },
+            { text: t('Cancelar'), style: 'cancel' },
+            { text: t('Borrar'), style: 'destructive', onPress: () => { borrar(p); } },
           ],
         ),
       });
     }
-    acciones.push({ text: 'Cancelar', style: 'cancel' });
-    Alert.alert('Publicación', undefined, acciones, { cancelable: true });
+    acciones.push({ text: t('Cancelar'), style: 'cancel' });
+    Alert.alert(t('Publicación'), undefined, acciones, { cancelable: true });
   }, [usuario, borrar]);
 
   const cerrarEdicion = useCallback(() => setEditando(null), []);

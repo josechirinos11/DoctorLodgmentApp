@@ -1,3 +1,4 @@
+import { porIdioma, t, tn } from '../i18n';
 import type { FiltrosMedicos, Seguimiento } from '../types';
 
 // Seguir médicos, sus listas y el directorio de colegas (F5.12; mismos criterios que la web,
@@ -19,10 +20,10 @@ const contador = (n: unknown): number => (typeof n === 'number' && Number.isFini
 
 // Por qué no puede seguir (null si puede). La API pide email y título verificados.
 export function motivoSinSeguir(usuario: UsuarioSesion): string | null {
-  if (!usuario) return 'Inicia sesión para seguir a otros médicos.';
+  if (!usuario) return t('Inicia sesión para seguir a otros médicos.');
   // F1.05: emailVerifiedAt null = pendiente; sin el campo = cuenta anterior, que no se bloquea.
-  if (usuario.emailVerifiedAt === null) return 'Confirma tu email para poder seguir a otros médicos.';
-  if (!usuario.isActive) return 'Para seguir a otros médicos necesitas tener tu título de medicina verificado.';
+  if (usuario.emailVerifiedAt === null) return t('Confirma tu email para poder seguir a otros médicos.');
+  if (!usuario.isActive) return t('Para seguir a otros médicos necesitas tener tu título de medicina verificado.');
   return null;
 }
 
@@ -41,22 +42,22 @@ export const conRespuestaSeguir = (actual: Partial<Seguimiento> | null | undefin
   followingCount: contador(r?.followingCount ?? actual?.followingCount),
 });
 
-export const textoSeguidores = (n: unknown): string => (contador(n) === 1 ? '1 seguidor' : `${contador(n)} seguidores`);
-export const textoSeguidos = (n: unknown): string => `${contador(n)} ${contador(n) === 1 ? 'seguido' : 'seguidos'}`;
-export const textoBotonSeguir = (following: boolean): string => (following ? 'Dejar de seguir' : 'Seguir');
+export const textoSeguidores = (n: unknown): string => tn(contador(n), '1 seguidor', '{n} seguidores');
+export const textoSeguidos = (n: unknown): string => tn(contador(n), '1 seguido', '{n} seguidos');
+export const textoBotonSeguir = (following: boolean): string => (following ? t('Dejar de seguir') : t('Seguir'));
 
 // Listas de un perfil: /medicos/<id>/seguidores y /medicos/<id>/siguiendo.
 export type ListaSeguimiento = 'seguidores' | 'siguiendo';
-export const LISTAS_SEGUIMIENTO: Record<ListaSeguimiento, { texto: string }> = {
-  seguidores: { texto: 'Seguidores' },
-  siguiendo: { texto: 'Siguiendo' },
-};
+export const LISTAS_SEGUIMIENTO: Record<ListaSeguimiento, { texto: string }> = porIdioma(() => ({
+  seguidores: { texto: t('Seguidores') },
+  siguiendo: { texto: t('Siguiendo') },
+}));
 export const leerListaSeguimiento = (lista: unknown): ListaSeguimiento => (lista === 'siguiendo' ? 'siguiendo' : 'seguidores');
 
 // Texto de lista vacía según de quién es la lista.
 export function textoListaVacia(lista: ListaSeguimiento, propia: boolean): string {
-  if (lista === 'siguiendo') return propia ? 'Todavía no sigues a nadie. Busca colegas en «Médicos».' : 'Todavía no sigue a nadie.';
-  return propia ? 'Todavía no te sigue nadie.' : 'Todavía no le sigue nadie.';
+  if (lista === 'siguiendo') return propia ? t('Todavía no sigues a nadie. Busca colegas en «Médicos».') : t('Todavía no sigue a nadie.');
+  return propia ? t('Todavía no te sigue nadie.') : t('Todavía no le sigue nadie.');
 }
 
 // Filtros del directorio tal como se escriben en la pantalla.
@@ -83,7 +84,7 @@ export function consultaMedicos(form: Partial<FormMedicos>, pagina = 1): Filtros
   return salida;
 }
 export const hayFiltrosMedicos = (form: Partial<FormMedicos>): boolean => Object.keys(consultaMedicos(form)).length > 0;
-export const textoTotalMedicos = (n: unknown): string => (contador(n) === 1 ? '1 médico' : `${contador(n)} médicos`);
+export const textoTotalMedicos = (n: unknown): string => tn(contador(n), '1 médico', '{n} médicos');
 
 // Línea secundaria de una fila: especialidades (con su nombre) y lugar.
 export function lineaMedico(
@@ -102,26 +103,28 @@ export const conCambiosSeguimiento = <T extends { _id: string; following: boolea
 // ── Errores (ErrorApi de services/errores.ts, comprobado por forma para no importar nada) ──
 type ErrorConCodigo = { name?: string; message?: string; status?: number; code?: string };
 
-const mensajePor = (textos: Record<string, string>, porDefecto: string) => (error: unknown): string => {
+// Los textos van en funciones (se calculan al usarlos, en el idioma activo).
+const mensajePor = (textos: () => Record<string, string>, porDefecto: () => string) => (error: unknown): string => {
   const e = (error ?? {}) as ErrorConCodigo;
-  if (e.status === 429 && !e.code) return 'Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.';
-  if (e.code && textos[e.code]) return textos[e.code];
-  if (e.status === 404 && textos[404]) return textos[404];
-  return (e.name === 'ErrorApi' && e.message) || porDefecto;
+  if (e.status === 429 && !e.code) return t('Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.');
+  const propios = textos();
+  if (e.code && propios[e.code]) return propios[e.code];
+  if (e.status === 404 && propios[404]) return propios[404];
+  return (e.name === 'ErrorApi' && e.message) || porDefecto();
 };
 
-export const mensajeErrorSeguir = mensajePor({
-  EMAIL_NO_VERIFICADO: 'Confirma tu email para poder seguir a otros médicos.',
-  NO_VERIFICADO: 'Para seguir a otros médicos necesitas tener tu título de medicina verificado.',
-  PERFIL_NO_VERIFICADO: 'Solo se puede seguir a médicos con el título verificado.',
-  NO_PUEDES_SEGUIRTE: 'No puedes seguirte a ti mismo.',
-  DEMASIADOS_SEGUIMIENTOS: 'Has seguido a demasiados médicos en las últimas 24 horas. Inténtalo más tarde.',
-  404: 'Este perfil ya no está disponible.',
-}, 'No se pudo guardar el cambio. Inténtalo de nuevo.');
+export const mensajeErrorSeguir = mensajePor(() => ({
+  EMAIL_NO_VERIFICADO: t('Confirma tu email para poder seguir a otros médicos.'),
+  NO_VERIFICADO: t('Para seguir a otros médicos necesitas tener tu título de medicina verificado.'),
+  PERFIL_NO_VERIFICADO: t('Solo se puede seguir a médicos con el título verificado.'),
+  NO_PUEDES_SEGUIRTE: t('No puedes seguirte a ti mismo.'),
+  DEMASIADOS_SEGUIMIENTOS: t('Has seguido a demasiados médicos en las últimas 24 horas. Inténtalo más tarde.'),
+  404: t('Este perfil ya no está disponible.'),
+}), () => t('No se pudo guardar el cambio. Inténtalo de nuevo.'));
 
-export const mensajeErrorListaSeguimiento = mensajePor({
-  PAGINA_INVALIDA: 'Esa página no existe.',
-  404: 'Este perfil no existe o ya no está disponible.',
-}, 'No se pudo cargar la lista.');
+export const mensajeErrorListaSeguimiento = mensajePor(() => ({
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+  404: t('Este perfil no existe o ya no está disponible.'),
+}), () => t('No se pudo cargar la lista.'));
 
-export const mensajeErrorMedicos = mensajePor({}, 'No se pudo hacer la búsqueda.');
+export const mensajeErrorMedicos = mensajePor(() => ({}), () => t('No se pudo hacer la búsqueda.'));

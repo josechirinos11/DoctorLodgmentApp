@@ -13,8 +13,9 @@
     "eas:pruebas": "npx eas-cli build --profile preview --platform all",
     "eas:produccion": "npx eas-cli build --profile production --platform all",
     "test": "npm run test:logica && npm run test:componentes",
-    "test:logica": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"test/**/*.test.mjs\"",
-    "test:componentes": "jest --ci"
+    "test:logica": "node --experimental-strip-types --disable-warning=ExperimentalWarning --import ./test/registrar.mjs --test \"test/**/*.test.mjs\"",
+    "test:componentes": "jest --ci",
+    "i18n": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./test/registrar.mjs scripts/revisar-i18n.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^14.1.0",
@@ -39,6 +40,7 @@
     "expo-image-picker": "~16.1.4",
     "expo-linear-gradient": "~14.1.5",
     "expo-linking": "~7.1.7",
+    "expo-localization": "~16.1.6",
     "expo-location": "~18.1.6",
     "expo-navigation-bar": "~4.2.8",
     "expo-notifications": "~0.31.5",

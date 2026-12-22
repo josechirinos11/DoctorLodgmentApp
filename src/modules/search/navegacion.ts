@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
+import { t } from '../../i18n';
 import type { AlojamientoConAnfitrion } from '../../types';
 
 // Navegación desde la búsqueda (F2.09) y demás listados de alojamientos.
@@ -19,11 +20,11 @@ export function abrirAlojamiento(alojamiento: AlojamientoConAnfitrion) {
   }
   const hostId = typeof alojamiento.host === 'object' && alojamiento.host ? alojamiento.host._id : null;
   Alert.alert(
-    alojamiento.title || 'Alojamiento',
-    'Muy pronto podrás ver aquí el detalle del alojamiento y solicitar la estancia. Mientras tanto, puedes ver el perfil del anfitrión.',
+    alojamiento.title || t('Alojamiento'),
+    t('Muy pronto podrás ver aquí el detalle del alojamiento y solicitar la estancia. Mientras tanto, puedes ver el perfil del anfitrión.'),
     [
-      { text: 'Cerrar', style: 'cancel' },
-      ...(hostId ? [{ text: 'Ver anfitrión', onPress: () => abrirAnfitrion(hostId) }] : []),
+      { text: t('Cerrar'), style: 'cancel' },
+      ...(hostId ? [{ text: t('Ver anfitrión'), onPress: () => abrirAnfitrion(hostId) }] : []),
     ],
   );
 }

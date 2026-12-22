@@ -12,9 +12,10 @@ import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { perfilesService } from '../../../services/perfiles';
+import { t } from '../../../i18n';
 import type { MedicoSeguimiento, PerfilPublico, Seguimiento } from '../../../types';
 import { nombreCompleto } from '../../../utils/perfil';
-import { esPerfilNoDisponible, idDeRuta, PERFIL_NO_DISPONIBLE, TEXTO_NO_DISPONIBLE } from '../../../utils/perfilPublico';
+import { esPerfilNoDisponible, idDeRuta, textoNoDisponible, textoPerfilNoDisponible } from '../../../utils/perfilPublico';
 import {
   conCambiosSeguimiento, LISTAS_SEGUIMIENTO, type ListaSeguimiento, mensajeErrorListaSeguimiento, textoListaVacia, textoSeguidores,
   textoSeguidos,
@@ -78,10 +79,10 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
   const filas = useListaPaginada<MedicoSeguimiento>({
     clave: `${id}:${lista}`,
     cargar: (pagina, signal) => (lista === 'siguiendo' ? perfilesService.seguidos(id ?? '', pagina, signal) : perfilesService.seguidores(id ?? '', pagina, signal)),
-    problema: id ? null : TEXTO_NO_DISPONIBLE,
+    problema: id ? null : textoNoDisponible(),
     mensaje: (e) => mensajeErrorListaSeguimiento(e),
-    textoError: 'No se pudo cargar la lista.',
-    textoErrorMas: 'No se pudieron cargar más médicos.',
+    textoError: t('No se pudo cargar la lista.'),
+    textoErrorMas: t('No se pudieron cargar más médicos.'),
   });
 
   const propia = Boolean(id && user?._id === id);
@@ -106,7 +107,7 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
     ({ item }: { item: MedicoSeguimiento }) => (
       <FilaMedico usuario={item} catalogo={catalogo} alAbrir={abrirMedico}>
         {item._id === user?._id ? (
-          <Text style={styles.chipTu}>Tú</Text>
+          <Text style={styles.chipTu}>{t('Tú')}</Text>
         ) : (
           <BotonSeguir perfil={item} estado={{ following: item.following }} alCambiar={alCambiar(item._id)} compacto />
         )}
@@ -124,15 +125,15 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        <Encabezado titulo={PERFIL_NO_DISPONIBLE} />
-        <Estado icono="person-remove-outline" titulo={PERFIL_NO_DISPONIBLE} texto={TEXTO_NO_DISPONIBLE} />
+        <Encabezado titulo={textoPerfilNoDisponible()} />
+        <Estado icono="person-remove-outline" titulo={textoPerfilNoDisponible()} texto={textoNoDisponible()} />
       </View>
     );
   }
 
   const perfil = cabecera.estado === 'listo' ? cabecera.perfil : null;
   const seguimiento = perfil?.seguimiento;
-  const nombre = perfil ? nombreCompleto(perfil.usuario) || 'Médico sin nombre' : 'Médico';
+  const nombre = perfil ? nombreCompleto(perfil.usuario) || t('Médico sin nombre') : t('Médico');
   const contadores: Record<ListaSeguimiento, string> = {
     seguidores: seguimiento ? textoSeguidores(seguimiento.followersCount) : '',
     siguiendo: seguimiento ? textoSeguidos(seguimiento.followingCount) : '',
@@ -144,15 +145,15 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
   const { datos, cargando, error } = filas;
 
   let vacio: React.ReactElement | null = null;
-  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo="Cargando…" cargando />;
+  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo={t('Cargando…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudo cargar la lista" texto={error} accion={{ texto: 'Reintentar', onPress: filas.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar la lista')} texto={error} accion={{ texto: t('Reintentar'), onPress: filas.reintentar }} />;
   } else if (datos) {
     vacio = (
       <Estado
         icono="people-outline"
         titulo={textoListaVacia(lista, propia)}
-        accion={propia && lista === 'siguiendo' ? { texto: 'Buscar médicos', onPress: () => abrirMedicos() } : undefined}
+        accion={propia && lista === 'siguiendo' ? { texto: t('Buscar médicos'), onPress: () => abrirMedicos() } : undefined}
       />
     );
   }
@@ -163,7 +164,7 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
       <Encabezado titulo={nombre} />
       {cabecera.estado === 'cargando' ? <ActivityIndicator style={styles.cargandoCabecera} color={Colors.primary} /> : null}
       {cabecera.estado === 'error' ? <Text style={estilosLista.errorBarra}>{cabecera.mensaje}</Text> : null}
-      <Text style={styles.sub}>{propia ? 'Quién te sigue y a quién sigues.' : 'Quién le sigue y a quién sigue.'}</Text>
+      <Text style={styles.sub}>{propia ? t('Quién te sigue y a quién sigues.') : t('Quién le sigue y a quién sigue.')}</Text>
 
       <View style={styles.pestanas} accessibilityRole="tablist">
         {(Object.keys(LISTAS_SEGUIMIENTO) as ListaSeguimiento[]).map((l) => {
@@ -198,7 +199,7 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
             errorMas={filas.errorMas}
             alReintentar={() => filas.pedirMas(true)}
             fin={Boolean(datos && datos.pagina >= datos.paginas && resultados.length > 0 && datos.paginas > 1)}
-            textoFin="No hay más médicos."
+            textoFin={t('No hay más médicos.')}
           />
         }
         contentContainerStyle={[estilosLista.contenido, { paddingBottom: insets.bottom + 24 }, cargando && datos ? estilosLista.recargando : null]}
@@ -212,7 +213,7 @@ const FollowListScreen = ({ lista: listaInicial }: { lista: ListaSeguimiento }) 
 
 const Encabezado = ({ titulo }: { titulo: string }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">{titulo}</Text>

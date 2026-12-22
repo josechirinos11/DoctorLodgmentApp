@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Image, PixelRatio, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import type { AlojamientoConAnfitrion } from '../types';
 import { textoDistancia } from '../utils/busqueda';
 import { miniatura } from '../utils/galeria';
@@ -37,12 +38,12 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
     : null;
   const tipo = textoTipoAlojamiento(a.type);
   const lugar = lugarDe(a);
-  const detalles = [textoHuespedes(a.maxGuests) && `Hasta ${textoHuespedes(a.maxGuests)}`, distancia ?? textoDistancia(a.distanceKm)].filter(Boolean).join(' · ');
+  const detalles = [textoHuespedes(a.maxGuests) && t('Hasta {huespedes}', { huespedes: textoHuespedes(a.maxGuests) }), distancia ?? textoDistancia(a.distanceKm)].filter(Boolean).join(' · ');
   const host = typeof a.host === 'object' && a.host ? a.host : null;
-  const anfitrion = host ? nombreCompleto(host) || 'Médico sin nombre' : '';
+  const anfitrion = host ? nombreCompleto(host) || t('Médico sin nombre') : '';
 
   const medias = mediasAlojamiento(a.rating);
-  const etiqueta = [a.title, tipo, medias && `Valoración ${medias.texto}`, lugar, detalles, anfitrion && `Anfitrión: ${anfitrion}`].filter(Boolean).join('. ');
+  const etiqueta = [a.title, tipo, medias && t('Valoración {valoracion}', { valoracion: medias.texto }), lugar, detalles, anfitrion && t('Anfitrión: {nombre}', { nombre: anfitrion })].filter(Boolean).join('. ');
 
   return (
     <View style={[styles.tarjeta, compacta && styles.tarjetaCompacta]}>
@@ -52,7 +53,7 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={etiqueta}
-        accessibilityHint="Abre el alojamiento"
+        accessibilityHint={t('Abre el alojamiento')}
       >
         {url ? (
           <Image source={{ uri: url }} style={[styles.foto, { width: compacta ? LADO_COMPACTA : '100%', height: altoFoto }, compacta && styles.fotoCompacta]} />
@@ -85,11 +86,11 @@ const TarjetaAlojamiento = ({ alojamiento: a, ancho, alAbrir, alAbrirAnfitrion, 
           onPress={alAbrirAnfitrion ? () => alAbrirAnfitrion(host._id) : undefined}
           disabled={!alAbrirAnfitrion}
           accessibilityRole="button"
-          accessibilityLabel={`Ver el perfil de ${anfitrion}, anfitrión`}
+          accessibilityLabel={t('Ver el perfil de {nombre}, anfitrión', { nombre: anfitrion })}
         >
           <AvatarUsuario usuario={host} tamano={30} />
           <Text style={styles.anfitrionNombre} numberOfLines={1}>{anfitrion}</Text>
-          {host.isActive ? <Ionicons name="shield-checkmark" size={15} color={Colors.primaryDark} accessibilityLabel="Título verificado" /> : null}
+          {host.isActive ? <Ionicons name="shield-checkmark" size={15} color={Colors.primaryDark} accessibilityLabel={t('Título verificado')} /> : null}
         </TouchableOpacity>
       ) : null}
     </View>

@@ -4,6 +4,7 @@ import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
 import { ubicacionActual } from '../hooks/ubicacionActual';
+import { t } from '../i18n';
 import type { Lugar } from '../types';
 import { mismoPunto, type Punto, redondearPunto, textoPunto } from '../utils/anfitrion';
 import BuscadorLugar from './BuscadorLugar';
@@ -29,16 +30,16 @@ export type TextosUbicacion = {
   mapa?: { fijo: string; editable: string }; // etiquetas de accesibilidad del mapa
 };
 
-const TEXTOS_ALOJAMIENTO: TextosUbicacion = {
-  etiqueta: 'Ubicación en el mapa',
-  info: 'Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de '
-    + 'unos 600 m); el punto exacto y la dirección solo los ve el huésped con la estancia confirmada.',
+// Funciones (no constantes): los textos salen en el idioma activo (F9.11).
+const textosAlojamiento = (): TextosUbicacion => ({
+  etiqueta: t('Ubicación en el mapa'),
+  info: t('Solo tú ves el punto exacto. En la búsqueda y en el anuncio los demás solo verán una zona aproximada (un círculo de unos 600 m); el punto exacto y la dirección solo los ve el huésped con la estancia confirmada.'),
   iconoInfo: 'eye-off-outline',
-  sinPunto: 'Sin ubicación: el alojamiento sale al buscar por ciudad, pero no en el mapa ni al buscar cerca de un sitio.',
-  tituloModal: 'Ubicación exacta',
-  placeholder: 'Busca la dirección o un lugar cercano…',
-  quitar: 'Quitar ubicación',
-};
+  sinPunto: t('Sin ubicación: el alojamiento sale al buscar por ciudad, pero no en el mapa ni al buscar cerca de un sitio.'),
+  tituloModal: t('Ubicación exacta'),
+  placeholder: t('Busca la dirección o un lugar cercano…'),
+  quitar: t('Quitar ubicación'),
+});
 
 type Props = {
   valor: Punto | null; // la del formulario
@@ -52,13 +53,14 @@ type Props = {
   alElegirLugar?: (lugar: Lugar) => void;
 };
 
-const TEXTO_SIN_POSICION = {
-  permiso: 'Para usar tu ubicación, permite que DoctorLodgment acceda a ella. También puedes buscar la dirección o tocar el mapa.',
-  servicio: 'La ubicación del teléfono está desactivada. Actívala, busca la dirección o toca el mapa.',
-  fallo: 'No se pudo saber dónde estás. Inténtalo de nuevo, busca la dirección o toca el mapa.',
-} as const;
+const textoSinPosicion = (motivo: 'permiso' | 'servicio' | 'fallo'): string => ({
+  permiso: t('Para usar tu ubicación, permite que DoctorLodgment acceda a ella. También puedes buscar la dirección o tocar el mapa.'),
+  servicio: t('La ubicación del teléfono está desactivada. Actívala, busca la dirección o toca el mapa.'),
+  fallo: t('No se pudo saber dónde estás. Inténtalo de nuevo, busca la dirección o toca el mapa.'),
+})[motivo];
 
-const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_ALOJAMIENTO, nota, alElegirLugar }: Props) => {
+const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos: propios, nota, alElegirLugar }: Props) => {
+  const textos = propios ?? textosAlojamiento();
   const [abierto, setAbierto] = useState(false);
   const [borrador, setBorrador] = useState<Punto | null>(null);
   const [lugar, setLugar] = useState<Lugar | null>(null);
@@ -88,7 +90,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
     const r = await ubicacionActual();
     setLocalizando(false);
     if (r.ok) poner(r);
-    else setAviso(TEXTO_SIN_POSICION[r.motivo]);
+    else setAviso(textoSinPosicion(r.motivo));
   };
 
   const usar = () => {
@@ -104,10 +106,10 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
       onPress={miUbicacion}
       disabled={localizando}
       accessibilityRole="button"
-      accessibilityLabel="Usar mi ubicación actual"
+      accessibilityLabel={t('Usar mi ubicación actual')}
     >
       {localizando ? <ActivityIndicator size="small" color={Colors.primaryDark} /> : <Ionicons name="locate" size={20} color={Colors.primaryDark} />}
-      <Text style={styles.botonUbicacionTexto}>Mi ubicación</Text>
+      <Text style={styles.botonUbicacionTexto}>{t('Mi ubicación')}</Text>
     </TouchableOpacity>
   );
 
@@ -127,16 +129,16 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
       ) : null}
 
       <Text style={styles.ayuda} accessibilityLiveRegion="polite">
-        {nota ?? (valor ? `Punto marcado: ${textoPunto(valor)}.` : textos.sinPunto)}
-        {nota !== undefined || !pendiente ? '' : valor
-          ? ` Guarda los cambios para actualizar la zona pública${zona ? ' (círculo discontinuo)' : ''}.`
-          : ' Guarda los cambios para quitarla también de la búsqueda.'}
+        {nota ?? (valor ? t('Punto marcado: {punto}.', { punto: textoPunto(valor) }) : textos.sinPunto)}
+        {nota !== undefined || !pendiente ? '' : ` ${valor
+          ? (zona ? t('Guarda los cambios para actualizar la zona pública (círculo discontinuo).') : t('Guarda los cambios para actualizar la zona pública.'))
+          : t('Guarda los cambios para quitarla también de la búsqueda.')}`}
       </Text>
 
       <View style={styles.botones}>
         <TouchableOpacity style={styles.botonPrincipal} onPress={abrir} accessibilityRole="button">
           <Ionicons name="location-outline" size={18} color={Colors.textLight} />
-          <Text style={styles.botonPrincipalTexto}>{valor ? 'Cambiar en el mapa' : 'Marcar en el mapa'}</Text>
+          <Text style={styles.botonPrincipalTexto}>{valor ? t('Cambiar en el mapa') : t('Marcar en el mapa')}</Text>
         </TouchableOpacity>
         {valor ? (
           <TouchableOpacity style={styles.botonSecundario} onPress={() => alCambiar(null)} accessibilityRole="button">
@@ -148,7 +150,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
       <Modal visible={abierto} animationType="slide" onRequestClose={() => setAbierto(false)}>
         <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
           <View style={styles.cabecera}>
-            <TouchableOpacity onPress={() => setAbierto(false)} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar sin cambiar">
+            <TouchableOpacity onPress={() => setAbierto(false)} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar sin cambiar')}>
               <Ionicons name="close" size={26} color={Colors.text} />
             </TouchableOpacity>
             <Text style={styles.titulo}>{textos.tituloModal}</Text>
@@ -178,12 +180,12 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
           <View style={styles.pie}>
             <Text style={styles.ayuda} accessibilityLiveRegion="polite">
               {borrador
-                ? `Punto: ${textoPunto(borrador)}. Arrastra la chincheta o toca el mapa para ajustarlo.`
-                : 'Busca la dirección, usa tu ubicación o toca el mapa para poner la chincheta.'}
+                ? t('Punto: {punto}. Arrastra la chincheta o toca el mapa para ajustarlo.', { punto: textoPunto(borrador) })
+                : t('Busca la dirección, usa tu ubicación o toca el mapa para poner la chincheta.')}
             </Text>
             <View style={styles.botones}>
               <TouchableOpacity style={styles.botonSecundario} onPress={() => setAbierto(false)} accessibilityRole="button">
-                <Text style={styles.botonSecundarioTexto}>Cancelar</Text>
+                <Text style={styles.botonSecundarioTexto}>{t('Cancelar')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.botonPrincipal, !borrador && styles.inactivo]}
@@ -191,7 +193,7 @@ const SelectorUbicacion = ({ valor, guardada, zona, alCambiar, textos = TEXTOS_A
                 disabled={!borrador}
                 accessibilityRole="button"
               >
-                <Text style={styles.botonPrincipalTexto}>Usar este punto</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Usar este punto')}</Text>
               </TouchableOpacity>
             </View>
           </View>

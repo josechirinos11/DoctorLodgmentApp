@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../constants/Colors';
 import { useAuth } from '../../context/AuthContext';
 import { useInfoLegal } from '../../hooks/useInfoLegal';
+import { t } from '../../i18n';
 import {
   documentosPendientes, esVersionCambiada, mensajeErrorLegal, necesitaAceptarLegal, validarAceptacionLegal, versionesAceptadas,
 } from '../../utils/legal';
@@ -72,14 +73,14 @@ function AceptarLegal() {
         <View style={styles.logo}>
           <Image source={require('../../../assets/images/marca/monograma.png')} style={styles.monograma} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
-        <Text style={styles.antetitulo}>{nuevos ? 'Antes de seguir' : 'Hemos actualizado nuestros textos'}</Text>
+        <Text style={styles.antetitulo}>{nuevos ? t('Antes de seguir') : t('Hemos actualizado nuestros textos')}</Text>
         <Text style={styles.titulo} accessibilityRole="header">
-          {nuevos ? 'Acepta los términos y la privacidad' : 'Revisa los cambios'}
+          {nuevos ? t('Acepta los términos y la privacidad') : t('Revisa los cambios')}
         </Text>
         <Text style={styles.sub}>
           {nuevos
-            ? 'Para seguir usando DoctorLodgment necesitamos que leas y aceptes estos documentos.'
-            : 'Hemos cambiado algunos documentos legales. Léelos y acéptalos para seguir usando DoctorLodgment.'}
+            ? t('Para seguir usando DoctorLodgment necesitamos que leas y aceptes estos documentos.')
+            : t('Hemos cambiado algunos documentos legales. Léelos y acéptalos para seguir usando DoctorLodgment.')}
         </Text>
 
         {pendientes.map((d) => (
@@ -87,7 +88,7 @@ function AceptarLegal() {
             <Ionicons name="shield-checkmark-outline" size={22} color={Colors.primaryDark} />
             <View style={styles.flex}>
               <Text style={styles.documentoTitulo}>{d.titulo}</Text>
-              {d.version ? <Text style={styles.pequeno}>{`Versión ${d.version}${d.nuevo ? '' : ' (nueva)'}`}</Text> : null}
+              {d.version ? <Text style={styles.pequeno}>{d.nuevo ? t('Versión {version}', { version: d.version }) : t('Versión {version} (nueva)', { version: d.version })}</Text> : null}
             </View>
             <Ionicons name="open-outline" size={18} color={Colors.textSecondary} />
           </TouchableOpacity>
@@ -96,8 +97,8 @@ function AceptarLegal() {
         <CasillaLegal info={legal.info} marcada={acepta} alCambiar={(v) => { setAcepta(v); setError(null); }} desactivada={enviando} />
         {legal.error && !versionesAceptadas(legal.info) ? (
           <Text style={styles.pequeno}>
-            No se pudieron cargar los textos legales.{' '}
-            <Text style={styles.enlace} onPress={() => legal.recargar()}>Reintentar</Text>
+            {`${t('No se pudieron cargar los textos legales.')} `}
+            <Text style={styles.enlace} onPress={() => legal.recargar()}>{t('Reintentar')}</Text>
           </Text>
         ) : null}
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
@@ -109,10 +110,10 @@ function AceptarLegal() {
           accessibilityRole="button"
           accessibilityState={{ busy: enviando }}
         >
-          {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>Aceptar y continuar</Text>}
+          {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>{t('Aceptar y continuar')}</Text>}
         </TouchableOpacity>
         <TouchableOpacity style={styles.salir} onPress={salir} disabled={enviando} accessibilityRole="button">
-          <Text style={styles.salirTexto}>Cerrar sesión</Text>
+          <Text style={styles.salirTexto}>{t('Cerrar sesión')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

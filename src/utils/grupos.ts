@@ -1,7 +1,9 @@
+import { mesLargo, t, tn } from '../i18n';
 import type { FiltrosGrupos } from '../types';
+import { nombreGrupo } from './publicaciones';
 
 // Grupos por especialidad (F5.13; mismos criterios que la web, src/logica/grupos.js de F5.09). Lógica
-// pura, sin imports de valores: se prueba con `npm test`.
+// pura: se prueba con `npm test`. Textos con t() (F9.11).
 // API (F5.04): GET /groups?mine=&q=&specialty=&page= (20 por página, orden del catálogo) y
 // GET /groups/:id → grupo con membersCount, member, memberSince y suggested; POST|DELETE
 // /groups/:id/membership → { member, membersCount }; GET /groups/:id/members|posts?page=.
@@ -35,9 +37,8 @@ type GrupoBase = {
 
 const contador = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
-// Nombre del grupo en el idioma de la app (español; si no, inglés). Igual que en utils/publicaciones.ts.
-export const nombreGrupo = (grupo: { name?: { es?: string; en?: string } } | null | undefined): string =>
-  grupo?.name?.es || grupo?.name?.en || 'Grupo';
+// Nombre del grupo en el idioma de la app (si falta, el del otro idioma): el de utils/publicaciones.ts.
+export { nombreGrupo };
 
 // Filtros del listado tal como se escriben en la pantalla.
 export type FormGrupos = { q: string; specialty: string; mine: boolean };
@@ -61,25 +62,24 @@ export const esSoloMios = (valor: unknown): boolean => {
   return v === '1' || v === 'true' || v === true;
 };
 
-export const textoMiembros = (n: unknown): string => (contador(n) === 1 ? '1 miembro' : `${contador(n)} miembros`);
-export const textoTotalGrupos = (n: unknown): string => (contador(n) === 1 ? '1 grupo' : `${contador(n)} grupos`);
+export const textoMiembros = (n: unknown): string => tn(contador(n), '1 miembro', '{n} miembros');
+export const textoTotalGrupos = (n: unknown): string => tn(contador(n), '1 grupo', '{n} grupos');
 // En las filas (compacto) «Salir», para dejar sitio a nombres largos como el de Dermatología.
-export const textoBotonGrupo = (member: boolean, compacto = false): string => (member ? (compacto ? 'Salir' : 'Salir del grupo') : 'Unirme');
+export const textoBotonGrupo = (member: boolean, compacto = false): string => (member ? (compacto ? t('Salir') : t('Salir del grupo')) : t('Unirme'));
 
 // «Miembro desde el 3 de diciembre de 2026» (sin Intl: Hermes no lo tiene completo; hora local).
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export function textoMiembroDesde(iso: string | null | undefined): string {
   const d = new Date(iso ?? '');
-  if (!iso || Number.isNaN(d.getTime())) return 'Eres miembro';
-  return `Miembro desde el ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  if (!iso || Number.isNaN(d.getTime())) return t('Eres miembro');
+  return t('Miembro desde el {dia} de {mes} de {anio}', { dia: d.getDate(), mes: mesLargo(d.getMonth()), anio: d.getFullYear() });
 }
 
 // Por qué no puede unirse (null si puede). La API pide email y título verificados; salir, siempre.
 export function motivoSinUnirse(usuario: UsuarioSesion): string | null {
-  if (!usuario) return 'Inicia sesión para unirte a grupos.';
+  if (!usuario) return t('Inicia sesión para unirte a grupos.');
   // F1.05: emailVerifiedAt null = pendiente; sin el campo = cuenta anterior, que no se bloquea.
-  if (usuario.emailVerifiedAt === null) return 'Confirma tu email para unirte a grupos.';
-  if (!usuario.isActive) return 'Para unirte a grupos necesitas tener tu título de medicina verificado.';
+  if (usuario.emailVerifiedAt === null) return t('Confirma tu email para unirte a grupos.');
+  if (!usuario.isActive) return t('Para unirte a grupos necesitas tener tu título de medicina verificado.');
   return null;
 }
 
@@ -117,9 +117,9 @@ export const puedePublicarEnGrupo = (grupo: GrupoBase | null | undefined, usuari
 // Texto en lugar del botón de publicar del grupo (null si puede publicar).
 export function motivoSinPublicarEnGrupo(grupo: GrupoBase | null | undefined, usuario: UsuarioSesion): string | null {
   if (!grupo) return null;
-  if (grupo.isActive === false) return 'Este grupo está desactivado: no admite miembros ni publicaciones nuevas.';
+  if (grupo.isActive === false) return t('Este grupo está desactivado: no admite miembros ni publicaciones nuevas.');
   if (puedePublicarEnGrupo(grupo, usuario)) return null;
-  return motivoSinUnirse(usuario) ?? 'Únete al grupo para publicar en él.';
+  return motivoSinUnirse(usuario) ?? t('Únete al grupo para publicar en él.');
 }
 
 // Sugeridos: los de mis especialidades (una consulta por especialidad) a los que no pertenezco, sin repetir.
@@ -161,41 +161,45 @@ export const esDelGrupo = (publicacion: { group?: { _id?: string } | null } | nu
 // ── Errores (ErrorApi de services/errores.ts, comprobado por forma para no importar nada) ──
 type ErrorConCodigo = { name?: string; message?: string; status?: number; code?: string };
 
-const mensajePor = (textos: Record<string, string>, porDefecto: string) => (error: unknown): string => {
+// Los textos van en funciones (se calculan al usarlos, en el idioma activo).
+const mensajePor = (textos: () => Record<string, string>, porDefecto: () => string) => (error: unknown): string => {
   const e = (error ?? {}) as ErrorConCodigo;
-  if (e.status === 429 && !e.code) return 'Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.';
-  if (e.code && textos[e.code]) return textos[e.code];
-  if ((e.status === 404 || e.status === 400) && textos[404]) return textos[404];
-  return (e.name === 'ErrorApi' && e.message) || porDefecto;
+  if (e.status === 429 && !e.code) return t('Demasiadas peticiones seguidas. Espera un momento e inténtalo de nuevo.');
+  const propios = textos();
+  if (e.code && propios[e.code]) return propios[e.code];
+  if ((e.status === 404 || e.status === 400) && propios[404]) return propios[404];
+  return (e.name === 'ErrorApi' && e.message) || porDefecto();
 };
 
-export const mensajeErrorMembresia = mensajePor({
-  EMAIL_NO_VERIFICADO: 'Confirma tu email para unirte a grupos.',
-  NO_VERIFICADO: 'Para unirte a grupos necesitas tener tu título de medicina verificado.',
-  GRUPO_INACTIVO: 'Este grupo ya no admite miembros nuevos.',
-  GRUPO_PRIVADO: 'Este grupo es privado.',
-  404: 'Este grupo ya no está disponible.',
-}, 'No se pudo guardar el cambio. Inténtalo de nuevo.');
+export const mensajeErrorMembresia = mensajePor(() => ({
+  EMAIL_NO_VERIFICADO: t('Confirma tu email para unirte a grupos.'),
+  NO_VERIFICADO: t('Para unirte a grupos necesitas tener tu título de medicina verificado.'),
+  GRUPO_INACTIVO: t('Este grupo ya no admite miembros nuevos.'),
+  GRUPO_PRIVADO: t('Este grupo es privado.'),
+  404: t('Este grupo ya no está disponible.'),
+}), () => t('No se pudo guardar el cambio. Inténtalo de nuevo.'));
 
-export const mensajeErrorGrupos = mensajePor({
-  PAGINA_INVALIDA: 'Esa página no existe.',
-  FILTRO_INVALIDO: 'Revisa los filtros de la búsqueda.',
-}, 'No se pudieron cargar los grupos.');
+export const mensajeErrorGrupos = mensajePor(() => ({
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+  FILTRO_INVALIDO: t('Revisa los filtros de la búsqueda.'),
+}), () => t('No se pudieron cargar los grupos.'));
 
-export const GRUPO_NO_DISPONIBLE = 'Este grupo no existe o ya no está disponible.';
-export const mensajeErrorGrupo = mensajePor({ 404: GRUPO_NO_DISPONIBLE }, 'No se pudo cargar el grupo.');
+// Texto en español (clave); en pantalla, `textoGrupoNoDisponible()` (traducido).
+export const GRUPO_NO_DISPONIBLE = 'Este grupo no existe o ya no está disponible.'; // i18n-ignorar
+export const textoGrupoNoDisponible = (): string => t('Este grupo no existe o ya no está disponible.');
+export const mensajeErrorGrupo = mensajePor(() => ({ 404: textoGrupoNoDisponible() }), () => t('No se pudo cargar el grupo.'));
 export const esGrupoNoDisponible = (error: unknown): boolean => {
   const s = (error as ErrorConCodigo | null)?.status;
   return s === 404 || s === 400;
 };
 
-export const mensajeErrorMiembros = mensajePor({
-  SOLO_MIEMBROS: 'Solo los miembros pueden ver quién está en este grupo.',
-  404: 'Este grupo ya no está disponible.',
-}, 'No se pudieron cargar los miembros.');
+export const mensajeErrorMiembros = mensajePor(() => ({
+  SOLO_MIEMBROS: t('Solo los miembros pueden ver quién está en este grupo.'),
+  404: t('Este grupo ya no está disponible.'),
+}), () => t('No se pudieron cargar los miembros.'));
 
-export const mensajeErrorPublicacionesGrupo = mensajePor({
-  SOLO_MIEMBROS: 'Solo los miembros pueden ver lo que se publica en este grupo.',
-  PAGINA_INVALIDA: 'Esa página no existe.',
-  404: 'Este grupo ya no está disponible.',
-}, 'No se pudieron cargar las publicaciones.');
+export const mensajeErrorPublicacionesGrupo = mensajePor(() => ({
+  SOLO_MIEMBROS: t('Solo los miembros pueden ver lo que se publica en este grupo.'),
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+  404: t('Este grupo ya no está disponible.'),
+}), () => t('No se pudieron cargar las publicaciones.'));

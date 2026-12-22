@@ -241,3 +241,20 @@ test('mensajes de error por code', () => {
   assert.equal(esPublicacionNoDisponible(errorApi(404)), true);
   assert.equal(esPublicacionNoDisponible(errorApi(403)), false);
 });
+
+test('en inglés (F9.11): fechas, plurales, nombre del grupo y errores', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  const ahora = new Date(2026, 5, 15, 12);
+  assert.equal(fechaPublicacion(new Date(2026, 5, 15, 11, 55).toISOString(), ahora), '5 min ago');
+  assert.equal(fechaPublicacion(new Date(2026, 5, 14, 11).toISOString(), ahora), 'yesterday');
+  assert.equal(fechaPublicacion(new Date(2026, 0, 3, 12).toISOString(), ahora), '3 Jan');
+  assert.equal(fechaPublicacion(new Date(2025, 11, 3, 12).toISOString(), ahora), '3 Dec 2025');
+  assert.equal(textoBotonComentarios({ commentsCount: 1 }), '1 comment');
+  assert.equal(textoBotonComentarios({ commentsCount: 3 }), '3 comments');
+  assert.equal(nombreGrupo({ name: { es: 'Cardiología', en: 'Cardiology' } }), 'Cardiology');
+  assert.equal(nombreGrupo({ name: { es: 'Cardiología', en: '' } }), 'Cardiología');
+  assert.equal(mensajeErrorPublicar(errorApi(400, 'DEMASIADAS_IMAGENES')), `You can add at most ${MAX_IMAGENES_PUBLICACION} photos.`);
+  assert.equal(motivoSinPublicar(null), 'Log in to post.');
+});

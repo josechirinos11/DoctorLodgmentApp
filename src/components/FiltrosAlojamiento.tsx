@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t, tn } from '../i18n';
 import { SERVICIOS, TIPOS_ALOJAMIENTO } from '../types';
 import { alternar, type Busqueda, MAX_HUESPEDES, type Orden, RADIOS_KM, TEXTO_SERVICIO } from '../utils/busqueda';
 import { textoTipoAlojamiento } from '../utils/perfilPublico';
@@ -55,60 +56,60 @@ const FiltrosAlojamiento = ({ visible, valor, cerca, alCerrar, alAplicar }: Prop
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <View style={styles.cabecera}>
-          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.titulo}>Filtros</Text>
+          <Text style={styles.titulo}>{t('Filtros')}</Text>
           <TouchableOpacity onPress={() => setF((x) => ({ ...x, ...VACIOS }))} style={styles.limpiar} accessibilityRole="button">
-            <Text style={styles.limpiarTexto}>Limpiar</Text>
+            <Text style={styles.limpiarTexto}>{t('Limpiar')}</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={styles.contenido}>
           <View style={styles.grupo}>
-            <Text style={styles.grupoTitulo} accessibilityRole="header">Huéspedes</Text>
+            <Text style={styles.grupoTitulo} accessibilityRole="header">{t('Huéspedes')}</Text>
             <View style={styles.contador}>
               <TouchableOpacity
                 style={[styles.redondo, f.guests === 0 && styles.inactivo]}
                 onPress={() => huespedes(-1)}
                 disabled={f.guests === 0}
                 accessibilityRole="button"
-                accessibilityLabel="Un huésped menos"
+                accessibilityLabel={t('Un huésped menos')}
               >
                 <Ionicons name="remove" size={22} color={Colors.text} />
               </TouchableOpacity>
               <Text style={styles.contadorTexto} accessibilityLiveRegion="polite">
-                {f.guests === 0 ? 'Cualquiera' : `${f.guests} huésped${f.guests === 1 ? '' : 'es'}`}
+                {f.guests === 0 ? t('Cualquiera') : tn(f.guests, '1 huésped', '{n} huéspedes')}
               </Text>
               <TouchableOpacity
                 style={[styles.redondo, f.guests >= MAX_HUESPEDES && styles.inactivo]}
                 onPress={() => huespedes(1)}
                 disabled={f.guests >= MAX_HUESPEDES}
                 accessibilityRole="button"
-                accessibilityLabel="Un huésped más"
+                accessibilityLabel={t('Un huésped más')}
               >
                 <Ionicons name="add" size={22} color={Colors.text} />
               </TouchableOpacity>
             </View>
           </View>
 
-          <Grupo titulo="Tipo de alojamiento" ayuda="Que sea de alguno de los tipos marcados.">
-            {TIPOS_ALOJAMIENTO.map((t) => (
-              <Chip key={t} texto={textoTipoAlojamiento(t)} activo={f.tipos.includes(t)} onPress={() => setF((x) => ({ ...x, tipos: alternar(x.tipos, t) }))} />
+          <Grupo titulo={t('Tipo de alojamiento')} ayuda={t('Que sea de alguno de los tipos marcados.')}>
+            {TIPOS_ALOJAMIENTO.map((tipo) => (
+              <Chip key={tipo} texto={textoTipoAlojamiento(tipo)} activo={f.tipos.includes(tipo)} onPress={() => setF((x) => ({ ...x, tipos: alternar(x.tipos, tipo) }))} />
             ))}
           </Grupo>
 
-          <Grupo titulo="Servicios" ayuda="Que tenga todos los marcados.">
+          <Grupo titulo={t('Servicios')} ayuda={t('Que tenga todos los marcados.')}>
             {SERVICIOS.map((s) => (
               <Chip key={s} texto={TEXTO_SERVICIO[s]} activo={f.servicios.includes(s)} onPress={() => setF((x) => ({ ...x, servicios: alternar(x.servicios, s) }))} />
             ))}
           </Grupo>
 
-          <Grupo titulo="Valoración media mínima" ayuda="Los alojamientos sin valoraciones no salen con este filtro.">
+          <Grupo titulo={t('Valoración media mínima')} ayuda={t('Los alojamientos sin valoraciones no salen con este filtro.')}>
             {[0, ...MINIMOS_VALORACION].map((v) => (
               <Chip
                 key={v}
-                texto={v === 0 ? 'Cualquiera' : textoMinimo(v)}
+                texto={v === 0 ? t('Cualquiera') : textoMinimo(v)}
                 activo={(f.valoracion ?? 0) === v}
                 onPress={() => setF((x) => ({ ...x, valoracion: v }))}
               />
@@ -117,16 +118,16 @@ const FiltrosAlojamiento = ({ visible, valor, cerca, alCerrar, alAplicar }: Prop
 
           {cerca ? (
             <>
-              <Grupo titulo="Distancia" ayuda="Desde tu ubicación hasta la zona aproximada del alojamiento.">
+              <Grupo titulo={t('Distancia')} ayuda={t('Desde tu ubicación hasta la zona aproximada del alojamiento.')}>
                 {RADIOS_KM.map((r) => (
                   <Chip key={r} texto={`${r} km`} activo={f.radio === r} onPress={() => setF((x) => ({ ...x, radio: r }))} />
                 ))}
               </Grupo>
-              <Grupo titulo="Ordenar por">
+              <Grupo titulo={t('Ordenar por')}>
                 {(['distancia', 'recientes'] as Orden[]).map((o) => (
                   <Chip
                     key={o}
-                    texto={o === 'distancia' ? 'Más cerca' : 'Más recientes'}
+                    texto={o === 'distancia' ? t('Más cerca') : t('Más recientes')}
                     activo={f.orden === o}
                     onPress={() => setF((x) => ({ ...x, orden: o }))}
                   />
@@ -138,7 +139,7 @@ const FiltrosAlojamiento = ({ visible, valor, cerca, alCerrar, alAplicar }: Prop
 
         <View style={styles.pie}>
           <TouchableOpacity style={styles.botonPrincipal} onPress={() => alAplicar(f)} accessibilityRole="button">
-            <Text style={styles.botonPrincipalTexto}>Aplicar filtros</Text>
+            <Text style={styles.botonPrincipalTexto}>{t('Aplicar filtros')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>

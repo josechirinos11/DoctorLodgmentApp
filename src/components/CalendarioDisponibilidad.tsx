@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import {
   ayudaCalendario,
   diaElegible,
@@ -60,7 +61,7 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fecha
           disabled={desplazamiento === 0}
           style={[styles.icono, desplazamiento === 0 && styles.inactivo]}
           accessibilityRole="button"
-          accessibilityLabel="Mes anterior"
+          accessibilityLabel={t('Mes anterior')}
         >
           <Ionicons name="chevron-back" size={22} color={Colors.text} />
         </TouchableOpacity>
@@ -70,7 +71,7 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fecha
           disabled={desplazamiento >= MESES_DISPONIBILIDAD - 1}
           style={[styles.icono, desplazamiento >= MESES_DISPONIBILIDAD - 1 && styles.inactivo]}
           accessibilityRole="button"
-          accessibilityLabel="Mes siguiente"
+          accessibilityLabel={t('Mes siguiente')}
         >
           <Ionicons name="chevron-forward" size={22} color={Colors.text} />
         </TouchableOpacity>
@@ -78,17 +79,17 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fecha
 
       {error ? (
         <View style={styles.aviso}>
-          <Text style={styles.error}>{`No se pudo cargar la disponibilidad: ${error}`}</Text>
+          <Text style={styles.error}>{t('No se pudo cargar la disponibilidad: {error}', { error })}</Text>
           <TouchableOpacity onPress={reintentar} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.enlace}>Reintentar</Text>
+            <Text style={styles.enlace}>{t('Reintentar')}</Text>
           </TouchableOpacity>
         </View>
       ) : !noDisponibles ? (
-        <ActivityIndicator style={styles.cargando} color={Colors.primary} accessibilityLabel="Cargando la disponibilidad" />
+        <ActivityIndicator style={styles.cargando} color={Colors.primary} accessibilityLabel={t('Cargando la disponibilidad')} />
       ) : (
         <View>
           <View style={styles.semana}>
-            {DIAS_SEMANA.map((d) => <Text key={d} style={styles.diaSemana}>{d}</Text>)}
+            {DIAS_SEMANA.map((d, i) => <Text key={i} style={styles.diaSemana}>{d}</Text>)}
           </View>
           {semanas.map((semana, i) => (
             <View key={i} style={styles.semana}>
@@ -98,8 +99,8 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fecha
                 const elegible = Boolean(alElegir) && diaElegible(dia, { hoy, checkIn, checkOut, noDisponibles });
                 const extremo = dia === checkIn || dia === checkOut;
                 const dentro = enRango(dia);
-                const marca = dia === checkIn ? ', llegada' : dia === checkOut ? ', salida' : '';
-                const salidaOcupada = elegible && estado === 'no_disponible' ? ', puedes salir este día' : '';
+                const marca = dia === checkIn ? `, ${t('llegada')}` : dia === checkOut ? `, ${t('salida')}` : '';
+                const salidaOcupada = elegible && estado === 'no_disponible' ? `, ${t('puedes salir este día')}` : '';
                 const etiqueta = `${diaCorto(dia)}: ${TEXTO_ESTADO_DIA[estado]}${salidaOcupada}${marca}`;
                 const circulo = (
                   <View
@@ -150,26 +151,26 @@ const CalendarioDisponibilidad = ({ hoy, noDisponibles, error, reintentar, fecha
         </View>
       )}
 
-      <View style={styles.leyenda} accessibilityLabel="Leyenda: verde libre, gris tachado ocupado">
+      <View style={styles.leyenda} accessibilityLabel={t('Leyenda: verde libre, gris tachado ocupado')}>
         <View style={styles.leyendaItem}>
           <View style={[styles.muestra, styles.libre]} />
-          <Text style={styles.leyendaTexto}>Libre</Text>
+          <Text style={styles.leyendaTexto}>{t('Libre')}</Text>
         </View>
         <View style={styles.leyendaItem}>
           <View style={[styles.muestra, styles.ocupado]} />
-          <Text style={styles.leyendaTexto}>Ocupado</Text>
+          <Text style={styles.leyendaTexto}>{t('Ocupado')}</Text>
         </View>
         {alElegir ? (
           <View style={styles.leyendaItem}>
             <View style={[styles.muestra, styles.extremo]} />
-            <Text style={styles.leyendaTexto}>Tus fechas</Text>
+            <Text style={styles.leyendaTexto}>{t('Tus fechas')}</Text>
           </View>
         ) : null}
       </View>
       <Text style={styles.ayuda} accessibilityLiveRegion="polite">{ayudaCalendario(fechas, Boolean(alElegir))}</Text>
       {alElegir && (checkIn || checkOut) ? (
         <TouchableOpacity onPress={() => alElegir(SIN_FECHAS)} accessibilityRole="button" hitSlop={8} style={styles.borrar}>
-          <Text style={styles.enlace}>Borrar fechas</Text>
+          <Text style={styles.enlace}>{t('Borrar fechas')}</Text>
         </TouchableOpacity>
       ) : null}
       {aviso ? <Text style={styles.avisoFechas} accessibilityLiveRegion="polite">{aviso}</Text> : null}

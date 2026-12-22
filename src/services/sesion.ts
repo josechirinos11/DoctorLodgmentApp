@@ -83,7 +83,7 @@ export function esSesionInvalida(error: unknown): boolean {
   if (error instanceof ErrorApi) return error.sesionInvalida;
   const e = error as AxiosError<{ message?: string }>;
   const status = e?.response?.status;
-  return status === 401 || (status === 403 && e?.response?.data?.message === 'Token inválido');
+  return status === 401 || (status === 403 && e?.response?.data?.message === 'Token inválido'); // i18n-ignorar (texto de la API)
 }
 
 // Lo único que se puede registrar de un error: estado y mensaje de la API. Nunca el
@@ -93,7 +93,7 @@ export function describirError(error: unknown): string {
   if (error instanceof ErrorApi) return error.status ? `${error.status} ${error.message}` : error.message;
   const e = error as AxiosError<{ message?: string }>;
   const status = e?.response?.status;
-  const mensaje = e?.response?.data?.message || e?.message || 'Error desconocido';
+  const mensaje = e?.response?.data?.message || e?.message || 'Error desconocido'; // i18n-ignorar (solo para registros)
   return status ? `${status} ${mensaje}` : mensaje;
 }
 
@@ -101,7 +101,7 @@ export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
 
 api.interceptors.request.use(async (config) => {
   const token = await almacenToken.leer();
-  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`; // i18n-ignorar
   // F9.10: con la captura de errores activa, cada petición lleva su id para enlazar el error de la app
   // con el de la API en Sentry (sin captura no se añade nada).
   const id = idPeticion();
@@ -127,7 +127,7 @@ api.interceptors.response.use(undefined, async (error) => {
 // también (ya borra el registrado con esta sesión aunque no se mande).
 export function anularEnServidor(token: string, pushToken?: string | null) {
   return axios.post<void>(`${API_URL}/auth/logout`, pushToken ? { pushToken } : null, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}` }, // i18n-ignorar
     timeout: 5000,
   });
 }

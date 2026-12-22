@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../../../constants/Colors';
+import { t } from '../../../i18n';
 
 // Piezas comunes de las listas de la pestaña Congresos (F4.09): estados de carga, vacío y error,
 // y el pie de la lista paginada.
@@ -32,7 +33,7 @@ export const BotonSecundario = ({ texto, onPress }: { texto: string; onPress: ()
 export const Separador = () => <View style={styles.separador} />;
 
 // Pie de la lista: cargando más, error al cargar más (con «Reintentar») o «No hay más».
-export function PieLista({ masCargando, errorMas, alReintentar, fin, textoFin = 'No hay más eventos.' }: {
+export function PieLista({ masCargando, errorMas, alReintentar, fin, textoFin }: {
   masCargando: boolean;
   errorMas: string | null;
   alReintentar: () => void;
@@ -44,11 +45,11 @@ export function PieLista({ masCargando, errorMas, alReintentar, fin, textoFin = 
     return (
       <View style={styles.pie}>
         <Text style={styles.errorTexto}>{errorMas}</Text>
-        <BotonSecundario texto="Reintentar" onPress={alReintentar} />
+        <BotonSecundario texto={t('Reintentar')} onPress={alReintentar} />
       </View>
     );
   }
-  if (fin) return <Text style={[styles.pie, styles.textoTenue]}>{textoFin}</Text>;
+  if (fin) return <Text style={[styles.pie, styles.textoTenue]}>{textoFin ?? t('No hay más eventos.')}</Text>;
   return null;
 }
 

@@ -1,6 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert, Platform } from 'react-native';
 
+import { t } from '../i18n';
 import type { ArchivoLocal } from '../services/peticion';
 import { TIPO_PDF, nombrePdf, validarPdf } from '../utils/verificacion';
 import type { OrigenImagen } from './useSubidaImagen';
@@ -17,12 +18,12 @@ export function preguntarOrigenDocumento(titulo: string): Promise<OrigenDocument
   return new Promise((resolver) => {
     Alert.alert(
       titulo,
-      'Haz una foto nítida y completa, elige una de la galería o un PDF (hasta 10 MB).',
+      t('Haz una foto nítida y completa, elige una de la galería o un PDF (hasta 10 MB).'),
       [
-        { text: 'Hacer una foto', onPress: () => resolver('camara') },
-        { text: 'Galería', onPress: () => resolver('galeria') },
+        { text: t('Hacer una foto'), onPress: () => resolver('camara') },
+        { text: t('Galería'), onPress: () => resolver('galeria') },
         { text: 'PDF', onPress: () => resolver('pdf') },
-        ...(Platform.OS === 'ios' ? [{ text: 'Cancelar', style: 'cancel' as const, onPress: () => resolver(null) }] : []),
+        ...(Platform.OS === 'ios' ? [{ text: t('Cancelar'), style: 'cancel' as const, onPress: () => resolver(null) }] : []),
       ],
       { cancelable: true, onDismiss: () => resolver(null) },
     );

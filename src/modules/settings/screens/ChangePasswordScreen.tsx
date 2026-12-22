@@ -25,6 +25,7 @@ import {
   validarCambioPassword,
   type FormCambioPassword
 } from '../../../utils/perfil';
+import { t } from '../../../i18n';
 
 // Cambio de contraseña (F1.15, API F1.06; mismo comportamiento que la web F1.10). La API cierra
 // todas las sesiones y devuelve un token nuevo para esta, que AuthContext guarda: aquí se sigue
@@ -66,7 +67,7 @@ function CampoPassword({ etiqueta, value, onChangeText, placeholder, visible, al
           style={styles.eyeButton}
           onPress={alAlternar}
           accessibilityRole="button"
-          accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          accessibilityLabel={visible ? t('Ocultar contraseña') : t('Mostrar contraseña')}
         >
           <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.primary} />
         </TouchableOpacity>
@@ -140,11 +141,11 @@ const ChangePassword = () => {
 
       <View style={styles.header}>
         <View style={styles.backButtonContainer}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
             <Ionicons name="arrow-back" size={26} color={Colors.neumorphicText} />
           </TouchableOpacity>
         </View>
-        <Text style={styles.headerTitle}>Cambiar contraseña</Text>
+        <Text style={styles.headerTitle}>{t('Cambiar contraseña')}</Text>
         <View style={{ width: 44 }} />
       </View>
 
@@ -158,39 +159,38 @@ const ChangePassword = () => {
           {user?.esDemo ? (
             <View style={styles.caja}>
               <Ionicons name="information-circle-outline" size={22} color={Colors.neumorphicTextSecondary} />
-              <Text style={styles.textoCaja}>La contraseña de la cuenta de demostración no se puede cambiar.</Text>
+              <Text style={styles.textoCaja}>{t('La contraseña de la cuenta de demostración no se puede cambiar.')}</Text>
             </View>
           ) : (
             <>
               <Text style={styles.description}>
-                La nueva debe tener al menos {MIN_PASSWORD} caracteres. Al cambiarla se cerrará la sesión en tus otros
-                dispositivos; en este seguirás dentro.
+                {t('La nueva debe tener al menos {n} caracteres. Al cambiarla se cerrará la sesión en tus otros dispositivos; en este seguirás dentro.', { n: MIN_PASSWORD })}
               </Text>
 
               <CampoPassword
-                etiqueta="Contraseña actual"
+                etiqueta={t('Contraseña actual')}
                 value={form.actual}
                 onChangeText={cambiar('actual')}
-                placeholder="Tu contraseña actual"
+                placeholder={t('Tu contraseña actual')}
                 visible={visibles.actual}
                 alAlternar={alternar('actual')}
                 editable={!cambiando}
               />
               <CampoPassword
-                etiqueta="Contraseña nueva"
+                etiqueta={t('Contraseña nueva')}
                 value={form.password}
                 onChangeText={cambiar('password')}
-                placeholder={`Al menos ${MIN_PASSWORD} caracteres`}
+                placeholder={t('Al menos {n} caracteres', { n: MIN_PASSWORD })}
                 visible={visibles.password}
                 alAlternar={alternar('password')}
                 nueva
                 editable={!cambiando}
               />
               <CampoPassword
-                etiqueta="Repite la contraseña nueva"
+                etiqueta={t('Repite la contraseña nueva')}
                 value={form.repassword}
                 onChangeText={cambiar('repassword')}
-                placeholder="Repite la contraseña nueva"
+                placeholder={t('Repite la contraseña nueva')}
                 visible={visibles.repassword}
                 alAlternar={alternar('repassword')}
                 nueva
@@ -206,14 +206,14 @@ const ChangePassword = () => {
               {simultaneo ? (
                 <TouchableOpacity style={styles.botonSecundario} onPress={volverAEntrar} accessibilityRole="button">
                   <Ionicons name="log-in-outline" size={20} color={Colors.primary} />
-                  <Text style={styles.botonSecundarioTexto}>Volver a entrar</Text>
+                  <Text style={styles.botonSecundarioTexto}>{t('Volver a entrar')}</Text>
                 </TouchableOpacity>
               ) : null}
               {hecho ? (
                 <View style={[styles.caja, styles.cajaExito]} accessibilityRole="alert">
                   <Ionicons name="checkmark-circle-outline" size={20} color={Colors.success} />
                   <Text style={[styles.textoCaja, { color: Colors.success }]}>
-                    Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.
+                    {t('Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.')}
                   </Text>
                 </View>
               ) : null}
@@ -229,7 +229,7 @@ const ChangePassword = () => {
                 ) : (
                   <>
                     <Ionicons name="key-outline" size={24} color={Colors.neumorphicBase} />
-                    <Text style={styles.changeButtonText}>Cambiar contraseña</Text>
+                    <Text style={styles.changeButtonText}>{t('Cambiar contraseña')}</Text>
                   </>
                 )}
               </TouchableOpacity>

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { bboxDeZona, type Punto, RADIO_ZONA_M } from '../../utils/mapa';
+import { t } from '../../i18n';
 import MapaZonas from './MapaZonas';
 
 // Zona aproximada de UN alojamiento (detalle, F2.10): un círculo de RADIO_ZONA_M, nunca una
@@ -28,7 +29,7 @@ const MapaZona = ({ id, punto: { lat, lng }, titulo }: Props) => {
       alSeleccionar={nada}
       alMover={nada}
       estatico
-      etiqueta="Mapa con la zona aproximada del alojamiento"
+      etiqueta={t('Mapa con la zona aproximada del alojamiento')}
     />
   );
 };

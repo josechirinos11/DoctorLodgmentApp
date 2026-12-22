@@ -41,6 +41,7 @@ npm run lint                               # ESLint (expo lint)
 npm test                                   # todas las pruebas (las dos de abajo)
 npm run test:logica                        # lógica pura con node --test (test/*.test.mjs)
 npm run test:componentes                   # sesión, servicios y pantallas con Jest (test/componentes/**/*.test.tsx)
+npm run i18n                               # textos sin traducir o sin traducción al inglés (también en npm test)
 npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
 ```
 
@@ -52,6 +53,17 @@ npx expo export --platform android         # el bundle compila (sale en dist/, i
 - `test/componentes/entorno.tsx`: `simularApi({ 'GET /ruta/:id': cuerpo | respuesta(status, cuerpo) | SIN_RED | (peticion) => ... })` (adaptador de axios; `api.de(metodo, ruta)`, `api.noSimuladas`), `montar(<Pantalla />, { usuario, rutas, parametros })` (con `usuario` deja un token y simula `GET /auth/profile`) y `usuarioDePrueba()`.
 - Pantallas cubiertas (`test/componentes/pantallas/`): inicio de sesión, registro, cambiar contraseña, «Mis estancias» y perfil público. Si cambias sus textos o su comportamiento, actualiza su prueba.
 - Los ficheros de Jest son `.tsx` dentro de `test/componentes/` (así `node --test` no los recoge). Los catálogos que la app cachea por módulo (`/specialties`, `/legal`) se piden una vez por fichero de pruebas.
+
+## Idiomas (F9.11)
+
+La app está en **español e inglés** (inglés británico), con los mismos criterios y traducciones que la web (F9.08), sin librería externa:
+
+- `src/i18n/index.ts`: el texto en español **es** la clave. `t('Guardar cambios')`, variables con llaves `t('Hola, {nombre}', { nombre })` (nunca `${}` en la clave), plurales `tn(n, '{n} noche', '{n} noches')`; frases con partes de React (negritas, enlaces) con `tx()` de `src/i18n/react.tsx`. Fechas sin `Intl` (Hermes): `mesCorto`, `mesLargo`, `diaSemanaCorto`; decimales con `numeroDecimal`; ordenar con `compararTextos`.
+- Diccionario de inglés por zonas en `src/i18n/en/` (comun, cuenta, alojamientos, estancias, eventos, social, mensajes). Los errores de la API se traducen por su `code` (`src/i18n/en/erroresApi.ts`, copia de la web): `ErrorApi.message` ya sale traducido y el texto original queda en `ErrorApi.textoApi`. Un `code` nuevo en la API → añadirlo aquí y en la web.
+- Idioma: el elegido en **Ajustes → Idioma** (se guarda en el dispositivo); si no, el del móvil (`expo-localization`, módulo nativo); si no es español ni inglés, español. Al cambiarlo se vuelve a montar toda la app (`src/context/IdiomaContext.tsx`). Por eso **`t()` nunca se llama al cargar un módulo**: las constantes con textos van en funciones o en `porIdioma(() => ({ … }))`.
+- Textos de permisos de iOS y nombre de la app por idioma: `locales/es.json` y `locales/en.json` (`expo.locales` de `app.json`; se aplican en la build nativa).
+- `npm run i18n` (y `npm test`, vía `test/i18n.test.mjs`) revisa todo el código con el compilador de TypeScript: cada `t()` tiene traducción con las mismas `{llaves}`, ningún `t()` se ejecuta al cargar un módulo y no quedan textos visibles sin traducir (texto en JSX, `placeholder`, `accessibilityLabel`, `Alert.alert`…). Si una cadena que parece española no es texto visible (un `code`, un valor que se envía a la API), se marca con `// i18n-ignorar` en su línea.
+- Pruebas: las de componentes van en español (`preparar.tsx` simula un dispositivo `es-ES`); para probar en inglés, `fijarIdioma('en')` antes de montar y volver a `'es'` al terminar (ver `test/componentes/idiomas.test.tsx`).
 
 ## Identidad de la app
 
@@ -181,7 +193,8 @@ DoctorLodgmentApp/
 │   │   └── settings/    SettingsScreen, ChangePasswordScreen, PrivacyScreen
 │   ├── components/      # Componentes compartidos (Logo, Proximamente, AvisoEmail, SelectorEspecialidades...)
 │   ├── constants/       # Colores
-│   ├── context/         # AuthContext (sesión), ChatContext (socket, mensajes sin leer)
+│   ├── context/         # AuthContext (sesión), ChatContext (socket, mensajes sin leer), IdiomaContext (idioma)
+│   ├── i18n/            # Idiomas: t(), tn(), porIdioma(), fechas; en/ = diccionario de inglés (F9.11)
 │   ├── services/        # sesion.ts (cliente `api`, token) + un servicio por dominio:
 │   │                    #   auth, usuarios, alojamientos, estancias, eventos, referencias, perfiles, chat, especialidades
 │   │                    #   errores.ts (ErrorApi) y peticion.ts (utilidades comunes)
@@ -198,7 +211,7 @@ DoctorLodgmentApp/
 - Expo Router crea una ruta por cada archivo de `app/`: no dejar archivos vacíos ni rutas duplicadas.
 - Componentes que usan varias pantallas → `src/components/`; los de un solo dominio → `src/modules/<dominio>/components/`.
 - Nada de datos inventados en pantallas: si una sección aún no tiene función, se usa `<Proximamente />`.
-- Las pantallas no llaman a `api` ni construyen URLs: usan los servicios de `src/services/` (p. ej. `alojamientosService.buscar(filtros)`), que devuelven datos tipados (`src/types/`) y lanzan siempre `ErrorApi` (`message` legible, `status` y `code`). Para mostrar un error: `mensajeDeError(error, 'texto por defecto')`. Las imágenes se suben como `ArchivoLocal` (`{ uri }`) en el campo `file`.
+- Las pantallas no llaman a `api` ni construyen URLs: usan los servicios de `src/services/` (p. ej. `alojamientosService.buscar(filtros)`), que devuelven datos tipados (`src/types/`) y lanzan siempre `ErrorApi` (`message` legible, `status` y `code`). Para mostrar un error: `mensajeDeError(error, t('texto por defecto'))`. Las imágenes se suben como `ArchivoLocal` (`{ uri }`) en el campo `file`.
 - Sin `console.log` de depuración. Los errores se registran con `console.warn` y `describirError` (nunca el objeto de axios, el token ni el email).
 
 ## Navegación

@@ -17,6 +17,7 @@ import { useAlBloquear } from '../../../hooks/useAlBloquear';
 import { useComentarios } from '../../../hooks/useComentarios';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { publicacionesService } from '../../../services/publicaciones';
+import { t } from '../../../i18n';
 import type { Comentario, Publicacion } from '../../../types';
 import { idDe, textoBloqueado } from '../../../utils/moderacion';
 import { nombreCompleto } from '../../../utils/perfil';
@@ -50,10 +51,10 @@ const abrirGrupoDePublicacion = (id: string) => abrirGrupo(id);
 
 const Cabecera = () => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
-    <Text style={styles.headerTitulo} numberOfLines={1} accessibilityRole="header">Publicación</Text>
+    <Text style={styles.headerTitulo} numberOfLines={1} accessibilityRole="header">{t('Publicación')}</Text>
     <View style={styles.headerHueco} />
   </View>
 );
@@ -63,10 +64,10 @@ const FilaComentario = ({ comentario: c, borrando, alBorrar }: {
   borrando: boolean;
   alBorrar: (c: Comentario) => void;
 }) => {
-  const nombre = nombreCompleto(c.author) || 'Médico';
+  const nombre = nombreCompleto(c.author) || t('Médico');
   return (
     <View style={[styles.comentario, borrando ? styles.borrando : null]}>
-      <Pressable onPress={() => abrirAutor(c.author._id)} accessibilityRole="button" accessibilityLabel={`${nombre}. Ver su perfil`}>
+      <Pressable onPress={() => abrirAutor(c.author._id)} accessibilityRole="button" accessibilityLabel={t('{nombre}. Ver su perfil', { nombre })}>
         <AvatarUsuario usuario={c.author} tamano={34} />
       </Pressable>
       <View style={styles.comentarioCuerpo}>
@@ -80,7 +81,7 @@ const FilaComentario = ({ comentario: c, borrando, alBorrar }: {
               disabled={borrando}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Borrar el comentario de ${nombre}`}
+              accessibilityLabel={t('Borrar el comentario de {nombre}', { nombre })}
             >
               <Ionicons name="trash-outline" size={18} color={Colors.textSecondary} />
             </TouchableOpacity>
@@ -94,7 +95,7 @@ const FilaComentario = ({ comentario: c, borrando, alBorrar }: {
             nombreResponsable={nombre}
             estilo={styles.comentarioBorrar}
             tamano={18}
-            etiqueta={`Más opciones del comentario de ${nombre}`}
+            etiqueta={t('Más opciones del comentario de {nombre}', { nombre })}
           />
         </View>
         <Text style={styles.comentarioTexto} selectable>{c.text}</Text>
@@ -135,19 +136,19 @@ const Formulario = ({ entrada, texto, setTexto, enviando, error, motivo, alEnvia
           style={styles.entrada}
           value={texto}
           onChangeText={setTexto}
-          placeholder="Escribe un comentario…"
+          placeholder={t('Escribe un comentario…')}
           placeholderTextColor={Colors.textSecondary}
           multiline
           maxLength={MAX_TEXTO_COMENTARIO + 200}
           editable={!enviando}
-          accessibilityLabel="Escribe un comentario"
+          accessibilityLabel={t('Escribe un comentario')}
         />
         <TouchableOpacity
           style={[styles.enviar, enviando || !texto.trim() ? styles.enviarApagado : null]}
           onPress={alEnviar}
           disabled={enviando}
           accessibilityRole="button"
-          accessibilityLabel="Publicar el comentario"
+          accessibilityLabel={t('Publicar el comentario')}
           accessibilityState={{ busy: enviando, disabled: enviando }}
         >
           {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Ionicons name="send" size={20} color={Colors.textLight} />}
@@ -215,7 +216,7 @@ const PostDetailScreen = () => {
   useEffect(() => {
     if (!comentarios.noDisponible) return;
     avisarPublicacionQuitada(id);
-    setCarga({ estado: 'no_disponible', mensaje: 'Esta publicación ya no está disponible.' });
+    setCarga({ estado: 'no_disponible', mensaje: t('Esta publicación ya no está disponible.') });
   }, [comentarios.noDisponible, id]);
 
   // F7.09: si se bloquea al autor (desde la tarjeta con «Bloquear también»), la publicación deja de
@@ -271,10 +272,10 @@ const PostDetailScreen = () => {
   };
 
   const borrar = useCallback((c: Comentario) => {
-    Alert.alert('Borrar el comentario', '¿Seguro? No se puede deshacer.', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Borrar el comentario'), t('¿Seguro? No se puede deshacer.'), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Borrar',
+        text: t('Borrar'),
         style: 'destructive',
         onPress: async () => {
           setBorrando(c._id);
@@ -284,7 +285,7 @@ const PostDetailScreen = () => {
           } catch (e) {
             // 404: ya no existía (o la publicación tampoco): se quita igual.
             if ((e as { status?: number } | null)?.status === 404) quitarComentario(c._id);
-            else Alert.alert('No se pudo borrar', mensajeErrorBorrarComentario(e));
+            else Alert.alert(t('No se pudo borrar'), mensajeErrorBorrarComentario(e));
           } finally {
             setBorrando(null);
           }
@@ -306,11 +307,11 @@ const PostDetailScreen = () => {
         <StatusBar style="dark" />
         <Cabecera />
         {carga.estado === 'no_disponible' ? (
-          <Estado icono="document-text-outline" titulo="Publicación no disponible" texto={carga.mensaje} accion={{ texto: 'Volver', onPress: volver }} />
+          <Estado icono="document-text-outline" titulo={t('Publicación no disponible')} texto={carga.mensaje} accion={{ texto: t('Volver'), onPress: volver }} />
         ) : carga.estado === 'error' ? (
-          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar" texto={carga.mensaje} accion={{ texto: 'Reintentar', onPress: () => setIntento((n) => n + 1) }} />
+          <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar')} texto={carga.mensaje} accion={{ texto: t('Reintentar'), onPress: () => setIntento((n) => n + 1) }} />
         ) : (
-          <Estado icono="document-text-outline" titulo="Cargando la publicación…" cargando />
+          <Estado icono="document-text-outline" titulo={t('Cargando la publicación…')} cargando />
         )}
       </View>
     );
@@ -333,7 +334,7 @@ const PostDetailScreen = () => {
       />
       {carga.estado === 'error' ? <Text style={styles.error}>{carga.mensaje}</Text> : null}
       <Text style={styles.seccionTitulo} accessibilityRole="header">
-        {comentarios.total ? `Comentarios (${comentarios.total})` : 'Comentarios'}
+        {comentarios.total ? t('Comentarios ({n})', { n: comentarios.total }) : t('Comentarios')}
       </Text>
     </View>
   );
@@ -343,26 +344,26 @@ const PostDetailScreen = () => {
     pie = (
       <View style={styles.pie}>
         <ActivityIndicator color={Colors.primary} />
-        <Text style={styles.tenue}>{comentarios.comentarios.length ? 'Cargando más comentarios…' : 'Cargando comentarios…'}</Text>
+        <Text style={styles.tenue}>{comentarios.comentarios.length ? t('Cargando más comentarios…') : t('Cargando comentarios…')}</Text>
       </View>
     );
   } else if (comentarios.error) {
     pie = (
       <View style={styles.pie}>
         <Text style={styles.errorCentrado}>{comentarios.error}</Text>
-        <BotonSecundario texto="Reintentar" onPress={comentarios.reintentar} />
+        <BotonSecundario texto={t('Reintentar')} onPress={comentarios.reintentar} />
       </View>
     );
   } else if (comentarios.hayMas) {
     pie = (
       <View style={styles.pie}>
-        <BotonSecundario texto={`Ver comentarios anteriores (${comentarios.quedan})`} onPress={comentarios.verMas} />
+        <BotonSecundario texto={t('Ver comentarios anteriores ({n})', { n: comentarios.quedan })} onPress={comentarios.verMas} />
       </View>
     );
   } else if (comentarios.comentarios.length === 0) {
     pie = (
       <Text style={[styles.pie, styles.tenue]}>
-        {`Todavía no hay comentarios.${motivo ? '' : ' Sé el primero en comentar.'}`}
+        {motivo ? t('Todavía no hay comentarios.') : t('Todavía no hay comentarios. Sé el primero en comentar.')}
       </Text>
     );
   }
@@ -400,7 +401,7 @@ const PostDetailScreen = () => {
       <VisorFotos
         fotos={publicacion.images.map((i) => i.url)}
         inicio={visor}
-        titulo={`la publicación de ${nombreCompleto(publicacion.author) || 'un médico'}`}
+        titulo={t('la publicación de {nombre}', { nombre: nombreCompleto(publicacion.author) || t('un médico') })}
         cerrar={() => setVisor(null)}
       />
     </View>

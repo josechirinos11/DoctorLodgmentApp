@@ -35,7 +35,7 @@ export function limpiarTexto(texto: unknown, max = 1000): string {
     .replace(/\b[a-f0-9]{24}\b/gi, '[id]')
     .replace(/\b[\w-]{32,}\b/g, '[token]')
     .replace(/-?\b\d{1,3}\.\d{4,}\b/g, '[coordenada]')
-    .replace(/\+?\d[\d \t]{7,}\d/g, '[número]')
+    .replace(/\+?\d[\d \t]{7,}\d/g, '[número]') // i18n-ignorar (no se muestra: va a Sentry)
     .slice(0, max);
 }
 

@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { fijarIdioma } from '../src/i18n/index.ts';
+
 import { jsonEnScript, paginaMapa } from '../src/components/mapa/paginaMapa.ts';
 import {
   ATRIBUCION_OSM, bboxDeLimites, bboxDeLugar, bboxDeZona, configTeselas, consultaLugar, geocodificacionNoDisponible, leerBbox,
@@ -170,4 +172,15 @@ test('paginaMapa: chincheta de la sede (F4.10) junto a las zonas, con script vá
   assert.ok(html.includes('.dl-sede span'));
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.doesNotThrow(() => new Function(scripts[1]));
+});
+
+test('la página del mapa sale en el idioma activo: lang y textos de los controles (F9.11)', (t) => {
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  const html = paginaMapa(opciones({}));
+  assert.match(html, /<html lang="en">/);
+  assert.ok(html.includes('"acercar":"Zoom in"'));
+  assert.ok(html.includes('aria-label="Map of the places to stay found (approximate areas)"'));
+  fijarIdioma('es');
+  assert.match(paginaMapa(opciones({})), /<html lang="es">[\s\S]*"acercar":"Acercar"/);
 });

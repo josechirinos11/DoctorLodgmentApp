@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t, tn } from '../i18n';
 import { referenciasService } from '../services/referencias';
 import type { EstanciaConDatos, ReferenciaConAutor, RolEstancia, Subpuntuacion, UsuarioPublico } from '../types';
 import { nombreCompleto } from '../utils/perfil';
@@ -35,10 +36,10 @@ import {
   RESPUESTA_MAX,
   SUBPUNTUACIONES,
   subpuntuacionesDe,
-  TEXTO_ENVIO_A_CIEGAS,
   TEXTO_MAX,
   TEXTO_MIN,
   textoDobleCiego,
+  textoEnvioACiegas,
   textoEstrellas,
   validarRespuesta,
   validarValoracion,
@@ -68,7 +69,7 @@ export const Estrellas = ({ valor, tamano = 16 }: { valor: number; tamano?: numb
 
 // Media con estrellas en una línea («★★★★☆ 4,5 · 3 valoraciones»).
 export const LineaValoracion = ({ media, texto, tamano = 14 }: { media: number; texto: string; tamano?: number }) => (
-  <View style={styles.linea} accessible accessibilityLabel={`Valoración: ${textoEstrellas(media)}. ${texto}`}>
+  <View style={styles.linea} accessible accessibilityLabel={t('Valoración: {estrellas}. {texto}', { estrellas: textoEstrellas(media), texto })}>
     <Ionicons name="star" size={tamano} color={AMARILLO} />
     <Text style={styles.lineaTexto}>{texto}</Text>
   </View>
@@ -93,15 +94,15 @@ export const SelectorEstrellas = ({ etiqueta, valor, alCambiar, opcional = false
           style={grande ? styles.estrellaGrande : styles.estrellaOpcion}
           accessibilityRole="radio"
           accessibilityState={{ checked: valor === x }}
-          accessibilityLabel={x === 1 ? '1 estrella' : `${x} estrellas`}
+          accessibilityLabel={tn(x, '1 estrella', '{n} estrellas')}
         >
           <Ionicons name={x <= valor ? 'star' : 'star-outline'} size={grande ? 34 : 26} color={x <= valor ? AMARILLO : Colors.accent} />
         </TouchableOpacity>
       ))}
       <Text style={styles.selectorValor} importantForAccessibility="no">{valor ? `${valor}/5` : ''}</Text>
       {opcional && valor > 0 ? (
-        <TouchableOpacity onPress={() => alCambiar(0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Quitar la puntuación de ${etiqueta}`}>
-          <Text style={styles.enlace}>Quitar</Text>
+        <TouchableOpacity onPress={() => alCambiar(0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('Quitar la puntuación de {etiqueta}', { etiqueta })}>
+          <Text style={styles.enlace}>{t('Quitar')}</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -111,7 +112,7 @@ export const SelectorEstrellas = ({ etiqueta, valor, alCambiar, opcional = false
 // Cabecera común de los modales de formulario.
 const CabeceraModal = ({ titulo, alCerrar }: { titulo: string; alCerrar: () => void }) => (
   <View style={styles.cabecera}>
-    <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+    <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
       <Ionicons name="close" size={26} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.cabeceraTitulo}>{titulo}</Text>
@@ -165,38 +166,38 @@ const FormularioValoracion = ({ visible, estancia, esHuesped, quien, alEnviada, 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
-        <CabeceraModal titulo="Valorar la estancia" alCerrar={alCerrar} />
+        <CabeceraModal titulo={t('Valorar la estancia')} alCerrar={alCerrar} />
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-            <Text style={styles.tenue} numberOfLines={2}>{estancia.listing?.title || 'Alojamiento eliminado'}</Text>
+            <Text style={styles.tenue} numberOfLines={2}>{estancia.listing?.title || t('Alojamiento eliminado')}</Text>
             <SelectorEstrellas
               grande
-              etiqueta={`Tu puntuación para ${quien} (obligatoria)`}
+              etiqueta={t('Tu puntuación para {quien} (obligatoria)', { quien })}
               valor={form.rating}
               alCambiar={(rating) => setForm((f) => ({ ...f, rating }))}
             />
             {esHuesped ? (
               <View style={styles.grupo}>
-                <Text style={styles.grupoTitulo}>El alojamiento (opcional)</Text>
+                <Text style={styles.grupoTitulo}>{t('El alojamiento (opcional)')}</Text>
                 {(Object.keys(SUBPUNTUACIONES) as Subpuntuacion[]).map((k) => (
                   <SelectorEstrellas key={k} opcional etiqueta={SUBPUNTUACIONES[k]} valor={form.subratings[k] ?? 0} alCambiar={(v) => subpuntuar(k, v)} />
                 ))}
               </View>
             ) : null}
             <View style={styles.grupo}>
-              <Text style={styles.grupoTitulo}>Tu valoración</Text>
+              <Text style={styles.grupoTitulo}>{t('Tu valoración')}</Text>
               <TextInput
                 style={styles.entrada}
                 multiline
                 maxLength={TEXTO_MAX}
                 value={form.text}
                 onChangeText={(text) => setForm((f) => ({ ...f, text }))}
-                placeholder={esHuesped ? 'Cuenta cómo fue la estancia: el alojamiento, el trato, la zona…' : 'Cuenta cómo fue tener a este huésped.'}
+                placeholder={esHuesped ? t('Cuenta cómo fue la estancia: el alojamiento, el trato, la zona…') : t('Cuenta cómo fue tener a este huésped.')}
                 placeholderTextColor={Colors.accent}
-                accessibilityLabel="Tu valoración"
+                accessibilityLabel={t('Tu valoración')}
                 textAlignVertical="top"
               />
-              <Text style={styles.pequeno}>{`${largo}/${TEXTO_MAX} · mínimo ${TEXTO_MIN} caracteres`}</Text>
+              <Text style={styles.pequeno}>{t('{largo}/{max} · mínimo {min} caracteres', { largo, max: TEXTO_MAX, min: TEXTO_MIN })}</Text>
             </View>
             {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
           </ScrollView>
@@ -209,9 +210,9 @@ const FormularioValoracion = ({ visible, estancia, esHuesped, quien, alEnviada, 
               accessibilityState={{ disabled: ocupado, busy: ocupado }}
             >
               {ocupado ? <ActivityIndicator size="small" color={Colors.textLight} /> : null}
-              <Text style={styles.botonPrincipalTexto}>{ocupado ? 'Enviando…' : 'Enviar valoración'}</Text>
+              <Text style={styles.botonPrincipalTexto}>{ocupado ? t('Enviando…') : t('Enviar valoración')}</Text>
             </TouchableOpacity>
-            <Text style={styles.pieTexto}>{TEXTO_ENVIO_A_CIEGAS}</Text>
+            <Text style={styles.pieTexto}>{textoEnvioACiegas()}</Text>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -257,18 +258,18 @@ const FormularioRespuesta = ({ referenciaId, visible, alResponder, alCerrar }: {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
-        <CabeceraModal titulo="Responder" alCerrar={alCerrar} />
+        <CabeceraModal titulo={t('Responder')} alCerrar={alCerrar} />
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-            <Text style={styles.grupoTitulo}>Tu respuesta</Text>
-            <Text style={styles.tenue}>Es pública y solo puedes responder una vez.</Text>
+            <Text style={styles.grupoTitulo}>{t('Tu respuesta')}</Text>
+            <Text style={styles.tenue}>{t('Es pública y solo puedes responder una vez.')}</Text>
             <TextInput
               style={styles.entrada}
               multiline
               maxLength={RESPUESTA_MAX}
               value={text}
               onChangeText={setText}
-              accessibilityLabel="Tu respuesta"
+              accessibilityLabel={t('Tu respuesta')}
               textAlignVertical="top"
             />
             <Text style={styles.pequeno}>{`${text.trim().length}/${RESPUESTA_MAX}`}</Text>
@@ -283,7 +284,7 @@ const FormularioRespuesta = ({ referenciaId, visible, alResponder, alCerrar }: {
               accessibilityState={{ disabled: ocupado, busy: ocupado }}
             >
               {ocupado ? <ActivityIndicator size="small" color={Colors.textLight} /> : null}
-              <Text style={styles.botonPrincipalTexto}>{ocupado ? 'Enviando…' : 'Publicar respuesta'}</Text>
+              <Text style={styles.botonPrincipalTexto}>{ocupado ? t('Enviando…') : t('Publicar respuesta')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -320,7 +321,7 @@ export const TarjetaValoracion = ({
       <View style={styles.tarjetaCabecera}>
         {titulo || !autor ? (
           <View style={styles.flex}>
-            <Text style={styles.tarjetaTitulo}>{titulo || 'Valoración'}</Text>
+            <Text style={styles.tarjetaTitulo}>{titulo || t('Valoración')}</Text>
             <Text style={styles.pequeno}>{fechaCorta(r.createdAt)}</Text>
           </View>
         ) : (
@@ -330,12 +331,12 @@ export const TarjetaValoracion = ({
             // F8.04: el autor borró su cuenta («Usuario eliminado»): sin perfil al que ir.
             disabled={!tienePerfil(autor)}
             accessibilityRole="button"
-            accessibilityLabel={`${nombreCompleto(autor) || 'Médico'}, ${textoRolAutor(r.authorRole)}`}
-            accessibilityHint={tienePerfil(autor) ? 'Abre su perfil' : undefined}
+            accessibilityLabel={`${nombreCompleto(autor) || t('Médico')}, ${textoRolAutor(r.authorRole)}`}
+            accessibilityHint={tienePerfil(autor) ? t('Abre su perfil') : undefined}
           >
             <AvatarUsuario usuario={autor} tamano={36} />
             <View style={styles.flex}>
-              <Text style={styles.tarjetaTitulo} numberOfLines={1}>{nombreCompleto(autor) || 'Médico sin nombre'}</Text>
+              <Text style={styles.tarjetaTitulo} numberOfLines={1}>{nombreCompleto(autor) || t('Médico sin nombre')}</Text>
               <Text style={styles.pequeno}>{`${textoRolAutor(r.authorRole)} · ${fechaCorta(r.createdAt)}`}</Text>
             </View>
           </TouchableOpacity>
@@ -352,7 +353,7 @@ export const TarjetaValoracion = ({
             id={r._id}
             responsable={r.author}
             nombreResponsable={autor ? nombreCompleto(autor) || undefined : undefined}
-            etiqueta="Más opciones de esta valoración"
+            etiqueta={t('Más opciones de esta valoración')}
             tamano={20}
           />
         ) : null}
@@ -365,14 +366,14 @@ export const TarjetaValoracion = ({
           style={styles.fila}
           onPress={() => router.push(`/alojamiento/${aloj._id}` as never)}
           accessibilityRole="link"
-          accessibilityLabel={`Alojamiento valorado: ${aloj.title}`}
+          accessibilityLabel={t('Alojamiento valorado: {titulo}', { titulo: aloj.title })}
         >
           <Ionicons name="home-outline" size={15} color={Colors.primaryDark} />
           <Text style={[styles.enlace, styles.flexTexto]} numberOfLines={1}>{aloj.lugar ? `${aloj.title} · ${aloj.lugar}` : aloj.title}</Text>
         </TouchableOpacity>
       ) : null}
       {subs.length > 0 ? (
-        <View style={styles.subs} accessibilityLabel="Puntuaciones del alojamiento">
+        <View style={styles.subs} accessibilityLabel={t('Puntuaciones del alojamiento')}>
           {subs.map((s) => (
             <View key={s.clave} style={styles.fila}>
               <Text style={styles.pequeno}>{s.texto}</Text>
@@ -384,14 +385,14 @@ export const TarjetaValoracion = ({
       <Text style={styles.texto}>{r.text}</Text>
       {r.reply?.text ? (
         <View style={styles.respuesta}>
-          <Text style={styles.pequeno}>{`Respuesta${nombreValorado ? ` de ${nombreValorado}` : ''} · ${fechaCorta(r.reply.createdAt)}`}</Text>
+          <Text style={styles.pequeno}>{`${nombreValorado ? t('Respuesta de {nombre}', { nombre: nombreValorado }) : t('Respuesta')} · ${fechaCorta(r.reply.createdAt)}`}</Text>
           <Text style={styles.texto}>{r.reply.text}</Text>
         </View>
       ) : null}
       {puedeResponder ? (
         <TouchableOpacity style={styles.botonContorno} onPress={() => setRespondiendo(true)} accessibilityRole="button">
           <Ionicons name="chatbubble-outline" size={16} color={Colors.primaryDark} />
-          <Text style={styles.botonContornoTexto}>Responder</Text>
+          <Text style={styles.botonContornoTexto}>{t('Responder')}</Text>
         </TouchableOpacity>
       ) : null}
       {puedeResponder ? (
@@ -423,41 +424,41 @@ export const ValoracionEstancia = ({ estancia, rol, alCambiar, alValorada }: {
   const estado = estadoValoracion(estancia.review);
   if (!estado) return null;
   const otro = rol === 'guest' ? estancia.host : estancia.guest;
-  const quien = nombreCompleto(otro) || (rol === 'guest' ? 'el anfitrión' : 'el huésped');
+  const quien = nombreCompleto(otro) || (rol === 'guest' ? t('el anfitrión') : t('el huésped'));
   const explicacion = textoDobleCiego(estado, quien);
 
   return (
-    <View style={styles.bloque} accessibilityLabel="Valoraciones de la estancia">
+    <View style={styles.bloque} accessibilityLabel={t('Valoraciones de la estancia')}>
       <View style={styles.fila}>
         <Ionicons name="star" size={16} color={AMARILLO} />
-        <Text style={styles.bloqueTitulo}>Valoraciones</Text>
+        <Text style={styles.bloqueTitulo}>{t('Valoraciones')}</Text>
       </View>
       {estado.otroHaValorado && estado.puedeValorar ? (
-        <Text style={styles.avisoInfo}>{`${quien} ya te ha valorado: valora tú también para ver su valoración.`}</Text>
+        <Text style={styles.avisoInfo}>{t('{quien} ya te ha valorado: valora tú también para ver su valoración.', { quien })}</Text>
       ) : null}
       {explicacion ? <Text style={styles.tenue}>{explicacion}</Text> : null}
       {estado.puedeValorar ? (
         <TouchableOpacity style={styles.botonRelleno} onPress={() => setAbierto(true)} accessibilityRole="button">
           <Ionicons name="star-outline" size={16} color={Colors.textLight} />
-          <Text style={styles.botonRellenoTexto}>Valorar</Text>
+          <Text style={styles.botonRellenoTexto}>{t('Valorar')}</Text>
         </TouchableOpacity>
       ) : null}
       {estado.mia ? (
         <TarjetaValoracion
           referencia={estado.mia}
-          titulo="Tu valoración"
-          etiqueta={estado.miaPublicada ? { texto: 'Publicada', pendiente: false } : { texto: 'Pendiente de publicar', pendiente: true }}
+          titulo={t('Tu valoración')}
+          etiqueta={estado.miaPublicada ? { texto: t('Publicada'), pendiente: false } : { texto: t('Pendiente de publicar'), pendiente: true }}
         />
       ) : null}
       {estado.otra ? (
         <TarjetaValoracion
           referencia={estado.otra}
-          titulo={`Valoración de ${quien}`}
+          titulo={t('Valoración de {quien}', { quien })}
           puedeResponder={puedeResponderA(estado.otra, true)}
           alResponder={alCambiar}
         />
       ) : null}
-      {estado.mia && estado.otroSinValorar ? <Text style={styles.tenue}>{`${quien} no dejó valoración de esta estancia.`}</Text> : null}
+      {estado.mia && estado.otroSinValorar ? <Text style={styles.tenue}>{t('{quien} no dejó valoración de esta estancia.', { quien })}</Text> : null}
       {estado.puedeValorar ? (
         <FormularioValoracion
           visible={abierto}

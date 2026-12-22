@@ -74,6 +74,19 @@ jest.mock('@sentry/react-native', () => ({
   setTag: jest.fn(),
 }));
 
+// Idioma (F9.11): las pruebas van en español (el dispositivo simulado dice es-ES y no hay idioma
+// guardado). Para probar en inglés: `fijarIdioma('en')` de src/i18n antes de montar (y volver a
+// 'es' al terminar; ver test/componentes/idiomas.test.tsx). `__guardado` para mirar lo guardado.
+jest.mock('../../src/i18n/dispositivo', () => {
+  const estado = { guardado: null as string | null };
+  return {
+    __estado: estado,
+    idiomasDelDispositivo: jest.fn(() => ['es-ES']),
+    leerIdiomaGuardado: jest.fn(async () => estado.guardado),
+    guardarIdioma: jest.fn(async (idioma: string) => { estado.guardado = idioma; }),
+  };
+});
+
 // Los avisos de la app (console.warn con describirError, y el de expo-notifications al cargarse
 // fuera de una build) no ensucian la salida. Las pruebas pueden mirar `console.warn` (jest.Mock).
 jest.spyOn(console, 'warn').mockImplementation(() => {});

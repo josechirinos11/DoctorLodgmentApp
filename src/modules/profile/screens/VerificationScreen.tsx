@@ -45,6 +45,7 @@ import {
   nombreDocumento,
   puedeEditarSolicitud,
 } from '../../../utils/verificacion';
+import { t } from '../../../i18n';
 
 // Verificación de la colegiación (F1.14), como el bloque «Verificación» del perfil de la web
 // (F1.09) sobre la API de F1.03:
@@ -99,7 +100,7 @@ const Seccion = ({ titulo, icono, children }: { titulo: string; icono: keyof typ
 type PropsVer = { documento: DocumentoVerificacion; abriendo: string | null; abrir: (d: DocumentoVerificacion) => void };
 
 const BotonVer = ({ documento, abriendo, abrir }: PropsVer) => {
-  if (documento.deleted) return <Text style={styles.textoTenue}>Borrado</Text>;
+  if (documento.deleted) return <Text style={styles.textoTenue}>{t('Borrado')}</Text>;
   const ocupado = abriendo === documento._id;
   return (
     <TouchableOpacity
@@ -107,17 +108,17 @@ const BotonVer = ({ documento, abriendo, abrir }: PropsVer) => {
       onPress={() => abrir(documento)}
       disabled={abriendo !== null}
       accessibilityRole="button"
-      accessibilityLabel={`Ver: ${nombreDocumento(documento.kind)}`}
+      accessibilityLabel={t('Ver: {nombre}', { nombre: nombreDocumento(documento.kind) })}
     >
       {ocupado ? <ActivityIndicator size="small" color={Colors.text} /> : <Ionicons name="open-outline" size={16} color={Colors.text} />}
-      <Text style={styles.botonPequenoTexto}>Ver</Text>
+      <Text style={styles.botonPequenoTexto}>{t('Ver')}</Text>
     </TouchableOpacity>
   );
 };
 
 // Documentos de una solicitud enviada (solo para ver).
 const ListaDocumentos = ({ documentos, abriendo, abrir }: { documentos: DocumentoVerificacion[] } & Omit<PropsVer, 'documento'>) => {
-  if (!documentos.length) return <Text style={styles.textoTenue}>Sin documentos.</Text>;
+  if (!documentos.length) return <Text style={styles.textoTenue}>{t('Sin documentos.')}</Text>;
   return (
     <View style={styles.lista}>
       {documentos.map((d) => (
@@ -135,7 +136,7 @@ const ListaDocumentos = ({ documentos, abriendo, abrir }: { documentos: Document
 
 // Colegiación copiada en la solicitud al enviarla.
 const DatosSolicitud = ({ s }: { s: SolicitudVerificacion }) => {
-  const filas = [['Nº de colegiado', s.licenseNumber], ['Colegio u organismo', s.licenseBody], ['País', s.licenseCountry]].filter(([, v]) => v);
+  const filas = [['Nº de colegiado', s.licenseNumber], [t('Colegio u organismo'), s.licenseBody], [t('País'), s.licenseCountry]].filter(([, v]) => v);
   if (!filas.length) return null;
   return (
     <View style={styles.datos}>
@@ -169,10 +170,10 @@ const FilaDocumento = ({ kind, nombre, opcional, documento, subiendo, ocupado, q
     <View style={styles.documentoInfo}>
       <Text style={styles.documentoNombre}>
         {nombre}
-        {opcional ? <Text style={styles.documentoDetalle}> (opcional)</Text> : null}
+        {opcional ? <Text style={styles.documentoDetalle}>{` ${t('(opcional)')}`}</Text> : null}
       </Text>
       <Text style={[styles.documentoDetalle, documento ? styles.documentoSubido : null]}>
-        {subiendo ? 'Subiendo…' : documento ? describirDocumento(documento) : 'Sin subir'}
+        {subiendo ? t('Subiendo…') : documento ? describirDocumento(documento) : t('Sin subir')}
       </Text>
     </View>
     <View style={styles.documentoAcciones}>
@@ -182,14 +183,14 @@ const FilaDocumento = ({ kind, nombre, opcional, documento, subiendo, ocupado, q
         onPress={() => subir(kind, nombre, Boolean(documento))}
         disabled={ocupado}
         accessibilityRole="button"
-        accessibilityLabel={`${documento ? 'Sustituir' : 'Subir'}: ${nombre}`}
+        accessibilityLabel={`${documento ? t('Sustituir') : t('Subir')}: ${nombre}`}
       >
         {subiendo ? (
           <ActivityIndicator size="small" color={documento ? Colors.text : Colors.textLight} />
         ) : (
           <Ionicons name={documento ? 'swap-horizontal' : 'cloud-upload-outline'} size={16} color={documento ? Colors.text : Colors.textLight} />
         )}
-        <Text style={documento ? styles.botonPequenoTexto : styles.botonPequenoPrincipalTexto}>{documento ? 'Cambiar' : 'Subir'}</Text>
+        <Text style={documento ? styles.botonPequenoTexto : styles.botonPequenoPrincipalTexto}>{documento ? t('Cambiar') : t('Subir')}</Text>
       </TouchableOpacity>
       {documento ? (
         <TouchableOpacity
@@ -197,7 +198,7 @@ const FilaDocumento = ({ kind, nombre, opcional, documento, subiendo, ocupado, q
           onPress={() => quitar(documento)}
           disabled={ocupado}
           accessibilityRole="button"
-          accessibilityLabel={`Quitar: ${nombre}`}
+          accessibilityLabel={t('Quitar: {nombre}', { nombre })}
           hitSlop={6}
         >
           {quitando ? <ActivityIndicator size="small" color={Colors.error} /> : <Ionicons name="trash-outline" size={18} color={Colors.error} />}
@@ -258,7 +259,7 @@ const VerificationScreen = () => {
       setDatos(estado);
       setErrorCarga(null);
     } catch (e) {
-      if (montado.current) setErrorCarga(mensajeDeError(e, 'No se pudo cargar tu verificación.'));
+      if (montado.current) setErrorCarga(mensajeDeError(e, t('No se pudo cargar tu verificación.')));
     }
   }, [refreshUser]);
 
@@ -300,7 +301,7 @@ const VerificationScreen = () => {
         await Linking.openURL(url);
       }
     } catch (e) {
-      Alert.alert('No se pudo abrir el documento', mensajeEnlace(e));
+      Alert.alert(t('No se pudo abrir el documento'), mensajeEnlace(e));
     } finally {
       if (montado.current) setAbriendo(null);
     }
@@ -311,14 +312,14 @@ const VerificationScreen = () => {
     setErrorDocs(null);
     setErrorEnvio(null);
     subida.limpiarError();
-    const origen = await preguntarOrigenDocumento(`${hay ? 'Cambiar' : 'Subir'}: ${nombre}`);
+    const origen = await preguntarOrigenDocumento(`${hay ? t('Cambiar') : t('Subir')}: ${nombre}`);
     if (!origen) return;
     let archivo: ArchivoLocal | null;
     if (origen === 'pdf') {
       try {
         archivo = await elegirPdf();
       } catch (e) {
-        setErrorDocs(e instanceof Error && e.message ? e.message : 'No se pudo abrir el archivo. Inténtalo de nuevo.');
+        setErrorDocs(e instanceof Error && e.message ? e.message : t('No se pudo abrir el archivo. Inténtalo de nuevo.'));
         return;
       }
     } else {
@@ -336,10 +337,10 @@ const VerificationScreen = () => {
 
   const quitar = (d: DocumentoVerificacion) => {
     if (docsOcupado) return;
-    Alert.alert('Quitar documento', `¿Quitar «${nombreDocumento(d.kind)}» de tu solicitud?`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Quitar documento'), t('¿Quitar «{nombre}» de tu solicitud?', { nombre: nombreDocumento(d.kind) }), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Quitar',
+        text: t('Quitar'),
         style: 'destructive',
         onPress: async () => {
           setErrorDocs(null);
@@ -347,7 +348,7 @@ const VerificationScreen = () => {
           try {
             conActual(await verificacionService.quitarDocumento(d._id));
           } catch (e) {
-            if (montado.current) setErrorDocs(mensajeDeError(e, 'No se pudo quitar el documento. Inténtalo de nuevo.'));
+            if (montado.current) setErrorDocs(mensajeDeError(e, t('No se pudo quitar el documento. Inténtalo de nuevo.')));
           } finally {
             if (montado.current) setQuitando(null);
           }
@@ -371,9 +372,9 @@ const VerificationScreen = () => {
       setDatos((d) => (d ? { ...d, actual: solicitud, verificationStatus: 'pendiente', verificationNote: '' } : d));
       // Estado de la cuenta y colegiación guardada en el perfil.
       await refreshUser().catch(() => null);
-      Alert.alert('Solicitud enviada', 'Un administrador revisará tus documentos. Te avisaremos por correo cuando se revise.');
+      Alert.alert(t('Solicitud enviada'), t('Un administrador revisará tus documentos. Te avisaremos por correo cuando se revise.'));
     } catch (e) {
-      if (montado.current) setErrorEnvio(mensajeDeError(e, 'No se pudo enviar la solicitud. Inténtalo de nuevo.'));
+      if (montado.current) setErrorEnvio(mensajeDeError(e, t('No se pudo enviar la solicitud. Inténtalo de nuevo.')));
     } finally {
       if (montado.current) setEnviando(false);
     }
@@ -386,10 +387,10 @@ const VerificationScreen = () => {
       <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Verificación</Text>
+        <Text style={styles.headerTitle}>{t('Verificación')}</Text>
         <View style={styles.headerHueco} />
       </View>
 
@@ -405,19 +406,18 @@ const VerificationScreen = () => {
               <Ionicons name={icono.icono} size={26} color={icono.color} />
               <Text style={[styles.estadoTexto, { color: icono.color }]}>{TEXTO_VERIFICACION[estado]}</Text>
             </View>
-            {estado === 'rechazado' && nota ? <Text style={styles.motivo}>{`Motivo: ${nota}`}</Text> : null}
+            {estado === 'rechazado' && nota ? <Text style={styles.motivo}>{t('Motivo: {nota}', { nota })}</Text> : null}
             <Text style={styles.textoTenue}>
               {estado === 'verificado'
-                ? 'Ya puedes publicar alojamientos y solicitar estancias.'
-                : 'Sin la colegiación verificada no puedes publicar alojamientos ni solicitar estancias. Un administrador revisará '
-                  + 'tus documentos: son privados, solo los ves tú y quien revisa tu verificación, y no aparecen en tu perfil.'}
+                ? t('Ya puedes publicar alojamientos y solicitar estancias.')
+                : t('Sin la colegiación verificada no puedes publicar alojamientos ni solicitar estancias. Un administrador revisará tus documentos: son privados, solo los ves tú y quien revisa tu verificación, y no aparecen en tu perfil.')}
             </Text>
           </View>
 
           {cargando && !datos ? (
             <View style={styles.cargando}>
               <ActivityIndicator color={Colors.primaryDark} />
-              <Text style={styles.textoTenue}>Cargando tu verificación…</Text>
+              <Text style={styles.textoTenue}>{t('Cargando tu verificación…')}</Text>
             </View>
           ) : null}
 
@@ -425,15 +425,15 @@ const VerificationScreen = () => {
             <View style={styles.seccion}>
               <CajaError texto={errorCarga} />
               <TouchableOpacity style={styles.botonSecundario} onPress={() => { setCargando(true); cargar().finally(() => setCargando(false)); }} accessibilityRole="button">
-                <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+                <Text style={styles.botonSecundarioTexto}>{t('Reintentar')}</Text>
               </TouchableOpacity>
             </View>
           ) : null}
 
           {enRevision && actual ? (
-            <Seccion titulo="Solicitud en revisión" icono="time-outline">
+            <Seccion titulo={t('Solicitud en revisión')} icono="time-outline">
               <Text style={styles.textoTenue}>
-                {`Enviada el ${fechaHora(actual.submittedAt)}. Te avisaremos por correo cuando se revise.`}
+                {t('Enviada el {fecha}. Te avisaremos por correo cuando se revise.', { fecha: fechaHora(actual.submittedAt) })}
               </Text>
               <DatosSolicitud s={actual} />
               <ListaDocumentos documentos={actual.documents} abriendo={abriendo} abrir={abrir} />
@@ -442,23 +442,22 @@ const VerificationScreen = () => {
 
           {editable ? (
             <>
-              <Seccion titulo="Documentos" icono="document-text-outline">
+              <Seccion titulo={t('Documentos')} icono="document-text-outline">
                 <Text style={styles.textoTenue}>
-                  {estado === 'rechazado' ? 'Puedes enviar una nueva solicitud. ' : ''}
-                  Sube tu título de Medicina o tu certificado de colegiación (al menos uno); el documento de identidad es
-                  opcional. Foto o PDF, hasta 10 MB cada uno. Comprueba que se lee bien antes de enviarlo.
+                  {estado === 'rechazado' ? `${t('Puedes enviar una nueva solicitud.')} ` : ''}
+                  {t('Sube tu título de Medicina o tu certificado de colegiación (al menos uno); el documento de identidad es opcional. Foto o PDF, hasta 10 MB cada uno. Comprueba que se lee bien antes de enviarlo.')}
                 </Text>
                 <View style={styles.lista}>
-                  {DOCUMENTOS.map((t) => {
-                    const d = documentoDe(actual, t.kind);
+                  {DOCUMENTOS.map((tipo) => {
+                    const d = documentoDe(actual, tipo.kind);
                     return (
                       <FilaDocumento
-                        key={t.kind}
-                        kind={t.kind}
-                        nombre={t.nombre}
-                        opcional={t.opcional}
+                        key={tipo.kind}
+                        kind={tipo.kind}
+                        nombre={tipo.nombre}
+                        opcional={tipo.opcional}
                         documento={d}
-                        subiendo={subiendo === t.kind}
+                        subiendo={subiendo === tipo.kind}
                         ocupado={docsOcupado}
                         quitando={Boolean(d) && quitando === d?._id}
                         abriendo={abriendo}
@@ -469,21 +468,21 @@ const VerificationScreen = () => {
                     );
                   })}
                 </View>
-                <ProgresoSubida {...subida} que="documento" />
+                <ProgresoSubida {...subida} que={t('documento')} />
                 <CajaError texto={errorDocs} />
               </Seccion>
 
-              <Seccion titulo="Colegiación" icono="shield-outline">
-                <Campo etiqueta="Nº de colegiado" value={form.licenseNumber} onChangeText={cambiar('licenseNumber')} maxLength={LIMITES_PERFIL.licenseNumber} />
+              <Seccion titulo={t('Colegiación')} icono="shield-outline">
+                <Campo etiqueta={t('Nº de colegiado')} value={form.licenseNumber} onChangeText={cambiar('licenseNumber')} maxLength={LIMITES_PERFIL.licenseNumber} />
                 <Campo
-                  etiqueta="Colegio u organismo"
+                  etiqueta={t('Colegio u organismo')}
                   value={form.licenseBody}
                   onChangeText={cambiar('licenseBody')}
                   maxLength={LIMITES_PERFIL.licenseBody}
-                  placeholder="Ej.: Colegio de Médicos de Madrid"
+                  placeholder={t('Ej.: Colegio de Médicos de Madrid')}
                 />
-                <Campo etiqueta="País (opcional)" value={form.licenseCountry} onChangeText={cambiar('licenseCountry')} maxLength={LIMITES_PERFIL.licenseCountry} />
-                <Text style={styles.ayuda}>Se guardan también en tu perfil (privado: no lo ven otros médicos).</Text>
+                <Campo etiqueta={t('País (opcional)')} value={form.licenseCountry} onChangeText={cambiar('licenseCountry')} maxLength={LIMITES_PERFIL.licenseCountry} />
+                <Text style={styles.ayuda}>{t('Se guardan también en tu perfil (privado: no lo ven otros médicos).')}</Text>
               </Seccion>
 
               <CajaError texto={errorEnvio} />
@@ -493,7 +492,7 @@ const VerificationScreen = () => {
                 disabled={enviando || docsOcupado}
                 accessibilityRole="button"
               >
-                {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonPrincipalTexto}>Enviar a revisión</Text>}
+                {enviando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonPrincipalTexto}>{t('Enviar a revisión')}</Text>}
               </TouchableOpacity>
             </>
           ) : null}
@@ -507,7 +506,7 @@ const VerificationScreen = () => {
                 accessibilityState={{ expanded: verHistorial }}
               >
                 <Ionicons name="list-outline" size={20} color={Colors.primaryDark} />
-                <Text style={[styles.seccionTitulo, styles.flex]}>{`Solicitudes anteriores (${historial.length})`}</Text>
+                <Text style={[styles.seccionTitulo, styles.flex]}>{t('Solicitudes anteriores ({n})', { n: historial.length })}</Text>
                 <Ionicons name={verHistorial ? 'chevron-up' : 'chevron-down'} size={20} color={Colors.textSecondary} />
               </TouchableOpacity>
               {verHistorial
@@ -516,11 +515,11 @@ const VerificationScreen = () => {
                     <View style={styles.historialCabecera}>
                       <ChipSolicitud estado={s.status} />
                       <Text style={styles.documentoDetalle}>
-                        {s.submittedAt ? `Enviada el ${fechaHora(s.submittedAt)}` : `Creada el ${fechaHora(s.createdAt)}`}
+                        {s.submittedAt ? t('Enviada el {fecha}', { fecha: fechaHora(s.submittedAt) }) : t('Creada el {fecha}', { fecha: fechaHora(s.createdAt) })}
                       </Text>
                     </View>
-                    {s.reviewedAt ? <Text style={styles.documentoDetalle}>{`Revisada el ${fechaHora(s.reviewedAt)}`}</Text> : null}
-                    {s.note ? <Text style={styles.motivo}>{`${s.status === 'rechazado' ? 'Motivo' : 'Nota'}: ${s.note}`}</Text> : null}
+                    {s.reviewedAt ? <Text style={styles.documentoDetalle}>{t('Revisada el {fecha}', { fecha: fechaHora(s.reviewedAt) })}</Text> : null}
+                    {s.note ? <Text style={styles.motivo}>{`${s.status === 'rechazado' ? t('Motivo') : t('Nota')}: ${s.note}`}</Text> : null}
                     <DatosSolicitud s={s} />
                     <ListaDocumentos documentos={s.documents} abriendo={abriendo} abrir={abrir} />
                   </View>

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import {
   DIAS_SEMANA,
   diaCorto,
@@ -48,9 +49,9 @@ type Props = {
 };
 
 const SelectorFechas = ({
-  visible, valor, hoy, alCerrar, alAplicar, titulo = 'Fechas', maxNoches = MAX_NOCHES, mesesVista: MESES_VISTA = 12,
-  textoInicio = 'Elige el día de llegada', textoFin = 'Ahora elige el día de salida.',
-  elegir = elegirDia, resumir = textoFechas, admiteSoloInicio = false, nombresDia = ['llegada', 'salida'], textoDemasiadas,
+  visible, valor, hoy, alCerrar, alAplicar, titulo = t('Fechas'), maxNoches = MAX_NOCHES, mesesVista: MESES_VISTA = 12,
+  textoInicio = t('Elige el día de llegada'), textoFin = t('Ahora elige el día de salida.'),
+  elegir = elegirDia, resumir = textoFechas, admiteSoloInicio = false, nombresDia = [t('llegada'), t('salida')], textoDemasiadas,
 }: Props) => {
   const [rango, setRango] = useState<Rango>(valor);
   const [mes, setMes] = useState(0); // desplazamiento desde el mes de hoy
@@ -76,7 +77,7 @@ const SelectorFechas = ({
   const incompleto = Boolean(rango.from) !== Boolean(rango.to) && !(admiteSoloInicio && rango.from);
   const resumen = resumir(rango.from, rango.to) || textoInicio;
   const ayuda = demasiadas
-    ? textoDemasiadas ?? `Una estancia puede durar como mucho ${maxNoches} noches.`
+    ? textoDemasiadas ?? t('Una estancia puede durar como mucho {n} noches.', { n: maxNoches })
     : rango.from && !rango.to
       ? textoFin
       : '';
@@ -85,7 +86,7 @@ const SelectorFechas = ({
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <View style={styles.cabecera}>
-          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity onPress={alCerrar} style={styles.icono} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.text} />
           </TouchableOpacity>
           <Text style={styles.titulo}>{titulo}</Text>
@@ -102,7 +103,7 @@ const SelectorFechas = ({
               disabled={mes === 0}
               style={[styles.icono, mes === 0 && styles.inactivo]}
               accessibilityRole="button"
-              accessibilityLabel="Mes anterior"
+              accessibilityLabel={t('Mes anterior')}
             >
               <Ionicons name="chevron-back" size={24} color={Colors.text} />
             </TouchableOpacity>
@@ -112,14 +113,14 @@ const SelectorFechas = ({
               disabled={mes >= MESES_VISTA - 1}
               style={[styles.icono, mes >= MESES_VISTA - 1 && styles.inactivo]}
               accessibilityRole="button"
-              accessibilityLabel="Mes siguiente"
+              accessibilityLabel={t('Mes siguiente')}
             >
               <Ionicons name="chevron-forward" size={24} color={Colors.text} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.semana}>
-            {DIAS_SEMANA.map((d) => <Text key={d} style={styles.diaSemana}>{d}</Text>)}
+            {DIAS_SEMANA.map((d, i) => <Text key={i} style={styles.diaSemana}>{d}</Text>)}
           </View>
           {semanas.map((semana, i) => (
             <View key={i} style={styles.semana}>
@@ -152,7 +153,7 @@ const SelectorFechas = ({
             onPress={() => alAplicar({ from: '', to: '' })}
             accessibilityRole="button"
           >
-            <Text style={styles.botonSecundarioTexto}>Quitar fechas</Text>
+            <Text style={styles.botonSecundarioTexto}>{t('Quitar fechas')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.botonPrincipal, (incompleto || demasiadas) && styles.inactivo]}
@@ -160,7 +161,7 @@ const SelectorFechas = ({
             onPress={() => alAplicar(rango)}
             accessibilityRole="button"
           >
-            <Text style={styles.botonPrincipalTexto}>Aplicar</Text>
+            <Text style={styles.botonPrincipalTexto}>{t('Aplicar')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>

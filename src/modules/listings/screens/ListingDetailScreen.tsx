@@ -35,8 +35,7 @@ import { mensajeDeError } from '../../../services/errores';
 import { referenciasService } from '../../../services/referencias';
 import type { DetalleAlojamiento, Evento, ReferenciaConAutor } from '../../../types';
 import {
-  ALOJAMIENTO_NO_DISPONIBLE,
-  AVISO_SOLICITUD_ENVIADA,
+  avisoSolicitudEnviada,
   esAlojamientoNoDisponible,
   type FechasEstancia,
   fotosDe,
@@ -44,10 +43,11 @@ import {
   rangoCalendario,
   resumenFechas,
   SIN_FECHAS,
-  TEXTO_ALOJAMIENTO_NO_DISPONIBLE,
   TEXTO_NORMA,
+  textoAlojamientoNoDisponible,
   textoFechasOfrecidas,
   textoNoches,
+  textoTituloNoDisponible,
   validarFechas,
 } from '../../../utils/alojamiento';
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
@@ -64,6 +64,7 @@ import {
 import { rutaEvento } from '../../events/navegacion';
 import { abrirConversacion } from '../../messages/navegacion';
 import { abrirMisEstancias } from '../../stays/navegacion';
+import { t } from '../../../i18n';
 
 // Detalle de un alojamiento (F2.10), con la misma información que la web (Alojamiento.jsx tras
 // F2.06 y F2.08): fotos (carrusel y visor), tipo, capacidad, descripción, servicios, normas y
@@ -115,7 +116,7 @@ const volverDesde = (eventoId: string) => {
 
 const Cabecera = ({ titulo, eventoId = '', acciones }: { titulo: string; eventoId?: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={() => volverDesde(eventoId)} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={() => volverDesde(eventoId)} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
@@ -158,7 +159,7 @@ const Valoraciones = ({ listingId, medias, propio, nombreAnfitrion, intento }: {
         setLista(d.referencias);
         setError(null);
       })
-      .catch((e) => vivo && setError(mensajeDeError(e, 'No se pudieron cargar las valoraciones.')));
+      .catch((e) => vivo && setError(mensajeDeError(e, t('No se pudieron cargar las valoraciones.'))));
     return () => {
       vivo = false;
       control.abort();
@@ -166,19 +167,19 @@ const Valoraciones = ({ listingId, medias, propio, nombreAnfitrion, intento }: {
   }, [listingId, intento]);
   const alResponder = (nueva: ReferenciaConAutor | null) => setLista((l) => (l ? conRespuesta(l, nueva) : l));
   return (
-    <Seccion titulo="Valoraciones">
+    <Seccion titulo={t('Valoraciones')}>
       {medias ? (
         <View style={styles.bloque}>
           <MediaValoracion media={medias.media} texto={textoNumValoraciones(medias.total)} />
           <BarrasSubpuntuaciones subpuntuaciones={medias.subpuntuaciones} />
         </View>
       ) : (
-        <Text style={styles.textoTenue}>Todavía no tiene valoraciones con puntuación.</Text>
+        <Text style={styles.textoTenue}>{t('Todavía no tiene valoraciones con puntuación.')}</Text>
       )}
       {lista === null && !error ? <ActivityIndicator color={Colors.primary} /> : null}
       {error && lista === null ? <Text style={styles.textoTenue}>{error}</Text> : null}
       {propio && lista && lista.length > 0 ? (
-        <Text style={styles.textoTenue}>Puedes responder una vez a cada valoración. Tu respuesta es pública.</Text>
+        <Text style={styles.textoTenue}>{t('Puedes responder una vez a cada valoración. Tu respuesta es pública.')}</Text>
       ) : null}
       {(lista ?? []).map((r) => (
         <TarjetaValoracion
@@ -205,7 +206,7 @@ const Estado = ({ icono, titulo, texto, reintentar }: {
     <Text style={styles.estadoTexto}>{texto}</Text>
     {reintentar ? (
       <TouchableOpacity style={styles.botonSecundario} onPress={reintentar} accessibilityRole="button">
-        <Text style={styles.botonSecundarioTexto}>Reintentar</Text>
+        <Text style={styles.botonSecundarioTexto}>{t('Reintentar')}</Text>
       </TouchableOpacity>
     ) : null}
   </View>
@@ -223,7 +224,7 @@ const Carrusel = ({ fotos, titulo, ancho, alAbrir }: { fotos: string[]; titulo: 
 
   if (fotos.length === 0) {
     return (
-      <View style={[styles.sinFoto, { height: alto }]} accessibilityLabel="Alojamiento sin fotos">
+      <View style={[styles.sinFoto, { height: alto }]} accessibilityLabel={t('Alojamiento sin fotos')}>
         <Ionicons name="home-outline" size={56} color={Colors.accent} />
       </View>
     );
@@ -234,7 +235,7 @@ const Carrusel = ({ fotos, titulo, ancho, alAbrir }: { fotos: string[]; titulo: 
       activeOpacity={0.9}
       onPress={() => alAbrir(index)}
       accessibilityRole="imagebutton"
-      accessibilityLabel={`Ver en grande la foto ${index + 1} de ${fotos.length} de ${titulo}`}
+      accessibilityLabel={t('Ver en grande la foto {n} de {total} de {titulo}', { n: index + 1, total: fotos.length, titulo })}
     >
       <Image
         source={{ uri: miniatura(item, anchoPx, altoPx) }}
@@ -281,10 +282,10 @@ const Visor = ({ fotos, inicio, titulo, cerrar }: { fotos: string[]; inicio: num
     <Modal visible={inicio !== null} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
       <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.visorBarra}>
-          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity style={styles.visorBoton} onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.textLight} />
           </TouchableOpacity>
-          <Text style={styles.visorTitulo}>{`Foto ${actual + 1} de ${fotos.length}`}</Text>
+          <Text style={styles.visorTitulo}>{t('Foto {n} de {total}', { n: actual + 1, total: fotos.length })}</Text>
           <View style={styles.visorBoton} />
         </View>
         {inicio !== null ? (
@@ -304,7 +305,7 @@ const Visor = ({ fotos, inicio, titulo, cerrar }: { fotos: string[]; inicio: num
                 style={{ width, height: '100%' }}
                 contentFit="contain"
                 transition={150}
-                accessibilityLabel={`Foto ${index + 1} de ${titulo}`}
+                accessibilityLabel={t('Foto {n} de {titulo}', { n: index + 1, titulo })}
               />
             )}
           />
@@ -323,35 +324,35 @@ const EventoVinculado = ({ carga, quitado, alQuitar, alVolverAPoner }: {
   alVolverAPoner: () => void;
 }) => {
   if (carga.estado === 'cargando') return <ActivityIndicator color={Colors.primary} />;
-  const motivo = carga.estado === 'error' ? 'El evento ya no está disponible.' : motivoSinVincular(carga.evento);
+  const motivo = carga.estado === 'error' ? t('El evento ya no está disponible.') : motivoSinVincular(carga.evento);
   if (motivo || carga.estado !== 'listo') {
-    return <Text style={styles.avisoInactivo}>{`${motivo ?? ''} La solicitud se enviará sin vincularla a ningún evento.`}</Text>;
+    return <Text style={styles.avisoInactivo}>{`${motivo ?? ''} ${t('La solicitud se enviará sin vincularla a ningún evento.')}`.trim()}</Text>;
   }
   const e = carga.evento;
   if (quitado) {
     return (
       <View style={styles.bloque}>
-        <Text style={styles.textoTenue}>{`La solicitud no irá vinculada a «${e.title}».`}</Text>
+        <Text style={styles.textoTenue}>{t('La solicitud no irá vinculada a «{titulo}».', { titulo: e.title })}</Text>
         <TouchableOpacity onPress={alVolverAPoner} accessibilityRole="button" hitSlop={8}>
-          <Text style={styles.enlace}>Vincularla otra vez</Text>
+          <Text style={styles.enlace}>{t('Vincularla otra vez')}</Text>
         </TouchableOpacity>
       </View>
     );
   }
   return (
-    <View style={[styles.bloque, styles.eventoVinculado]} accessibilityLabel="Evento al que vas">
+    <View style={[styles.bloque, styles.eventoVinculado]} accessibilityLabel={t('Evento al que vas')}>
       <View style={styles.fila}>
         <Ionicons name="calendar" size={16} color={Colors.primaryDark} />
-        <Text style={styles.eventoVinculadoTitulo}>Vas al evento</Text>
+        <Text style={styles.eventoVinculadoTitulo}>{t('Vas al evento')}</Text>
       </View>
-      <TouchableOpacity onPress={() => router.push(rutaEvento(e._id))} accessibilityRole="link" accessibilityHint="Abre el evento">
+      <TouchableOpacity onPress={() => router.push(rutaEvento(e._id))} accessibilityRole="link" accessibilityHint={t('Abre el evento')}>
         <Text style={styles.eventoVinculadoNombre}>{e.title}</Text>
       </TouchableOpacity>
       <Text style={styles.textoPequeno}>{[textoFechasEvento(e), lugarEvento(e)].filter(Boolean).join(' · ')}</Text>
-      <Text style={styles.textoPequeno}>La solicitud quedará vinculada al evento y el anfitrión verá a qué vienes.</Text>
+      <Text style={styles.textoPequeno}>{t('La solicitud quedará vinculada al evento y el anfitrión verá a qué vienes.')}</Text>
       <TouchableOpacity style={styles.botonSecundario} onPress={alQuitar} accessibilityRole="button">
         <Ionicons name="close" size={18} color={Colors.primaryDark} />
-        <Text style={styles.botonSecundarioTexto}>No vincular al evento</Text>
+        <Text style={styles.botonSecundarioTexto}>{t('No vincular al evento')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -396,7 +397,7 @@ const ListingDetailScreen: React.FC = () => {
       .catch((e) => {
         if (!vivo) return;
         if (esAlojamientoNoDisponible(e)) setCarga({ estado: 'no_disponible' });
-        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'No se pudo cargar el alojamiento.') }));
+        else setCarga((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, t('No se pudo cargar el alojamiento.')) }));
       })
       .finally(() => vivo && setRecargando(false));
     return () => {
@@ -414,7 +415,7 @@ const ListingDetailScreen: React.FC = () => {
     alojamientosService
       .calendario(id, from, to, control.signal)
       .then((c) => vivo && setCalendario({ estado: 'listo', noDisponibles: new Set(c.unavailableDays ?? []) }))
-      .catch((e) => vivo && setCalendario((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, 'Inténtalo de nuevo.') })));
+      .catch((e) => vivo && setCalendario((c) => (c.estado === 'listo' ? c : { estado: 'error', mensaje: mensajeDeError(e, t('Inténtalo de nuevo.')) })));
     return () => {
       vivo = false;
       control.abort();
@@ -476,7 +477,7 @@ const ListingDetailScreen: React.FC = () => {
   const alEnviada = useCallback(() => {
     setSolicitando(false);
     setFechas(SIN_FECHAS);
-    abrirMisEstancias({ rol: 'guest', aviso: AVISO_SOLICITUD_ENVIADA });
+    abrirMisEstancias({ rol: 'guest', aviso: avisoSolicitudEnviada() });
   }, []);
   // El anfitrión ha cambiado las noches o lo ha desactivado: se recarga sin quitar lo que se ve.
   const alAnuncioCambiado = useCallback(() => setIntento((n) => n + 1), []);
@@ -501,42 +502,42 @@ const ListingDetailScreen: React.FC = () => {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        <Cabecera titulo={carga.estado === 'no_disponible' ? ALOJAMIENTO_NO_DISPONIBLE : 'Alojamiento'} eventoId={eventoId} />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? textoTituloNoDisponible() : t('Alojamiento')} eventoId={eventoId} />
         {carga.estado === 'cargando' ? (
           <View style={styles.estado}>
             <ActivityIndicator size="large" color={Colors.primary} />
           </View>
         ) : carga.estado === 'no_disponible' ? (
-          <Estado icono="home-outline" titulo={ALOJAMIENTO_NO_DISPONIBLE} texto={TEXTO_ALOJAMIENTO_NO_DISPONIBLE} />
+          <Estado icono="home-outline" titulo={textoTituloNoDisponible()} texto={textoAlojamientoNoDisponible()} />
         ) : (
-          <Estado icono="cloud-offline-outline" titulo="No se pudo cargar el alojamiento" texto={carga.mensaje} reintentar={reintentar} />
+          <Estado icono="cloud-offline-outline" titulo={t('No se pudo cargar el alojamiento')} texto={carga.mensaje} reintentar={reintentar} />
         )}
       </View>
     );
   }
 
   const { listing: a, referenciasAnfitrion } = carga.datos;
-  const titulo = a.title || 'Alojamiento';
+  const titulo = a.title || t('Alojamiento');
   const host = typeof a.host === 'object' && a.host ? a.host : null;
   const propio = Boolean(host && user?._id === host._id);
-  const nombreAnfitrion = host ? nombreCompleto(host) || 'Médico sin nombre' : '';
+  const nombreAnfitrion = host ? nombreCompleto(host) || t('Médico sin nombre') : '';
   const fotos = fotosDe(a);
   const lugar = lugarDe(a);
   const normas = normasDelAnuncio(a);
   const fechasOfrecidas = textoFechasOfrecidas(a);
   const punto = posicion(a);
   const medias = mediasAlojamiento(a.rating);
-  const comoAnfitrion = resumenPerfil(referenciasAnfitrion).papeles.find((p) => p.papel === 'Como anfitrión');
-  const textoAnfitrion = [comoAnfitrion && `${comoAnfitrion.texto} como anfitrión`, textoReferencias(referenciasAnfitrion)].filter(Boolean).join(' · ');
+  const comoAnfitrion = resumenPerfil(referenciasAnfitrion).papeles.find((p) => p.papel === t('Como anfitrión'));
+  const textoAnfitrion = [comoAnfitrion && t('{valoracion} como anfitrión', { valoracion: comoAnfitrion.texto }), textoReferencias(referenciasAnfitrion)].filter(Boolean).join(' · ');
   const descripcion = (a.description ?? '').trim();
   const cerca = (a.nearby ?? '').trim();
   const verificado = estadoVerificacion(user) === 'verificado';
   const puedeSolicitar = SOLICITAR_DISPONIBLE && verificado && a.isActive;
   const explicacion = !a.isActive
-    ? 'Este alojamiento no acepta solicitudes ahora mismo.'
+    ? t('Este alojamiento no acepta solicitudes ahora mismo.')
     : !verificado
-      ? 'Necesitas tu colegiación verificada para solicitar estancias.'
-      : 'Muy pronto podrás solicitar la estancia desde la app.';
+      ? t('Necesitas tu colegiación verificada para solicitar estancias.')
+      : t('Muy pronto podrás solicitar la estancia desde la app.');
   // Fechas elegidas (F3.08), con los criterios de la web: noches del anuncio, fechas ofrecidas y
   // noches ocupadas del calendario.
   const noDisponibles = calendario.estado === 'listo' ? calendario.noDisponibles : null;
@@ -564,7 +565,7 @@ const ListingDetailScreen: React.FC = () => {
             estilo={styles.headerBoton}
             tamano={24}
             color={Colors.text}
-            etiqueta="Más opciones de este alojamiento"
+            etiqueta={t('Más opciones de este alojamiento')}
           />
         ) : null}
       />
@@ -582,22 +583,22 @@ const ListingDetailScreen: React.FC = () => {
             <View style={styles.chips}>
               {textoTipoAlojamiento(a.type) ? <Text style={[styles.chip, styles.chipLima]}>{textoTipoAlojamiento(a.type)}</Text> : null}
               {medias ? (
-                <View style={[styles.chip, styles.chipValoracion]} accessible accessibilityLabel={`Valoración: ${textoEstrellas(medias.media)}, ${textoNumValoraciones(medias.total)}`}>
+                <View style={[styles.chip, styles.chipValoracion]} accessible accessibilityLabel={t('Valoración: {estrellas}, {valoraciones}', { estrellas: textoEstrellas(medias.media), valoraciones: textoNumValoraciones(medias.total) })}>
                   <Estrellas valor={medias.media} tamano={12} />
                   <Text style={styles.chipTexto}>{`${formatoMedia(medias.media)} · ${textoNumValoraciones(medias.total)}`}</Text>
                 </View>
               ) : null}
-              {textoHuespedes(a.maxGuests) ? <Text style={styles.chip}>{`Hasta ${textoHuespedes(a.maxGuests)}`}</Text> : null}
+              {textoHuespedes(a.maxGuests) ? <Text style={styles.chip}>{t('Hasta {huespedes}', { huespedes: textoHuespedes(a.maxGuests) })}</Text> : null}
               {fechasOfrecidas ? <Text style={styles.chip}>{fechasOfrecidas}</Text> : null}
             </View>
             {!a.isActive ? (
               <Text style={styles.avisoInactivo}>
-                {propio ? 'Tu alojamiento está desactivado: no sale en la búsqueda.' : 'Este alojamiento no está disponible ahora mismo.'}
+                {propio ? t('Tu alojamiento está desactivado: no sale en la búsqueda.') : t('Este alojamiento no está disponible ahora mismo.')}
               </Text>
             ) : null}
             {anfitrionBloqueado ? (
               <Text style={styles.avisoInactivo} accessibilityRole="alert">
-                {`${textoBloqueado(nombreAnfitrion)} Sus alojamientos dejarán de salirte.`}
+                {`${textoBloqueado(nombreAnfitrion)} ${t('Sus alojamientos dejarán de salirte.')}`}
               </Text>
             ) : null}
           </View>
@@ -605,12 +606,12 @@ const ListingDetailScreen: React.FC = () => {
           {descripcion || cerca ? (
             <View style={styles.bloque}>
               {descripcion ? <Text style={styles.parrafo}>{descripcion}</Text> : null}
-              {cerca ? <Dato icono="location-outline" texto={`Cerca de: ${cerca}`} /> : null}
+              {cerca ? <Dato icono="location-outline" texto={t('Cerca de: {lugar}', { lugar: cerca })} /> : null}
             </View>
           ) : null}
 
           {a.amenities?.length ? (
-            <Seccion titulo="Servicios">
+            <Seccion titulo={t('Servicios')}>
               <View style={styles.servicios}>
                 {a.amenities.map((s) => (
                   <View key={s} style={styles.servicio}>
@@ -622,25 +623,25 @@ const ListingDetailScreen: React.FC = () => {
             </Seccion>
           ) : null}
 
-          <Seccion titulo="Normas y estancias">
+          <Seccion titulo={t('Normas y estancias')}>
             <View style={styles.bloque}>
               <Dato icono="calendar-outline" texto={textoNoches(normas)} />
-              {normas.llegada ? <Dato icono="log-in-outline" texto={`Llegada a partir de las ${normas.llegada}`} /> : null}
-              {normas.salida ? <Dato icono="log-out-outline" texto={`Salida antes de las ${normas.salida}`} /> : null}
+              {normas.llegada ? <Dato icono="log-in-outline" texto={t('Llegada a partir de las {hora}', { hora: normas.llegada })} /> : null}
+              {normas.salida ? <Dato icono="log-out-outline" texto={t('Salida antes de las {hora}', { hora: normas.salida })} /> : null}
               {normas.idiomas.length > 0 ? (
                 <Dato
                   icono="chatbubbles-outline"
-                  texto={`${normas.idiomas.length === 1 ? 'Idioma' : 'Idiomas'}: ${normas.idiomas.map(nombreIdioma).join(', ')}`}
+                  texto={`${normas.idiomas.length === 1 ? t('Idioma') : t('Idiomas')}: ${normas.idiomas.map(nombreIdioma).join(', ')}`}
                 />
               ) : null}
               {normas.normas.length > 0 ? (
-                <View style={styles.chips} accessibilityLabel="Normas rápidas">
+                <View style={styles.chips} accessibilityLabel={t('Normas rápidas')}>
                   {normas.normas.map((n) => <Text key={n} style={styles.chip}>{TEXTO_NORMA[n]}</Text>)}
                 </View>
               ) : null}
               {normas.reglas ? (
                 <>
-                  <Text style={styles.subtitulo}>Normas de la casa</Text>
+                  <Text style={styles.subtitulo}>{t('Normas de la casa')}</Text>
                   <Text style={styles.parrafo}>{normas.reglas}</Text>
                 </>
               ) : null}
@@ -656,7 +657,7 @@ const ListingDetailScreen: React.FC = () => {
             />
           ) : null}
 
-          <Seccion titulo="Disponibilidad">
+          <Seccion titulo={t('Disponibilidad')}>
             <CalendarioDisponibilidad
               hoy={hoy}
               noDisponibles={noDisponibles}
@@ -669,15 +670,15 @@ const ListingDetailScreen: React.FC = () => {
           </Seccion>
 
           {punto ? (
-            <Seccion titulo="Dónde está">
+            <Seccion titulo={t('Dónde está')}>
               {lugar ? <Dato icono="location-outline" texto={lugar} /> : null}
               <View style={styles.mapa}>
                 <MapaZona id={a._id} punto={punto} titulo={titulo} />
               </View>
               <Text style={styles.textoPequeno}>
                 {propio
-                  ? 'Los demás ven solo esta zona aproximada. La dirección exacta se comparte con el huésped cuando se confirma la estancia.'
-                  : 'Zona aproximada: el alojamiento está dentro del círculo. La dirección exacta se comparte cuando se confirma la estancia.'}
+                  ? t('Los demás ven solo esta zona aproximada. La dirección exacta se comparte con el huésped cuando se confirma la estancia.')
+                  : t('Zona aproximada: el alojamiento está dentro del círculo. La dirección exacta se comparte cuando se confirma la estancia.')}
               </Text>
             </Seccion>
           ) : null}
@@ -685,14 +686,14 @@ const ListingDetailScreen: React.FC = () => {
           <Valoraciones listingId={a._id} medias={medias} propio={propio} nombreAnfitrion={nombreAnfitrion} intento={intento} />
 
           {host ? (
-            <Seccion titulo="Anfitrión">
+            <Seccion titulo={t('Anfitrión')}>
               <TouchableOpacity
                 style={styles.anfitrion}
                 onPress={() => router.push(`/medico/${host._id}`)}
                 activeOpacity={0.85}
                 accessibilityRole="button"
-                accessibilityLabel={`Anfitrión: ${nombreAnfitrion}. ${textoAnfitrion}`}
-                accessibilityHint="Abre su perfil"
+                accessibilityLabel={t('Anfitrión: {nombre}. {resumen}', { nombre: nombreAnfitrion, resumen: textoAnfitrion })}
+                accessibilityHint={t('Abre su perfil')}
               >
                 <AvatarUsuario usuario={host} tamano={52} />
                 <View style={styles.anfitrionCuerpo}>
@@ -703,17 +704,17 @@ const ListingDetailScreen: React.FC = () => {
                       size={14}
                       color={host.isActive ? Colors.primaryDark : Colors.textSecondary}
                     />
-                    <Text style={styles.textoPequeno}>{host.isActive ? 'Título verificado' : 'Título sin verificar'}</Text>
+                    <Text style={styles.textoPequeno}>{host.isActive ? t('Título verificado') : t('Título sin verificar')}</Text>
                   </View>
                   <Text style={styles.textoTenue}>{textoAnfitrion}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={Colors.accent} />
               </TouchableOpacity>
-              {propio ? <Text style={styles.textoTenue}>Es tu alojamiento: así lo ven los demás médicos.</Text> : null}
+              {propio ? <Text style={styles.textoTenue}>{t('Es tu alojamiento: así lo ven los demás médicos.')}</Text> : null}
             </Seccion>
           ) : null}
 
-          {!propio && a.isActive ? <AvisoVerificacion accion="solicitar una estancia" /> : null}
+          {!propio && a.isActive ? <AvisoVerificacion accion={t('solicitar una estancia')} /> : null}
         </View>
       </ScrollView>
 
@@ -727,10 +728,10 @@ const ListingDetailScreen: React.FC = () => {
                 style={styles.botonSecundario}
                 onPress={() => abrirConversacion(host._id, host)}
                 accessibilityRole="button"
-                accessibilityLabel={`Escribir a ${nombreAnfitrion}`}
+                accessibilityLabel={t('Escribir a {nombre}', { nombre: nombreAnfitrion })}
               >
                 <Ionicons name="chatbubble-outline" size={18} color={Colors.primaryDark} />
-                <Text style={styles.botonSecundarioTexto}>Escribir</Text>
+                <Text style={styles.botonSecundarioTexto}>{t('Escribir')}</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
@@ -741,7 +742,7 @@ const ListingDetailScreen: React.FC = () => {
               accessibilityState={{ disabled: !puedeSolicitar }}
               accessibilityHint={puedeSolicitar ? undefined : explicacion}
             >
-              <Text style={styles.botonPrincipalTexto}>Solicitar estancia</Text>
+              <Text style={styles.botonPrincipalTexto}>{t('Solicitar estancia')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -753,7 +754,7 @@ const ListingDetailScreen: React.FC = () => {
             onPress={() => editar(a._id)}
             accessibilityRole="button"
           >
-            <Text style={styles.botonPrincipalTexto}>Editar alojamiento</Text>
+            <Text style={styles.botonPrincipalTexto}>{t('Editar alojamiento')}</Text>
           </TouchableOpacity>
         </View>
       )}

@@ -3,6 +3,7 @@ import React, { memo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
 import type { Grupo } from '../../types';
 import { nombreGrupo, textoMiembros } from '../../utils/grupos';
 import BotonGrupo from './BotonGrupo';
@@ -19,7 +20,7 @@ type Props = {
 
 const TarjetaGrupo = ({ grupo: g, alAbrir, alCambiar }: Props) => {
   const nombre = nombreGrupo(g);
-  const estado = g.member ? 'Eres miembro' : g.suggested ? 'De tu especialidad' : '';
+  const estado = g.member ? t('Eres miembro') : g.suggested ? t('De tu especialidad') : '';
   return (
     <View style={styles.fila}>
       <TouchableOpacity
@@ -28,7 +29,7 @@ const TarjetaGrupo = ({ grupo: g, alAbrir, alCambiar }: Props) => {
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={[nombre, textoMiembros(g.membersCount), estado].filter(Boolean).join('. ')}
-        accessibilityHint="Abre el grupo"
+        accessibilityHint={t('Abre el grupo')}
       >
         <View style={styles.icono}>
           <Ionicons name="people" size={22} color={Colors.primaryDark} />
@@ -40,11 +41,11 @@ const TarjetaGrupo = ({ grupo: g, alAbrir, alCambiar }: Props) => {
             {g.member ? (
               <View style={[styles.chip, styles.chipMiembro]}>
                 <Ionicons name="checkmark" size={12} color={Colors.primaryDark} />
-                <Text style={styles.chipTexto}>Eres miembro</Text>
+                <Text style={styles.chipTexto}>{t('Eres miembro')}</Text>
               </View>
             ) : g.suggested ? (
               <View style={styles.chip}>
-                <Text style={[styles.chipTexto, styles.chipTextoNeutro]}>De tu especialidad</Text>
+                <Text style={[styles.chipTexto, styles.chipTextoNeutro]}>{t('De tu especialidad')}</Text>
               </View>
             ) : null}
           </View>

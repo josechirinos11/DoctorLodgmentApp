@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import { geoService } from '../services/geo';
 import type { Lugar } from '../types';
 import { consultaLugar, geocodificacionNoDisponible, mensajeErrorLugar, PAUSA_LUGAR_MS } from '../utils/mapa';
@@ -116,7 +117,7 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio, 
     }
     const q = consultaLugar(valor);
     if (!q) {
-      setError('Escribe al menos 3 letras.');
+      setError(t('Escribe al menos 3 letras.'));
       return;
     }
     if (lugares?.length && q !== elegido.current) {
@@ -147,10 +148,10 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio, 
           <TextInput
             style={styles.entrada}
             value={valor}
-            onChangeText={(t) => {
+            onChangeText={(texto) => {
               elegido.current = '';
               setEditando(true);
-              setValor(t);
+              setValor(texto);
             }}
             onFocus={() => setEditando(true)}
             onBlur={() => {
@@ -158,16 +159,16 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio, 
               if (!lugares?.length) setEditando(false);
             }}
             onSubmitEditing={enviar}
-            placeholder={hay === false ? 'Ciudad (p. ej. Madrid)' : placeholder ?? '¿Dónde? Ciudad, hospital, barrio…'}
+            placeholder={hay === false ? t('Ciudad (p. ej. Madrid)') : placeholder ?? t('¿Dónde? Ciudad, hospital, barrio…')}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             autoCorrect={false}
             maxLength={200}
-            accessibilityLabel={hay === false ? 'Ciudad' : 'Lugar donde buscar'}
+            accessibilityLabel={hay === false ? t('Ciudad') : t('Lugar donde buscar')}
           />
           {buscando ? <ActivityIndicator size="small" color={Colors.primary} /> : null}
           {valor ? (
-            <TouchableOpacity onPress={limpiar} hitSlop={10} accessibilityRole="button" accessibilityLabel="Quitar el lugar">
+            <TouchableOpacity onPress={limpiar} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Quitar el lugar')}>
               <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
             </TouchableOpacity>
           ) : null}
@@ -176,8 +177,8 @@ const BuscadorLugar = ({ texto, alElegir, alBuscarCiudad, alLimpiar, accesorio, 
       </View>
       {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
       {lugares && editando ? (
-        <View style={styles.lista} accessibilityLabel="Lugares encontrados">
-          {lugares.length === 0 ? <Text style={styles.vacio}>No se ha encontrado ese lugar.</Text> : null}
+        <View style={styles.lista} accessibilityLabel={t('Lugares encontrados')}>
+          {lugares.length === 0 ? <Text style={styles.vacio}>{t('No se ha encontrado ese lugar.')}</Text> : null}
           {lugares.map((l, i) => (
             <TouchableOpacity
               key={`${l.lat},${l.lng},${i}`}

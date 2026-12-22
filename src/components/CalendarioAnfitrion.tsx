@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Colors from '../constants/Colors';
+import { t, tn } from '../i18n';
 import { alojamientosService } from '../services/alojamientos';
 import { mensajeDeError } from '../services/errores';
 import { estanciasService } from '../services/estancias';
@@ -28,10 +29,7 @@ type Props = {
   alCambiar: (a: AlojamientoPropio) => void;
 };
 
-const textoNoches = (desde: string, hasta: string) => {
-  const n = noches(desde, hasta);
-  return n === 1 ? '1 noche' : `${n} noches`;
-};
+const textoNoches = (desde: string, hasta: string) => tn(noches(desde, hasta), '1 noche', '{n} noches');
 
 const ELECCION_VACIA: EleccionBloqueo = { desde: '', hasta: '' };
 const LEYENDA: EstadoDiaAnfitrion[] = ['libre', 'bloqueado', 'estancia', 'no_disponible'];
@@ -55,7 +53,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
       const c = await alojamientosService.calendario(id, hoy, sumarDiasDia(hoy, DIAS_CALENDARIO_ANFITRION));
       setNoDisponibles(new Set(c.unavailableDays ?? []));
     } catch (e) {
-      setErrorCalendario(mensajeDeError(e, 'No se pudo cargar el calendario.'));
+      setErrorCalendario(mensajeDeError(e, t('No se pudo cargar el calendario.')));
     }
   }, [id, hoy]);
 
@@ -64,7 +62,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
     try {
       setEstancias(await estanciasService.mias('host'));
     } catch (e) {
-      setErrorEstancias(mensajeDeError(e, 'No se pudieron cargar las estancias.'));
+      setErrorEstancias(mensajeDeError(e, t('No se pudieron cargar las estancias.')));
     }
   }, []);
 
@@ -103,11 +101,11 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
     setError(null);
     try {
       const listing = await alojamientosService.bloquear(id, bloqueoParaApi({ ...eleccion, nota }));
-      cambio(listing, `Fechas bloqueadas: ${textoDias(eleccion.desde, hasta)}.`);
+      cambio(listing, t('Fechas bloqueadas: {dias}.', { dias: textoDias(eleccion.desde, hasta) }));
       setEleccion(ELECCION_VACIA);
       setNota('');
     } catch (e) {
-      setError(mensajeDeError(e, 'No se pudieron bloquear las fechas. Inténtalo de nuevo.'));
+      setError(mensajeDeError(e, t('No se pudieron bloquear las fechas. Inténtalo de nuevo.')));
     } finally {
       setOcupado(false);
     }
@@ -115,19 +113,19 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
 
   const desbloquear = (b: BloqueoCalendario) => {
     const texto = textoDias(b.start, ultimoDia(b.end));
-    Alert.alert('Desbloquear fechas', `¿Desbloquear ${texto}? Esos días volverán a estar libres.`, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Desbloquear fechas'), t('¿Desbloquear {dias}? Esos días volverán a estar libres.', { dias: texto }), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Desbloquear',
+        text: t('Desbloquear'),
         style: 'destructive',
         onPress: async () => {
           setOcupado(true);
           setError(null);
           setAviso('');
           try {
-            cambio(await alojamientosService.desbloquear(id, b._id), 'Bloqueo borrado: esas fechas vuelven a estar libres.');
+            cambio(await alojamientosService.desbloquear(id, b._id), t('Bloqueo borrado: esas fechas vuelven a estar libres.'));
           } catch (e) {
-            setError(mensajeDeError(e, 'No se pudo borrar el bloqueo. Inténtalo de nuevo.'));
+            setError(mensajeDeError(e, t('No se pudo borrar el bloqueo. Inténtalo de nuevo.')));
           } finally {
             setOcupado(false);
           }
@@ -141,13 +139,12 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
 
   return (
     <View style={styles.bloque}>
-      <Text style={styles.etiqueta}>Calendario y días bloqueados</Text>
+      <Text style={styles.etiqueta}>{t('Calendario y días bloqueados')}</Text>
       <Text style={styles.ayuda}>
-        Bloquea los días en que no puedes alojar a nadie: nadie podrá solicitarlos. Toca el primer y el último día (o un solo día) y
-        pulsa «Bloquear fechas».
+        {t('Bloquea los días en que no puedes alojar a nadie: nadie podrá solicitarlos. Toca el primer y el último día (o un solo día) y pulsa «Bloquear fechas».')}
       </Text>
       {!alojamiento.isActive ? (
-        <Text style={styles.avisoInfo}>El alojamiento está desactivado: ahora mismo nadie puede solicitarlo.</Text>
+        <Text style={styles.avisoInfo}>{t('El alojamiento está desactivado: ahora mismo nadie puede solicitarlo.')}</Text>
       ) : null}
 
       <View style={styles.caja}>
@@ -157,7 +154,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
             disabled={desplazamiento === 0}
             style={[styles.icono, desplazamiento === 0 && styles.inactivo]}
             accessibilityRole="button"
-            accessibilityLabel="Mes anterior"
+            accessibilityLabel={t('Mes anterior')}
           >
             <Ionicons name="chevron-back" size={22} color={Colors.text} />
           </TouchableOpacity>
@@ -167,7 +164,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
             disabled={desplazamiento >= ultimoMes}
             style={[styles.icono, desplazamiento >= ultimoMes && styles.inactivo]}
             accessibilityRole="button"
-            accessibilityLabel="Mes siguiente"
+            accessibilityLabel={t('Mes siguiente')}
           >
             <Ionicons name="chevron-forward" size={22} color={Colors.text} />
           </TouchableOpacity>
@@ -177,15 +174,15 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
           <View style={styles.centro}>
             <Text style={styles.error}>{errorCalendario}</Text>
             <TouchableOpacity onPress={cargarCalendario} accessibilityRole="button" hitSlop={8}>
-              <Text style={styles.enlace}>Reintentar</Text>
+              <Text style={styles.enlace}>{t('Reintentar')}</Text>
             </TouchableOpacity>
           </View>
         ) : !noDisponibles ? (
-          <ActivityIndicator style={styles.cargando} color={Colors.primary} accessibilityLabel="Cargando el calendario" />
+          <ActivityIndicator style={styles.cargando} color={Colors.primary} accessibilityLabel={t('Cargando el calendario')} />
         ) : (
           <View>
             <View style={styles.semana}>
-              {DIAS_SEMANA.map((d) => <Text key={d} style={styles.diaSemana}>{d}</Text>)}
+              {DIAS_SEMANA.map((d, i) => <Text key={i} style={styles.diaSemana}>{d}</Text>)}
             </View>
             {semanas.map((semana, i) => (
               <View key={i} style={styles.semana}>
@@ -202,7 +199,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
                       disabled={pasado || ocupado}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: pasado, selected: elegido }}
-                      accessibilityLabel={`${diaCorto(dia)}: ${TEXTO_ESTADO_ANFITRION[estado]}${elegido ? ', elegido' : ''}`}
+                      accessibilityLabel={elegido ? t('{dia}: {estado}, elegido', { dia: diaCorto(dia), estado: TEXTO_ESTADO_ANFITRION[estado] }) : `${diaCorto(dia)}: ${TEXTO_ESTADO_ANFITRION[estado]}`}
                     >
                       <View style={[styles.circulo, estilosEstado[estado], elegido && styles.elegido, dia === hoy && styles.hoy]}>
                         <Text style={[styles.dia, pasado && styles.diaPasado, (estado === 'bloqueado' || estado === 'estancia') && styles.diaClaro, elegido && styles.diaClaro]}>
@@ -229,17 +226,17 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
 
       <Text style={styles.resumen} accessibilityLiveRegion="polite">
         {eleccion.desde
-          ? `Vas a bloquear ${textoDias(eleccion.desde, hasta)} (${textoNumeroDias(eleccion.desde, hasta)}).${eleccion.hasta ? '' : ' Toca otro día si quieres bloquear varios.'}`
-          : 'Toca en el calendario el primer día que quieres bloquear.'}
+          ? `${t('Vas a bloquear {dias} ({numero}).', { dias: textoDias(eleccion.desde, hasta), numero: textoNumeroDias(eleccion.desde, hasta) })}${eleccion.hasta ? '' : ` ${t('Toca otro día si quieres bloquear varios.')}`}`
+          : t('Toca en el calendario el primer día que quieres bloquear.')}
       </Text>
       <TextInput
         style={styles.entrada}
         value={nota}
         onChangeText={setNota}
         maxLength={MAX_NOTA_BLOQUEO}
-        placeholder="Nota (solo para ti): vacaciones, obras…"
+        placeholder={t('Nota (solo para ti): vacaciones, obras…')}
         placeholderTextColor={Colors.textSecondary}
-        accessibilityLabel="Nota del bloqueo, solo para ti"
+        accessibilityLabel={t('Nota del bloqueo, solo para ti')}
       />
       <View style={styles.botones}>
         <TouchableOpacity
@@ -251,13 +248,13 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
           {ocupado ? <ActivityIndicator color={Colors.textLight} /> : (
             <>
               <Ionicons name="lock-closed-outline" size={18} color={Colors.textLight} />
-              <Text style={styles.botonPrincipalTexto}>Bloquear fechas</Text>
+              <Text style={styles.botonPrincipalTexto}>{t('Bloquear fechas')}</Text>
             </>
           )}
         </TouchableOpacity>
         {eleccion.desde ? (
           <TouchableOpacity style={styles.botonSecundario} onPress={() => setEleccion(ELECCION_VACIA)} accessibilityRole="button">
-            <Text style={styles.botonSecundarioTexto}>Limpiar</Text>
+            <Text style={styles.botonSecundarioTexto}>{t('Limpiar')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -269,8 +266,8 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
       ) : null}
       {error ? <Text style={styles.cajaError} accessibilityRole="alert">{error}</Text> : null}
 
-      <Text style={styles.subtitulo}>Tus bloqueos</Text>
-      {bloqueos.length === 0 ? <Text style={styles.ayuda}>No tienes fechas bloqueadas.</Text> : bloqueos.map((b) => {
+      <Text style={styles.subtitulo}>{t('Tus bloqueos')}</Text>
+      {bloqueos.length === 0 ? <Text style={styles.ayuda}>{t('No tienes fechas bloqueadas.')}</Text> : bloqueos.map((b) => {
         const texto = textoDias(b.start, ultimoDia(b.end));
         return (
           <View key={b._id} style={styles.fila}>
@@ -283,7 +280,7 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
               onPress={() => desbloquear(b)}
               disabled={ocupado}
               accessibilityRole="button"
-              accessibilityLabel={`Desbloquear ${texto}`}
+              accessibilityLabel={t('Desbloquear {dias}', { dias: texto })}
             >
               <Ionicons name="trash-outline" size={22} color={Colors.error} />
             </TouchableOpacity>
@@ -291,18 +288,18 @@ const CalendarioAnfitrion = ({ hoy, alojamiento, alCambiar }: Props) => {
         );
       })}
 
-      <Text style={styles.subtitulo}>Estancias próximas</Text>
+      <Text style={styles.subtitulo}>{t('Estancias próximas')}</Text>
       {errorEstancias ? (
         <View style={styles.filaError}>
           <Text style={[styles.error, styles.flex]}>{errorEstancias}</Text>
           <TouchableOpacity onPress={cargarEstancias} accessibilityRole="button" hitSlop={8}>
-            <Text style={styles.enlace}>Reintentar</Text>
+            <Text style={styles.enlace}>{t('Reintentar')}</Text>
           </TouchableOpacity>
         </View>
       ) : !estancias ? (
-        <ActivityIndicator color={Colors.primary} accessibilityLabel="Cargando las estancias" />
+        <ActivityIndicator color={Colors.primary} accessibilityLabel={t('Cargando las estancias')} />
       ) : aceptadas.length === 0 ? (
-        <Text style={styles.ayuda}>No hay estancias próximas aceptadas ni confirmadas.</Text>
+        <Text style={styles.ayuda}>{t('No hay estancias próximas aceptadas ni confirmadas.')}</Text>
       ) : aceptadas.map((s) => (
         <View key={s._id} style={styles.fila}>
           <Ionicons name="person-outline" size={20} color={Colors.primaryDark} />

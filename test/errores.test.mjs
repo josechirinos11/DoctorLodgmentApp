@@ -7,6 +7,7 @@ import {
   CODIGO_CANCELADA, CODIGO_SIN_CONEXION, ERROR_GENERICO, ERROR_SERVIDOR, ErrorApi, SIN_CONEXION, aErrorApi, mensajeDeError,
 } from '../src/services/errores.ts';
 import { aFechaDia, deFechaApi } from '../src/utils/fechas.ts';
+import { fijarIdioma } from '../src/i18n/index.ts';
 
 // Error de axios con datos sensibles en la configuración, como el del login.
 const errorAxios = (status, data) => ({
@@ -29,7 +30,7 @@ test('no conserva nada del error de axios (ni contraseña ni token)', () => {
   const e = aErrorApi(errorAxios(401, { message: 'Credenciales inválidas' }));
   const texto = JSON.stringify({ ...e, message: e.message, stack: e.stack });
   assert.doesNotMatch(texto, /secreta|Bearer|x@y\.z/);
-  assert.deepEqual(Object.keys(e).sort(), ['code', 'name', 'status']);
+  assert.deepEqual(Object.keys(e).sort(), ['code', 'name', 'status', 'textoApi']);
 });
 
 test('401 y el antiguo 403 «Token inválido» son sesión inválida', () => {
@@ -75,4 +76,18 @@ test('fechas: día local a AAAA-MM-DD y vuelta desde la API', () => {
   assert.equal(aFechaDia(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
   assert.equal(aFechaDia(new Date(2026, 11, 31, 0, 0)), '2026-12-31');
   assert.equal(deFechaApi('2026-12-01T00:00:00.000Z'), '2026-12-01');
+});
+
+test('en inglés: mensaje traducido por code, texto original en textoApi y propios traducidos', (t) => {
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  const e = aErrorApi(errorAxios(403, { message: 'Necesitas tener tu título verificado para esta acción', code: 'NO_VERIFICADO' }));
+  assert.notEqual(e.message, e.textoApi);
+  assert.equal(e.textoApi, 'Necesitas tener tu título verificado para esta acción');
+  assert.match(e.message, /verif/i);
+  // Sin code conocido: el de la API tal cual.
+  assert.equal(aErrorApi(errorAxios(400, { message: 'Algo raro', code: 'NO_EXISTE' })).message, 'Algo raro');
+  assert.equal(aErrorApi(errorAxios(403, { message: 'Token inválido' })).sesionInvalida, true);
+  assert.equal(aErrorApi(errorAxios(0)).message, 'Could not connect to the server. Check your connection and try again.');
+  assert.equal(mensajeDeError('raro'), 'The action could not be completed.');
 });

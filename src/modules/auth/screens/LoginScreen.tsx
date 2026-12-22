@@ -19,6 +19,7 @@ import {
 import Logo from "../../../components/Logo";
 import Colors from "../../../constants/Colors";
 import { useAuth } from "../../../context/AuthContext";
+import { t } from '../../../i18n';
 import { mensajeDeError } from "../../../services/errores";
 
 const RECUPERAR_URL = "https://app.doctorlodgment.com/recuperar";
@@ -53,7 +54,7 @@ const Login = () => {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Por favor ingresa tu email y contraseña");
+      Alert.alert(t('Error'), t('Por favor ingresa tu email y contraseña'));
       return;
     }
 
@@ -62,8 +63,8 @@ const Login = () => {
       // La navegación se maneja automáticamente en el layout
     } catch (error) {
       Alert.alert(
-        "Error de inicio de sesión",
-        mensajeDeError(error, "No se pudo iniciar sesión. Por favor intenta nuevamente.")
+        t('Error de inicio de sesión'),
+        mensajeDeError(error, t('No se pudo iniciar sesión. Por favor intenta nuevamente.'))
       );
     }
   };
@@ -114,7 +115,7 @@ const Login = () => {
                 />
                 <TextInput
                   style={styles.input}
-                  placeholder="Email"
+                  placeholder={t('Email')}
                   placeholderTextColor={Colors.textSecondary}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -131,7 +132,7 @@ const Login = () => {
                 />
                 <TextInput
                   style={styles.input}
-                  placeholder="Contraseña"
+                  placeholder={t('Contraseña')}
                   placeholderTextColor={Colors.textSecondary}
                   secureTextEntry={!showPassword}
                   value={password}
@@ -155,14 +156,14 @@ const Login = () => {
                   // abre app.doctorlodgment.com/restablecer.
                   Linking.openURL(RECUPERAR_URL).catch(() =>
                     Alert.alert(
-                      "Recuperar contraseña",
-                      `Abre ${RECUPERAR_URL} en el navegador.`
+                      t('Recuperar contraseña'),
+                      t('Abre {url} en el navegador.', { url: RECUPERAR_URL })
                     )
                   )
                 }
               >
                 <Text style={styles.forgotPasswordText}>
-                  ¿Olvidaste tu contraseña?
+                  {t('¿Olvidaste tu contraseña?')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -173,18 +174,18 @@ const Login = () => {
                 {isLoading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.loginButtonText}>Iniciar Sesión</Text>
+                  <Text style={styles.loginButtonText}>{t('Iniciar Sesión')}</Text>
                 )}
               </TouchableOpacity>
               <View style={styles.signupContainer}>
-                <Text style={styles.signupText}>¿No tienes una cuenta? </Text>
+                <Text style={styles.signupText}>{`${t('¿No tienes una cuenta?')} `}</Text>
                 <TouchableOpacity
                   onPress={() => {
                     // @ts-ignore - Ignoring type check for router.push since expo-router types are problematic
                     router.push("signup");
                   }}
                 >
-                  <Text style={styles.signupLink}>Regístrate</Text>
+                  <Text style={styles.signupLink}>{t('Regístrate')}</Text>
                 </TouchableOpacity>
               </View>
             </View>

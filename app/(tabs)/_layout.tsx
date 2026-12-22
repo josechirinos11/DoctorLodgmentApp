@@ -6,19 +6,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoEmail from '../../src/components/AvisoEmail';
 import Colors from '../../src/constants/Colors';
 import { useChat } from '../../src/context/ChatContext';
+import { t } from '../../src/i18n';
 import { etiquetaNoLeidos, globoPestana } from '../../src/utils/chat';
 
 // Pestañas definitivas de la app. Las que aún no tienen función muestran «Próximamente».
-const PESTANAS: {
+// Función (no constante): los títulos salen en el idioma activo (F9.11).
+const pestanas = (): {
   name: string;
   title: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-}[] = [
-  { name: 'home', title: 'Inicio', icon: 'home' },
-  { name: 'search', title: 'Buscar', icon: 'search' },
-  { name: 'events', title: 'Congresos', icon: 'calendar' },
-  { name: 'messages', title: 'Mensajes', icon: 'chatbubbles' },
-  { name: 'profile', title: 'Perfil', icon: 'person' },
+}[] => [
+  { name: 'home', title: t('Inicio'), icon: 'home' },
+  { name: 'search', title: t('Buscar'), icon: 'search' },
+  { name: 'events', title: t('Congresos'), icon: 'calendar' },
+  { name: 'messages', title: t('Mensajes'), icon: 'chatbubbles' },
+  { name: 'profile', title: t('Perfil'), icon: 'person' },
 ];
 
 export default function TabLayout() {
@@ -52,7 +54,7 @@ export default function TabLayout() {
         },
       }}
     >
-      {PESTANAS.map(({ name, title, icon }) => (
+      {pestanas().map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name}
           name={name}

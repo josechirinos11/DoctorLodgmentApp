@@ -36,6 +36,7 @@ import {
 import { hoyLocal, TEXTO_SERVICIO } from '../../../utils/busqueda';
 import { estadoVerificacion, nombreIdioma, opcionesIdioma } from '../../../utils/perfil';
 import { idDeRuta, TEXTO_TIPO_ALOJAMIENTO } from '../../../utils/perfilPublico';
+import { porIdioma, t } from '../../../i18n';
 import { rutaAlojamiento } from '../../search/navegacion';
 
 // Alta y edición de un alojamiento propio (F2.11), como el formulario de «Anfitrión» de la web
@@ -54,7 +55,7 @@ import { rutaAlojamiento } from '../../search/navegacion';
 const UBICACION_DISPONIBLE = true; // F2.12: marcar la posición en el mapa (chincheta)
 const CALENDARIO_DISPONIBLE = true; // F2.12: bloquear fechas
 
-const TIPOS = TIPOS_ALOJAMIENTO.map((t) => ({ valor: t, texto: TEXTO_TIPO_ALOJAMIENTO[t] }));
+const TIPOS = porIdioma(() => TIPOS_ALOJAMIENTO.map((tipo) => ({ valor: tipo, texto: TEXTO_TIPO_ALOJAMIENTO[tipo] })));
 
 type PropsCampo = TextInputProps & { etiqueta: string; ayuda?: string; contador?: number };
 
@@ -70,7 +71,7 @@ const Campo = ({ etiqueta, ayuda, contador, multiline, style, value, maxLength, 
       {...props}
     />
     {ayuda || contador ? (
-      <Text style={styles.ayuda}>{[ayuda, contador ? `${(value ?? '').length}/${contador} caracteres.` : ''].filter(Boolean).join(' ')}</Text>
+      <Text style={styles.ayuda}>{[ayuda, contador ? t('{n}/{max} caracteres.', { n: (value ?? '').length, max: contador }) : ''].filter(Boolean).join(' ')}</Text>
     ) : null}
   </View>
 );
@@ -94,7 +95,7 @@ const Contador = ({ etiqueta, valor, min, max, onChange, ayuda }: {
           onPress={() => poner(n - 1)}
           disabled={n <= min}
           accessibilityRole="button"
-          accessibilityLabel={`Menos: ${etiqueta}`}
+          accessibilityLabel={t('Menos: {etiqueta}', { etiqueta })}
         >
           <Ionicons name="remove" size={22} color={Colors.text} />
         </TouchableOpacity>
@@ -104,7 +105,7 @@ const Contador = ({ etiqueta, valor, min, max, onChange, ayuda }: {
           onPress={() => poner(n + 1)}
           disabled={n >= max}
           accessibilityRole="button"
-          accessibilityLabel={`Más: ${etiqueta}`}
+          accessibilityLabel={t('Más: {etiqueta}', { etiqueta })}
         >
           <Ionicons name="add" size={22} color={Colors.text} />
         </TouchableOpacity>
@@ -179,7 +180,7 @@ const BarraPasos = ({ actual, alElegir, disponible }: {
             disabled={!puede || activo}
             accessibilityRole="tab"
             accessibilityState={{ selected: activo, disabled: !puede }}
-            accessibilityLabel={`Paso ${i + 1} de ${PASOS.length}: ${p.titulo}`}
+            accessibilityLabel={t('Paso {n} de {total}: {titulo}', { n: i + 1, total: PASOS.length, titulo: p.titulo })}
           >
             <Text style={[styles.pasoNumero, activo && styles.pasoNumeroActivo]}>{String(i + 1)}</Text>
             <Text style={[styles.pasoTexto, activo && styles.pasoTextoActivo]}>{p.titulo}</Text>
@@ -234,7 +235,7 @@ const ListingFormScreen: React.FC = () => {
   const cargar = async (): Promise<void> => {
     if (!idRuta) {
       setCargando(false);
-      setErrorCarga('Este alojamiento no existe o no es tuyo.');
+      setErrorCarga(t('Este alojamiento no existe o no es tuyo.'));
       return;
     }
     setCargando(true);
@@ -242,13 +243,13 @@ const ListingFormScreen: React.FC = () => {
     try {
       const mio = (await alojamientosService.mios()).find((a) => a._id === idRuta);
       if (!mio) {
-        setErrorCarga('Este alojamiento no existe o no es tuyo.');
+        setErrorCarga(t('Este alojamiento no existe o no es tuyo.'));
         return;
       }
       setActual(mio);
       setForm(aFormulario(mio));
     } catch (e) {
-      setErrorCarga(mensajeDeError(e, 'No se pudo cargar el alojamiento.'));
+      setErrorCarga(mensajeDeError(e, t('No se pudo cargar el alojamiento.')));
     } finally {
       setCargando(false);
     }
@@ -276,9 +277,9 @@ const ListingFormScreen: React.FC = () => {
       navigation.addListener('beforeRemove', (e) => {
         if (salirSinPreguntar.current || !cambiosRef.current) return;
         e.preventDefault();
-        Alert.alert('Cambios sin guardar', '¿Salir sin guardar los cambios?', [
-          { text: 'Seguir editando', style: 'cancel' },
-          { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
+          { text: t('Seguir editando'), style: 'cancel' },
+          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
         ]);
       }),
     [navigation],
@@ -330,18 +331,18 @@ const ListingFormScreen: React.FC = () => {
         const guardado = await alojamientosService.editar(id, datos);
         setActual(guardado);
         setForm(aFormulario(guardado));
-        setAviso('Cambios guardados.');
+        setAviso(t('Cambios guardados.'));
       } else {
         const creado = await alojamientosService.crear({ ...datos, isActive: true });
         setActual(creado);
         setForm(aFormulario(creado));
         router.setParams({ id: creado._id });
         irA(PASOS.findIndex((p) => p.id === 'fotos'));
-        setAviso('¡Alojamiento publicado! Ahora añade algunas fotos: la primera será la portada.');
+        setAviso(t('¡Alojamiento publicado! Ahora añade algunas fotos: la primera será la portada.'));
       }
     } catch (e) {
       if (esNoVerificado(e)) refreshUser().catch(() => {});
-      setError(mensajeDeError(e, id ? 'No se pudieron guardar los cambios. Inténtalo de nuevo.' : 'No se pudo publicar el alojamiento. Inténtalo de nuevo.'));
+      setError(mensajeDeError(e, id ? t('No se pudieron guardar los cambios. Inténtalo de nuevo.') : t('No se pudo publicar el alojamiento. Inténtalo de nuevo.')));
     } finally {
       setGuardando(false);
     }
@@ -360,22 +361,22 @@ const ListingFormScreen: React.FC = () => {
         return (
           <>
             <Campo
-              etiqueta="Título"
+              etiqueta={t('Título')}
               value={form.title}
               onChangeText={texto('title')}
               maxLength={LIMITES.title}
               contador={LIMITES.title}
-              placeholder="Habitación luminosa cerca del hospital"
+              placeholder={t('Habitación luminosa cerca del hospital')}
             />
-            <Opciones etiqueta="Tipo de alojamiento" opciones={TIPOS} elegidas={[form.type]} alPulsar={(t) => cambiar('type', t)} unica />
-            <Contador etiqueta="Huéspedes como máximo" valor={form.maxGuests} min={1} max={MAX_HUESPEDES} onChange={texto('maxGuests')} />
+            <Opciones etiqueta={t('Tipo de alojamiento')} opciones={TIPOS} elegidas={[form.type]} alPulsar={(tipo) => cambiar('type', tipo)} unica />
+            <Contador etiqueta={t('Huéspedes como máximo')} valor={form.maxGuests} min={1} max={MAX_HUESPEDES} onChange={texto('maxGuests')} />
             <Campo
-              etiqueta="Descripción"
+              etiqueta={t('Descripción')}
               value={form.description}
               onChangeText={texto('description')}
               maxLength={LIMITES.description}
               contador={LIMITES.description}
-              placeholder="Cómo es la casa, qué incluye, cómo es el barrio…"
+              placeholder={t('Cómo es la casa, qué incluye, cómo es el barrio…')}
               multiline
             />
           </>
@@ -383,35 +384,35 @@ const ListingFormScreen: React.FC = () => {
       case 'lugar':
         return (
           <>
-            <Campo etiqueta="Ciudad" value={form.city} onChangeText={texto('city')} maxLength={LIMITES.city} autoComplete="off" />
-            <Campo etiqueta="País" value={form.country} onChangeText={texto('country')} maxLength={LIMITES.country} autoComplete="off" />
-            <Campo etiqueta="Zona o barrio (opcional)" value={form.zone} onChangeText={texto('zone')} maxLength={LIMITES.zone} autoComplete="off" />
+            <Campo etiqueta={t('Ciudad')} value={form.city} onChangeText={texto('city')} maxLength={LIMITES.city} autoComplete="off" />
+            <Campo etiqueta={t('País')} value={form.country} onChangeText={texto('country')} maxLength={LIMITES.country} autoComplete="off" />
+            <Campo etiqueta={t('Zona o barrio (opcional)')} value={form.zone} onChangeText={texto('zone')} maxLength={LIMITES.zone} autoComplete="off" />
             <Campo
-              etiqueta="Cerca de (opcional)"
+              etiqueta={t('Cerca de (opcional)')}
               value={form.nearby}
               onChangeText={texto('nearby')}
               maxLength={LIMITES.nearby}
-              placeholder="Hospitales, recintos de congresos…"
-              ayuda="Lo ve todo el mundo: no escribas aquí la dirección exacta (va más abajo)."
+              placeholder={t('Hospitales, recintos de congresos…')}
+              ayuda={t('Lo ve todo el mundo: no escribas aquí la dirección exacta (va más abajo).')}
               autoComplete="off"
             />
             <Campo
-              etiqueta="Dirección exacta (opcional)"
+              etiqueta={t('Dirección exacta (opcional)')}
               value={form.address}
               onChangeText={texto('address')}
               maxLength={LIMITES.address}
-              placeholder="Calle, número, piso y puerta"
-              ayuda="Privada: solo la verá el huésped cuando confirme su estancia."
+              placeholder={t('Calle, número, piso y puerta')}
+              ayuda={t('Privada: solo la verá el huésped cuando confirme su estancia.')}
               autoComplete="street-address"
             />
             <Campo
-              etiqueta="Instrucciones de llegada (opcional)"
+              etiqueta={t('Instrucciones de llegada (opcional)')}
               value={form.arrivalInstructions}
               onChangeText={texto('arrivalInstructions')}
               maxLength={LIMITES.arrivalInstructions}
               contador={LIMITES.arrivalInstructions}
-              placeholder="Dónde recoger las llaves, cómo entrar, aparcamiento…"
-              ayuda="También privadas: solo las ve el huésped con la estancia confirmada o en curso."
+              placeholder={t('Dónde recoger las llaves, cómo entrar, aparcamiento…')}
+              ayuda={t('También privadas: solo las ve el huésped con la estancia confirmada o en curso.')}
               multiline
             />
             {UBICACION_DISPONIBLE ? (
@@ -424,10 +425,10 @@ const ListingFormScreen: React.FC = () => {
             ) : (
               <Proximamente
                 icono="map-outline"
-                titulo="Ubicación en el mapa"
+                titulo={t('Ubicación en el mapa')}
                 texto={actual?.exactLocation
-                  ? 'Ya tiene la ubicación marcada. Muy pronto podrás cambiarla desde aquí; mientras tanto, puedes hacerlo desde la web. Los demás solo ven una zona aproximada.'
-                  : 'Muy pronto podrás marcarla aquí; mientras tanto, puedes hacerlo desde la web. Sin ubicación, el alojamiento sale al buscar por ciudad, pero no en el mapa. Los demás solo verán una zona aproximada.'}
+                  ? t('Ya tiene la ubicación marcada. Muy pronto podrás cambiarla desde aquí; mientras tanto, puedes hacerlo desde la web. Los demás solo ven una zona aproximada.')
+                  : t('Muy pronto podrás marcarla aquí; mientras tanto, puedes hacerlo desde la web. Sin ubicación, el alojamiento sale al buscar por ciudad, pero no en el mapa. Los demás solo verán una zona aproximada.')}
               />
             )}
           </>
@@ -436,33 +437,33 @@ const ListingFormScreen: React.FC = () => {
         return (
           <>
             <Opciones
-              etiqueta="Servicios"
+              etiqueta={t('Servicios')}
               opciones={SERVICIOS.map((s) => ({ valor: s, texto: TEXTO_SERVICIO[s] }))}
               elegidas={form.amenities}
               alPulsar={(s: Servicio) => cambiar('amenities', alternar(form.amenities, s))}
             />
             <Opciones
-              etiqueta="Normas"
+              etiqueta={t('Normas')}
               opciones={NORMAS.map((n) => ({ valor: n, texto: TEXTO_NORMA[n] }))}
               elegidas={form.quickRules}
               alPulsar={(n: Norma) => cambiar('quickRules', alternar(form.quickRules, n))}
             />
             {conflictoMascotas ? (
-              <Text style={styles.avisoCampo} accessibilityRole="alert">«Sin mascotas» no puede ir con el servicio «Admite mascotas».</Text>
+              <Text style={styles.avisoCampo} accessibilityRole="alert">{t('«Sin mascotas» no puede ir con el servicio «Admite mascotas».')}</Text>
             ) : null}
             <Campo
-              etiqueta="Normas de la casa (opcional)"
+              etiqueta={t('Normas de la casa (opcional)')}
               value={form.houseRules}
               onChangeText={texto('houseRules')}
               maxLength={LIMITES.houseRules}
               contador={LIMITES.houseRules}
-              placeholder="Horarios de silencio, uso de la cocina, llaves…"
+              placeholder={t('Horarios de silencio, uso de la cocina, llaves…')}
               multiline
             />
             <View style={styles.filaDos}>
               <View style={styles.flex}>
                 <Campo
-                  etiqueta="Llegada a partir de"
+                  etiqueta={t('Llegada a partir de')}
                   value={form.checkInTime}
                   onChangeText={texto('checkInTime')}
                   onEndEditing={() => cambiar('checkInTime', normalizarHora(form.checkInTime))}
@@ -473,7 +474,7 @@ const ListingFormScreen: React.FC = () => {
               </View>
               <View style={styles.flex}>
                 <Campo
-                  etiqueta="Salida antes de"
+                  etiqueta={t('Salida antes de')}
                   value={form.checkOutTime}
                   onChangeText={texto('checkOutTime')}
                   onEndEditing={() => cambiar('checkOutTime', normalizarHora(form.checkOutTime))}
@@ -483,19 +484,19 @@ const ListingFormScreen: React.FC = () => {
                 />
               </View>
             </View>
-            <Text style={styles.ayuda}>Opcional. Formato de 24 horas (HH:MM).</Text>
+            <Text style={styles.ayuda}>{t('Opcional. Formato de 24 horas (HH:MM).')}</Text>
             <View style={styles.selector}>
               <SelectorLista
-                etiqueta="Idiomas que hablas con los huéspedes"
-                titulo="Idiomas"
+                etiqueta={t('Idiomas que hablas con los huéspedes')}
+                titulo={t('Idiomas')}
                 valores={form.languages}
                 onChange={(v) => cambiar('languages', v)}
                 opciones={idiomas}
                 max={MAX_IDIOMAS}
                 nombre={nombreIdioma}
-                textoAnadir="Añadir idioma"
-                textoBuscar="Buscar idioma"
-                textoVacio="No hay idiomas con ese nombre."
+                textoAnadir={t('Añadir idioma')}
+                textoBuscar={t('Buscar idioma')}
+                textoVacio={t('No hay idiomas con ese nombre.')}
               />
             </View>
           </>
@@ -503,20 +504,20 @@ const ListingFormScreen: React.FC = () => {
       case 'estancias':
         return (
           <>
-            <Contador etiqueta="Noches mínimas por estancia" valor={form.minNights} min={1} max={MAX_NOCHES} onChange={texto('minNights')} />
+            <Contador etiqueta={t('Noches mínimas por estancia')} valor={form.minNights} min={1} max={MAX_NOCHES} onChange={texto('minNights')} />
             <Contador
-              etiqueta="Noches máximas por estancia"
+              etiqueta={t('Noches máximas por estancia')}
               valor={form.maxNights}
               min={1}
               max={MAX_NOCHES}
               onChange={texto('maxNights')}
-              ayuda={`Entre 1 y ${MAX_NOCHES} noches.`}
+              ayuda={t('Entre 1 y {max} noches.', { max: MAX_NOCHES })}
             />
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>Fechas en que lo ofreces</Text>
-              <TouchableOpacity style={styles.botonFechas} onPress={() => setFechasAbiertas(true)} accessibilityRole="button" accessibilityHint="Abre el calendario">
+              <Text style={styles.etiqueta}>{t('Fechas en que lo ofreces')}</Text>
+              <TouchableOpacity style={styles.botonFechas} onPress={() => setFechasAbiertas(true)} accessibilityRole="button" accessibilityHint={t('Abre el calendario')}>
                 <Ionicons name="calendar-outline" size={20} color={Colors.primaryDark} />
-                <Text style={styles.botonFechasTexto}>{fechasOfrecidas || 'Siempre (sin fechas límite)'}</Text>
+                <Text style={styles.botonFechasTexto}>{fechasOfrecidas || t('Siempre (sin fechas límite)')}</Text>
               </TouchableOpacity>
               {fechasOfrecidas ? (
                 <TouchableOpacity
@@ -527,24 +528,24 @@ const ListingFormScreen: React.FC = () => {
                   accessibilityRole="button"
                   hitSlop={8}
                 >
-                  <Text style={styles.enlace}>Quitar las fechas</Text>
+                  <Text style={styles.enlace}>{t('Quitar las fechas')}</Text>
                 </TouchableOpacity>
               ) : null}
-              <Text style={styles.ayuda}>Elige el primer día de llegada y el último de salida. Sin fechas, se puede solicitar cualquier día.</Text>
+              <Text style={styles.ayuda}>{t('Elige el primer día de llegada y el último de salida. Sin fechas, se puede solicitar cualquier día.')}</Text>
             </View>
             {!CALENDARIO_DISPONIBLE ? (
               <Proximamente
                 icono="calendar-clear-outline"
-                titulo="Calendario y días bloqueados"
-                texto="Muy pronto podrás bloquear aquí los días en que no puedes recibir a nadie. Mientras tanto, puedes hacerlo desde la web."
+                titulo={t('Calendario y días bloqueados')}
+                texto={t('Muy pronto podrás bloquear aquí los días en que no puedes recibir a nadie. Mientras tanto, puedes hacerlo desde la web.')}
               />
             ) : actual ? (
               <CalendarioAnfitrion hoy={hoy} alojamiento={actual} alCambiar={setActual} />
             ) : (
               <Proximamente
                 icono="calendar-clear-outline"
-                titulo="Calendario y días bloqueados"
-                texto="Cuando publiques el alojamiento podrás bloquear aquí los días en que no puedes recibir a nadie."
+                titulo={t('Calendario y días bloqueados')}
+                texto={t('Cuando publiques el alojamiento podrás bloquear aquí los días en que no puedes recibir a nadie.')}
               />
             )}
           </>
@@ -553,24 +554,24 @@ const ListingFormScreen: React.FC = () => {
         return actual ? (
           <FotosAlojamiento alojamiento={actual} alCambiar={setActual} recargar={recargarFotos} />
         ) : (
-          <Text style={styles.textoTenue}>Publica el alojamiento para añadir fotos.</Text>
+          <Text style={styles.textoTenue}>{t('Publica el alojamiento para añadir fotos.')}</Text>
         );
       default:
         return null;
     }
   };
 
-  const titulo = id ? (esNuevo ? 'Nuevo alojamiento' : 'Editar alojamiento') : 'Nuevo alojamiento';
+  const titulo = id ? (esNuevo ? t('Nuevo alojamiento') : t('Editar alojamiento')) : t('Nuevo alojamiento');
 
   if (cargando || errorCarga) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
         <View style={styles.header}>
-          <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+          <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
             <Ionicons name="arrow-back" size={24} color={Colors.text} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Editar alojamiento</Text>
+          <Text style={styles.headerTitle}>{t('Editar alojamiento')}</Text>
           <View style={styles.headerHueco} />
         </View>
         {cargando ? (
@@ -581,7 +582,7 @@ const ListingFormScreen: React.FC = () => {
             <Text style={styles.textoTenue}>{errorCarga}</Text>
             {idRuta ? (
               <TouchableOpacity style={styles.botonPrincipalSuelto} onPress={cargar} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Reintentar</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Reintentar')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -598,7 +599,7 @@ const ListingFormScreen: React.FC = () => {
       <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{titulo}</Text>
@@ -607,7 +608,7 @@ const ListingFormScreen: React.FC = () => {
             style={styles.headerBoton}
             onPress={() => router.push(rutaAlojamiento(id))}
             accessibilityRole="button"
-            accessibilityLabel="Ver cómo lo ven los demás"
+            accessibilityLabel={t('Ver cómo lo ven los demás')}
           >
             <Ionicons name="eye-outline" size={22} color={Colors.text} />
           </TouchableOpacity>
@@ -625,9 +626,9 @@ const ListingFormScreen: React.FC = () => {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          {!id && !verificado ? <AvisoVerificacion accion="publicar un alojamiento" /> : null}
+          {!id && !verificado ? <AvisoVerificacion accion={t('publicar un alojamiento')} /> : null}
           {actual && !actual.isActive ? (
-            <Text style={styles.avisoCampo}>Está desactivado: no sale en la búsqueda. Actívalo desde «Mis alojamientos».</Text>
+            <Text style={styles.avisoCampo}>{t('Está desactivado: no sale en la búsqueda. Actívalo desde «Mis alojamientos».')}</Text>
           ) : null}
           <Text style={styles.pasoTitulo}>{`${paso + 1}. ${PASOS[paso].titulo}`}</Text>
           {contenidoPaso()}
@@ -649,12 +650,12 @@ const ListingFormScreen: React.FC = () => {
           <View style={styles.pieBotones}>
             {!id && paso > 0 ? (
               <TouchableOpacity style={styles.botonSecundario} onPress={() => irA(paso - 1)} accessibilityRole="button">
-                <Text style={styles.botonSecundarioTexto}>Atrás</Text>
+                <Text style={styles.botonSecundarioTexto}>{t('Atrás')}</Text>
               </TouchableOpacity>
             ) : null}
             {enFotos ? (
               <TouchableOpacity style={styles.botonPrincipal} onPress={terminar} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Terminar</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Terminar')}</Text>
               </TouchableOpacity>
             ) : id ? (
               <TouchableOpacity
@@ -664,7 +665,7 @@ const ListingFormScreen: React.FC = () => {
                 accessibilityRole="button"
               >
                 {guardando ? <ActivityIndicator color={Colors.textLight} /> : (
-                  <Text style={styles.botonPrincipalTexto}>{cambios ? 'Guardar cambios' : 'Sin cambios'}</Text>
+                  <Text style={styles.botonPrincipalTexto}>{cambios ? t('Guardar cambios') : t('Sin cambios')}</Text>
                 )}
               </TouchableOpacity>
             ) : ultimoDelAlta ? (
@@ -674,11 +675,11 @@ const ListingFormScreen: React.FC = () => {
                 disabled={guardando || !verificado}
                 accessibilityRole="button"
               >
-                {guardando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonPrincipalTexto}>Publicar</Text>}
+                {guardando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonPrincipalTexto}>{t('Publicar')}</Text>}
               </TouchableOpacity>
             ) : (
               <TouchableOpacity style={styles.botonPrincipal} onPress={siguiente} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Siguiente</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Siguiente')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -689,11 +690,11 @@ const ListingFormScreen: React.FC = () => {
         visible={fechasAbiertas}
         valor={{ from: form.availableFrom, to: form.availableTo }}
         hoy={hoy}
-        titulo="Fechas en que lo ofreces"
+        titulo={t('Fechas en que lo ofreces')}
         maxNoches={Infinity}
         mesesVista={24}
-        textoInicio="Elige el primer día de llegada"
-        textoFin="Ahora elige el último día de salida."
+        textoInicio={t('Elige el primer día de llegada')}
+        textoFin={t('Ahora elige el último día de salida.')}
         alCerrar={() => setFechasAbiertas(false)}
         alAplicar={({ from, to }) => {
           setFechasAbiertas(false);

@@ -16,7 +16,9 @@ import {
 import { EnlacesLegales } from '../../../components/legal/Legal';
 import Colors from '../../../constants/Colors';
 import { usePush } from '../../../context/PushContext';
+import { useIdioma } from '../../../context/IdiomaContext';
 import { useInfoLegal } from '../../../hooks/useInfoLegal';
+import { IDIOMAS, NOMBRES_IDIOMA, t } from '../../../i18n';
 import { abrirPreferenciasNotificacion } from '../../notifications/navegacion';
 import { textoEstadoPush } from '../../../utils/push';
 
@@ -42,7 +44,7 @@ const Settings = () => {
   const { info } = useInfoLegal();
   const pulsarNotificaciones = () => {
     if (!push.disponible) {
-      Alert.alert('Notificaciones', 'Esta versión de la app todavía no puede recibir notificaciones.');
+      Alert.alert(t('Notificaciones'), t('Esta versión de la app todavía no puede recibir notificaciones.'));
     } else if (push.estado === 'preguntar') {
       push.activar();
     } else {
@@ -50,13 +52,38 @@ const Settings = () => {
     }
   };
 
+  // Idioma de la app (F9.11): por defecto el del móvil; el elegido aquí se guarda y la app se vuelve a
+  // pintar entera en el nuevo idioma.
+  const { idioma, cambiarIdioma } = useIdioma();
+  const pulsarIdioma = () => {
+    Alert.alert(t('Idioma'), t('Elige el idioma de la app.'), [
+      ...IDIOMAS.map((opcion) => ({
+        text: opcion === idioma ? `${NOMBRES_IDIOMA[opcion]} ✓` : NOMBRES_IDIOMA[opcion],
+        onPress: () => { if (opcion !== idioma) void cambiarIdioma(opcion); },
+      })),
+      { text: t('Cancelar'), style: 'cancel' as const },
+    ]);
+  };
+
   const settingsGroups: { title: string; items: Opcion[] }[] = [
     {
-      title: 'Notificaciones',
+      title: t('Idioma'),
+      items: [
+        {
+          id: 'language',
+          title: t('Idioma'),
+          subtitle: NOMBRES_IDIOMA[idioma],
+          icon: 'language-outline',
+          onPress: pulsarIdioma,
+        },
+      ]
+    },
+    {
+      title: t('Notificaciones'),
       items: [
         {
           id: 'notifications',
-          title: 'Notificaciones',
+          title: t('Notificaciones'),
           subtitle: textoEstadoPush(push.estado, push.disponible),
           icon: 'notifications-outline',
           onPress: pulsarNotificaciones,
@@ -64,42 +91,42 @@ const Settings = () => {
         {
           // Qué avisos llegan por móvil y por correo, por tipo (F6.11).
           id: 'notification-types',
-          title: 'Tipos de aviso',
-          subtitle: 'Elige qué te avisamos por móvil y por correo',
+          title: t('Tipos de aviso'),
+          subtitle: t('Elige qué te avisamos por móvil y por correo'),
           icon: 'options-outline',
           onPress: abrirPreferenciasNotificacion,
         },
       ]
     },
     {
-      title: 'Cuenta y seguridad',
+      title: t('Cuenta y seguridad'),
       items: [
         {
           id: 'password',
-          title: 'Cambiar contraseña',
-          subtitle: 'Actualizar tu contraseña',
+          title: t('Cambiar contraseña'),
+          subtitle: t('Actualizar tu contraseña'),
           icon: 'key-outline',
           onPress: () => router.push('/change-password')
         },
         {
           // Usuarios que he bloqueado, para desbloquearlos (F7.09).
           id: 'blocked-users',
-          title: 'Usuarios bloqueados',
-          subtitle: 'Ver y desbloquear a quien has bloqueado',
+          title: t('Usuarios bloqueados'),
+          subtitle: t('Ver y desbloquear a quien has bloqueado'),
           icon: 'ban-outline',
           onPress: () => router.push('/bloqueados')
         },
         {
           id: 'privacy',
-          title: 'Privacidad y datos',
-          subtitle: 'Descarga una copia de tus datos',
+          title: t('Privacidad y datos'),
+          subtitle: t('Descarga una copia de tus datos'),
           icon: 'shield-outline',
           onPress: () => router.push('/privacy')
         },
         {
           id: 'delete-account',
-          title: 'Borrar mi cuenta',
-          subtitle: 'Borra tu cuenta y tus datos para siempre',
+          title: t('Borrar mi cuenta'),
+          subtitle: t('Borra tu cuenta y tus datos para siempre'),
           icon: 'trash-outline',
           peligro: true,
           onPress: () => router.push('/borrar-cuenta')
@@ -137,7 +164,7 @@ const Settings = () => {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={Colors.neumorphicText} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Configuración</Text>
+        <Text style={styles.headerTitle}>{t('Configuración')}</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -153,7 +180,7 @@ const Settings = () => {
 
         {/* Páginas legales (F8.01), en el navegador integrado. */}
         <View style={styles.settingGroup}>
-          <Text style={styles.groupTitle}>Información legal</Text>
+          <Text style={styles.groupTitle}>{t('Información legal')}</Text>
           <EnlacesLegales info={info} estilo={styles.groupContainer} />
         </View>
 
@@ -163,7 +190,7 @@ const Settings = () => {
             DoctorLodgment
           </Text>
           <Text style={styles.appVersion}>
-            {`Versión ${VERSION}`}
+            {t('Versión {version}', { version: VERSION })}
           </Text>
         </View>
       </ScrollView>

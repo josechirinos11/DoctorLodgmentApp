@@ -19,9 +19,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import {
-  ANTES_DE_BORRAR, AVISO_IRREVERSIBLE, ENTIENDO_BAJA, mensajeErrorBaja, QUE_SE_ANONIMIZA, QUE_SE_BORRA, QUE_SE_CONSERVA,
+  mensajeErrorBaja, QUE_SE_ANONIMIZA, QUE_SE_BORRA, TEXTOS_BAJA,
   validarBaja,
 } from '../../../utils/legal';
+import { t } from '../../../i18n';
 
 // Borrar mi cuenta (F8.07; API F8.04 DELETE /users/me { password }), con los mismos textos que la web
 // (F8.06): qué se borra, qué se anonimiza y qué se conserva, contraseña y casilla de confirmación. Tras
@@ -56,17 +57,17 @@ const DeleteAccount = () => {
     // Fuera de los modales (Ajustes/Privacidad) y a la entrada.
     if (router.canDismiss()) router.dismissAll();
     router.replace('/login');
-    Alert.alert('Cuenta borrada', despedida);
+    Alert.alert(t('Cuenta borrada'), despedida);
   };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} disabled={borrando} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} disabled={borrando} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.neumorphicText} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Borrar mi cuenta</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Borrar mi cuenta')}</Text>
         <View style={{ width: 44 }} />
       </View>
 
@@ -74,24 +75,24 @@ const DeleteAccount = () => {
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
           <View style={styles.aviso}>
             <Ionicons name="warning-outline" size={22} color={Colors.error} />
-            <Text style={styles.avisoTexto}>{AVISO_IRREVERSIBLE}</Text>
+            <Text style={styles.avisoTexto}>{TEXTOS_BAJA.avisoIrreversible}</Text>
           </View>
 
-          <Text style={styles.seccion}>Se borra</Text>
-          {QUE_SE_BORRA.map((t) => <Punto key={t} texto={t} />)}
-          <Text style={styles.seccion}>Se anonimiza</Text>
-          {QUE_SE_ANONIMIZA.map((t) => <Punto key={t} texto={t} />)}
-          <Text style={styles.seccion}>Se conserva</Text>
-          <Text style={styles.parrafo}>{QUE_SE_CONSERVA}</Text>
-          <Text style={[styles.parrafo, styles.tenue]}>{ANTES_DE_BORRAR}</Text>
+          <Text style={styles.seccion}>{t('Se borra')}</Text>
+          {QUE_SE_BORRA.map((texto) => <Punto key={texto} texto={texto} />)}
+          <Text style={styles.seccion}>{t('Se anonimiza')}</Text>
+          {QUE_SE_ANONIMIZA.map((texto) => <Punto key={texto} texto={texto} />)}
+          <Text style={styles.seccion}>{t('Se conserva')}</Text>
+          <Text style={styles.parrafo}>{TEXTOS_BAJA.queSeConserva}</Text>
+          <Text style={[styles.parrafo, styles.tenue]}>{TEXTOS_BAJA.antesDeBorrar}</Text>
 
-          <Text style={styles.etiqueta}>Tu contraseña</Text>
+          <Text style={styles.etiqueta}>{t('Tu contraseña')}</Text>
           <View style={styles.campo}>
             <TextInput
               style={styles.entrada}
               value={password}
-              onChangeText={(t) => { setPassword(t); setError(null); }}
-              placeholder="Escribe tu contraseña"
+              onChangeText={(texto) => { setPassword(texto); setError(null); }}
+              placeholder={t('Escribe tu contraseña')}
               placeholderTextColor={Colors.neumorphicTextSecondary}
               secureTextEntry={!visible}
               autoCapitalize="none"
@@ -99,14 +100,14 @@ const DeleteAccount = () => {
               autoComplete="current-password"
               textContentType="password"
               editable={!borrando}
-              accessibilityLabel="Tu contraseña"
+              accessibilityLabel={t('Tu contraseña')}
               testID="baja-password"
             />
             <TouchableOpacity
               onPress={() => setVisible((v) => !v)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              accessibilityLabel={visible ? t('Ocultar contraseña') : t('Mostrar contraseña')}
             >
               <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.primaryDark} />
             </TouchableOpacity>
@@ -121,7 +122,7 @@ const DeleteAccount = () => {
             testID="baja-entiendo"
           >
             <Ionicons name={entiendo ? 'checkbox' : 'square-outline'} size={26} color={entiendo ? Colors.error : Colors.textSecondary} />
-            <Text style={styles.casillaTexto}>{ENTIENDO_BAJA}</Text>
+            <Text style={styles.casillaTexto}>{TEXTOS_BAJA.entiendo}</Text>
           </Pressable>
 
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
@@ -134,10 +135,10 @@ const DeleteAccount = () => {
             accessibilityState={{ busy: borrando }}
             testID="baja-confirmar"
           >
-            {borrando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>Borrar mi cuenta para siempre</Text>}
+            {borrando ? <ActivityIndicator color={Colors.textLight} /> : <Text style={styles.botonTexto}>{t('Borrar mi cuenta para siempre')}</Text>}
           </TouchableOpacity>
           <TouchableOpacity style={styles.cancelar} onPress={() => router.back()} disabled={borrando} accessibilityRole="button">
-            <Text style={styles.cancelarTexto}>Cancelar</Text>
+            <Text style={styles.cancelarTexto}>{t('Cancelar')}</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

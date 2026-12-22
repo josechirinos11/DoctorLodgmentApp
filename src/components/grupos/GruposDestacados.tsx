@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import Colors from '../../constants/Colors';
 import { abrirGrupo, abrirGrupos, useCambiosGrupos } from '../../modules/groups/navegacion';
 import { gruposService } from '../../services/grupos';
+import { t } from '../../i18n';
 import type { Grupo, Usuario } from '../../types';
 import { destacadosInicio, motivoSinUnirse, nombreGrupo } from '../../utils/grupos';
 
@@ -37,9 +38,9 @@ const GruposDestacados = ({ usuario }: Props) => {
     <View style={styles.bloque}>
       <View style={styles.cabecera}>
         <Ionicons name="people-outline" size={20} color={Colors.primaryDark} />
-        <Text style={styles.titulo} accessibilityRole="header">Tus grupos</Text>
+        <Text style={styles.titulo} accessibilityRole="header">{t('Tus grupos')}</Text>
         <TouchableOpacity onPress={() => abrirGrupos()} hitSlop={8} accessibilityRole="button">
-          <Text style={styles.enlace}>{grupos.length ? 'Ver todos' : 'Explorar grupos'}</Text>
+          <Text style={styles.enlace}>{grupos.length ? t('Ver todos') : t('Explorar grupos')}</Text>
         </TouchableOpacity>
       </View>
       {grupos.length > 0 ? (
@@ -50,22 +51,22 @@ const GruposDestacados = ({ usuario }: Props) => {
               style={styles.chip}
               onPress={() => abrirGrupo(g._id, g)}
               accessibilityRole="button"
-              accessibilityLabel={`Grupo ${nombreGrupo(g)}`}
+              accessibilityLabel={t('Grupo {nombre}', { nombre: nombreGrupo(g) })}
             >
               <Text style={styles.chipTexto} numberOfLines={1}>{nombreGrupo(g)}</Text>
             </TouchableOpacity>
           ))}
           {resto > 0 ? (
             <TouchableOpacity style={[styles.chip, styles.chipNeutro]} onPress={() => abrirGrupos({ soloMios: true })} accessibilityRole="button">
-              <Text style={[styles.chipTexto, styles.chipTextoNeutro]}>y {resto} más</Text>
+              <Text style={[styles.chipTexto, styles.chipTextoNeutro]}>{t('y {n} más', { n: resto })}</Text>
             </TouchableOpacity>
           ) : null}
         </ScrollView>
       ) : (
         <Text style={styles.texto}>
           {motivo
-            ? `Aún no estás en ningún grupo. ${motivo}`
-            : 'Aún no estás en ningún grupo. Únete a los de tu especialidad para ver y compartir casos con colegas.'}
+            ? t('Aún no estás en ningún grupo. {motivo}', { motivo })
+            : t('Aún no estás en ningún grupo. Únete a los de tu especialidad para ver y compartir casos con colegas.')}
         </Text>
       )}
     </View>

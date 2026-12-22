@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
+import { t } from '../../i18n';
 import type { Evento } from '../../types';
 
 // Navegación desde la pestaña Congresos (F4.09) y demás listados de eventos.
@@ -26,11 +27,13 @@ export function abrirEvento(evento: Pick<Evento, '_id' | 'title' | 'website'>) {
   }
   const web = esHttps(evento.website) ? evento.website : null;
   Alert.alert(
-    evento.title || 'Evento',
-    `Muy pronto podrás ver aquí el detalle del evento, marcar que vas a asistir y buscar alojamiento cerca.${web ? ' Mientras tanto, puedes consultar su web oficial.' : ''}`,
+    evento.title || t('Evento'),
+    web
+      ? t('Muy pronto podrás ver aquí el detalle del evento, marcar que vas a asistir y buscar alojamiento cerca. Mientras tanto, puedes consultar su web oficial.')
+      : t('Muy pronto podrás ver aquí el detalle del evento, marcar que vas a asistir y buscar alojamiento cerca.'),
     [
-      { text: 'Cerrar', style: 'cancel' },
-      ...(web ? [{ text: 'Web oficial', onPress: () => { WebBrowser.openBrowserAsync(web).catch(() => {}); } }] : []),
+      { text: t('Cerrar'), style: 'cancel' },
+      ...(web ? [{ text: t('Web oficial'), onPress: () => { WebBrowser.openBrowserAsync(web).catch(() => {}); } }] : []),
     ],
   );
 }

@@ -28,6 +28,7 @@ import { miniatura } from '../../../utils/galeria';
 import { estadoVerificacion } from '../../../utils/perfil';
 import { lugarDe, textoTipoAlojamiento } from '../../../utils/perfilPublico';
 import { rutaAlojamiento } from '../../search/navegacion';
+import { t } from '../../../i18n';
 
 // «Mis alojamientos» (F2.11), como la página «Anfitrión» de la web (F2.07): los alojamientos del
 // médico (activos y desactivados) con editar, ver el anuncio, activar/desactivar y borrar, y el
@@ -58,8 +59,8 @@ const Tarjeta = ({ alojamiento: a, ocupado, alEditar, alVer, alAlternar, alBorra
         onPress={alEditar}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel={`${a.title || 'Alojamiento sin título'}. ${textoEstado(a)}. ${lugar}`}
-        accessibilityHint="Abre el formulario para editarlo"
+        accessibilityLabel={`${a.title || t('Alojamiento sin título')}. ${textoEstado(a)}. ${lugar}`}
+        accessibilityHint={t('Abre el formulario para editarlo')}
       >
         {fotos[0] ? (
           <Image source={{ uri: miniatura(fotos[0], lado, lado) }} style={styles.foto} />
@@ -70,20 +71,20 @@ const Tarjeta = ({ alojamiento: a, ocupado, alEditar, alVer, alAlternar, alBorra
         )}
         <View style={styles.tarjetaCuerpo}>
           <Text style={[styles.chip, a.isActive ? styles.chipActivo : styles.chipInactivo]}>{textoEstado(a)}</Text>
-          <Text style={styles.titulo} numberOfLines={2}>{a.title || 'Sin título'}</Text>
+          <Text style={styles.titulo} numberOfLines={2}>{a.title || t('Sin título')}</Text>
           {lugar ? <Text style={styles.textoTenue} numberOfLines={1}>{lugar}</Text> : null}
           <Text style={styles.textoPequeno}>{[textoTipoAlojamiento(a.type), textoFotos(fotos.length)].filter(Boolean).join(' · ')}</Text>
         </View>
       </TouchableOpacity>
-      {!a.isActive ? <Text style={styles.textoPequeno}>No sale en la búsqueda ni se puede solicitar.</Text> : null}
+      {!a.isActive ? <Text style={styles.textoPequeno}>{t('No sale en la búsqueda ni se puede solicitar.')}</Text> : null}
       <View style={styles.acciones}>
         <TouchableOpacity style={styles.accion} onPress={alEditar} disabled={ocupado} accessibilityRole="button">
           <Ionicons name="create-outline" size={18} color={Colors.primaryDark} />
-          <Text style={styles.accionTexto}>Editar</Text>
+          <Text style={styles.accionTexto}>{t('Editar')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.accion} onPress={alVer} disabled={ocupado} accessibilityRole="button" accessibilityLabel="Ver el anuncio">
+        <TouchableOpacity style={styles.accion} onPress={alVer} disabled={ocupado} accessibilityRole="button" accessibilityLabel={t('Ver el anuncio')}>
           <Ionicons name="eye-outline" size={18} color={Colors.primaryDark} />
-          <Text style={styles.accionTexto}>Ver</Text>
+          <Text style={styles.accionTexto}>{t('Ver')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.accion} onPress={alAlternar} disabled={ocupado} accessibilityRole="button">
           {ocupado ? (
@@ -91,11 +92,11 @@ const Tarjeta = ({ alojamiento: a, ocupado, alEditar, alVer, alAlternar, alBorra
           ) : (
             <Ionicons name={a.isActive ? 'pause-circle-outline' : 'play-circle-outline'} size={18} color={Colors.primaryDark} />
           )}
-          <Text style={styles.accionTexto}>{a.isActive ? 'Desactivar' : 'Activar'}</Text>
+          <Text style={styles.accionTexto}>{a.isActive ? t('Desactivar') : t('Activar')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.accion} onPress={alBorrar} disabled={ocupado} accessibilityRole="button">
           <Ionicons name="trash-outline" size={18} color={Colors.error} />
-          <Text style={[styles.accionTexto, { color: Colors.error }]}>Borrar</Text>
+          <Text style={[styles.accionTexto, { color: Colors.error }]}>{t('Borrar')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -137,7 +138,7 @@ const MyListingsScreen: React.FC = () => {
       setLista(datos);
       setError(null);
     } catch (e) {
-      if (!actual.signal.aborted) setError(mensajeDeError(e, 'No se pudieron cargar tus alojamientos.'));
+      if (!actual.signal.aborted) setError(mensajeDeError(e, t('No se pudieron cargar tus alojamientos.')));
     } finally {
       if (peticion.current === actual) setCargando(false);
     }
@@ -166,7 +167,7 @@ const MyListingsScreen: React.FC = () => {
     try {
       sustituir(await alojamientosService.editar(a._id, { isActive: !a.isActive }));
     } catch (e) {
-      Alert.alert('No se pudo cambiar', mensajeDeError(e, 'Inténtalo de nuevo.'));
+      Alert.alert(t('No se pudo cambiar'), mensajeDeError(e, t('Inténtalo de nuevo.')));
     } finally {
       setOcupado(null);
     }
@@ -178,23 +179,23 @@ const MyListingsScreen: React.FC = () => {
       return;
     }
     Alert.alert(
-      'Desactivar alojamiento',
-      'Dejará de salir en la búsqueda y nadie podrá solicitarlo. Las estancias ya aceptadas se mantienen. Puedes volver a activarlo cuando quieras.',
+      t('Desactivar alojamiento'),
+      t('Dejará de salir en la búsqueda y nadie podrá solicitarlo. Las estancias ya aceptadas se mantienen. Puedes volver a activarlo cuando quieras.'),
       [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Desactivar', onPress: () => cambiarActivo(a) },
+        { text: t('Cancelar'), style: 'cancel' },
+        { text: t('Desactivar'), onPress: () => cambiarActivo(a) },
       ],
     );
   };
 
   const borrar = (a: AlojamientoPropio) => {
     Alert.alert(
-      'Borrar alojamiento',
-      `¿Borrar «${a.title || 'Sin título'}»? Se borran también sus fotos y se cancelan las solicitudes pendientes. Esta acción no se puede deshacer.`,
+      t('Borrar alojamiento'),
+      t('¿Borrar «{titulo}»? Se borran también sus fotos y se cancelan las solicitudes pendientes. Esta acción no se puede deshacer.', { titulo: a.title || t('Sin título') }),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('Cancelar'), style: 'cancel' },
         {
-          text: 'Borrar',
+          text: t('Borrar'),
           style: 'destructive',
           onPress: async () => {
             setOcupado(a._id);
@@ -205,16 +206,16 @@ const MyListingsScreen: React.FC = () => {
               if (esBorradoBloqueado(e)) {
                 // Tiene estancias aceptadas que aún no han terminado: se ofrece desactivarlo.
                 Alert.alert(
-                  'No se puede borrar',
+                  t('No se puede borrar'),
                   a.isActive
-                    ? 'Tiene estancias aceptadas que aún no han terminado. Puedes desactivarlo para que no salga en la búsqueda.'
-                    : 'Tiene estancias aceptadas que aún no han terminado. Podrás borrarlo cuando terminen.',
+                    ? t('Tiene estancias aceptadas que aún no han terminado. Puedes desactivarlo para que no salga en la búsqueda.')
+                    : t('Tiene estancias aceptadas que aún no han terminado. Podrás borrarlo cuando terminen.'),
                   a.isActive
-                    ? [{ text: 'Cerrar', style: 'cancel' }, { text: 'Desactivar', onPress: () => cambiarActivo(a) }]
-                    : [{ text: 'Cerrar', style: 'cancel' }],
+                    ? [{ text: t('Cerrar'), style: 'cancel' }, { text: t('Desactivar'), onPress: () => cambiarActivo(a) }]
+                    : [{ text: t('Cerrar'), style: 'cancel' }],
                 );
               } else {
-                Alert.alert('No se pudo borrar', mensajeDeError(e, 'Inténtalo de nuevo.'));
+                Alert.alert(t('No se pudo borrar'), mensajeDeError(e, t('Inténtalo de nuevo.')));
                 if ((e as { status?: number })?.status === 404) cargar();
               }
             } finally {
@@ -233,12 +234,12 @@ const MyListingsScreen: React.FC = () => {
       <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mis alojamientos</Text>
+        <Text style={styles.headerTitle}>{t('Mis alojamientos')}</Text>
         {verificado ? (
-          <TouchableOpacity style={[styles.headerBoton, styles.headerBotonPrincipal]} onPress={nuevo} accessibilityRole="button" accessibilityLabel="Nuevo alojamiento">
+          <TouchableOpacity style={[styles.headerBoton, styles.headerBotonPrincipal]} onPress={nuevo} accessibilityRole="button" accessibilityLabel={t('Nuevo alojamiento')}>
             <Ionicons name="add" size={26} color={Colors.textLight} />
           </TouchableOpacity>
         ) : (
@@ -255,12 +256,12 @@ const MyListingsScreen: React.FC = () => {
         {!verificado ? (
           <View style={styles.bloqueo}>
             <Ionicons name="home-outline" size={48} color={Colors.accent} />
-            <Text style={styles.bloqueoTitulo}>Verifica tu colegiación para ser anfitrión</Text>
+            <Text style={styles.bloqueoTitulo}>{t('Verifica tu colegiación para ser anfitrión')}</Text>
             <Text style={[styles.textoTenue, styles.textoCentrado]}>
-              Solo los médicos con la colegiación verificada pueden publicar alojamientos. Así todos los huéspedes saben que se alojan con un colega.
+              {t('Solo los médicos con la colegiación verificada pueden publicar alojamientos. Así todos los huéspedes saben que se alojan con un colega.')}
             </Text>
             <View style={styles.aviso}>
-              <AvisoVerificacion accion="publicar un alojamiento" />
+              <AvisoVerificacion accion={t('publicar un alojamiento')} />
             </View>
           </View>
         ) : lista === null ? (
@@ -269,19 +270,19 @@ const MyListingsScreen: React.FC = () => {
           ) : (
             <View style={styles.bloqueo}>
               <Ionicons name="cloud-offline-outline" size={44} color={Colors.accent} />
-              <Text style={[styles.textoTenue, styles.textoCentrado]}>{error ?? 'No se pudieron cargar tus alojamientos.'}</Text>
+              <Text style={[styles.textoTenue, styles.textoCentrado]}>{error ?? t('No se pudieron cargar tus alojamientos.')}</Text>
               <TouchableOpacity style={styles.botonPrincipal} onPress={cargar} accessibilityRole="button">
-                <Text style={styles.botonPrincipalTexto}>Reintentar</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Reintentar')}</Text>
               </TouchableOpacity>
             </View>
           )
         ) : lista.length === 0 ? (
           <View style={styles.bloqueo}>
             <Ionicons name="home-outline" size={48} color={Colors.accent} />
-            <Text style={styles.bloqueoTitulo}>Aún no ofreces alojamiento</Text>
-            <Text style={[styles.textoTenue, styles.textoCentrado]}>Abre tu casa a colegas que vienen a tu ciudad para un congreso o una rotación.</Text>
+            <Text style={styles.bloqueoTitulo}>{t('Aún no ofreces alojamiento')}</Text>
+            <Text style={[styles.textoTenue, styles.textoCentrado]}>{t('Abre tu casa a colegas que vienen a tu ciudad para un congreso o una rotación.')}</Text>
             <TouchableOpacity style={styles.botonPrincipal} onPress={nuevo} accessibilityRole="button">
-              <Text style={styles.botonPrincipalTexto}>Publicar mi primer alojamiento</Text>
+              <Text style={styles.botonPrincipalTexto}>{t('Publicar mi primer alojamiento')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -300,7 +301,7 @@ const MyListingsScreen: React.FC = () => {
             ))}
             <TouchableOpacity style={styles.botonSecundario} onPress={nuevo} accessibilityRole="button">
               <Ionicons name="add" size={20} color={Colors.primaryDark} />
-              <Text style={styles.botonSecundarioTexto}>Nuevo alojamiento</Text>
+              <Text style={styles.botonSecundarioTexto}>{t('Nuevo alojamiento')}</Text>
             </TouchableOpacity>
           </>
         )}

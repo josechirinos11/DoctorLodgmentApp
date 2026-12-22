@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Colors from '../../constants/Colors';
+import { t } from '../../i18n';
 import type { Especialidad } from '../../types';
 import { nombreCompleto, nombreEspecialidad } from '../../utils/perfil';
 import { lineaMedico } from '../../utils/seguir';
@@ -19,7 +20,7 @@ type Props = {
 };
 
 const FilaMedico = ({ usuario, catalogo, alAbrir, children }: Props) => {
-  const nombre = nombreCompleto(usuario) || 'Médico sin nombre';
+  const nombre = nombreCompleto(usuario) || t('Médico sin nombre');
   const linea = lineaMedico(usuario, (c) => nombreEspecialidad(catalogo, c));
   const centro = (usuario.workplace ?? '').trim();
   return (
@@ -30,7 +31,7 @@ const FilaMedico = ({ usuario, catalogo, alAbrir, children }: Props) => {
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={[nombre, linea, centro].filter(Boolean).join('. ')}
-        accessibilityHint="Abre su perfil"
+        accessibilityHint={t('Abre su perfil')}
       >
         <AvatarUsuario usuario={usuario} tamano={48} />
         <View style={styles.textos}>

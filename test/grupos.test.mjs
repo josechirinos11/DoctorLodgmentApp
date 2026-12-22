@@ -155,3 +155,14 @@ test('mensajes de error por code', () => {
   assert.equal(esGrupoNoDisponible(errorApi(500)), false);
   assert.match(mensajeErrorMiembros(errorApi(403, 'SOLO_MIEMBROS')), /Solo los miembros/);
 });
+
+test('en inglés (F9.11): miembros, fecha y botón', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(textoMiembros(1), '1 member');
+  assert.equal(textoMiembros(5), '5 members');
+  assert.equal(textoMiembroDesde(new Date(2026, 11, 3, 12).toISOString()), 'Member since 3 December 2026');
+  assert.equal(textoBotonGrupo(false), 'Join');
+  assert.equal(mensajeErrorGrupo(errorApi(404)), 'This group does not exist or is no longer available.');
+});

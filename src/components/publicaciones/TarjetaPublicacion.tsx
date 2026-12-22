@@ -5,6 +5,7 @@ import React, { memo, useRef, useState } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Colors from '../../constants/Colors';
 import { publicacionesService } from '../../services/publicaciones';
+import { t } from '../../i18n';
 import type { Especialidad, Publicacion, Usuario } from '../../types';
 import { miniatura } from '../../utils/galeria';
 import { nombreCompleto, nombreEspecialidad } from '../../utils/perfil';
@@ -58,7 +59,7 @@ const TarjetaPublicacion = ({
   const [errorMeGusta, setErrorMeGusta] = useState<string | null>(null);
   const meGustaEnCurso = useRef(false);
   const autor = p.author;
-  const nombre = nombreCompleto(autor) || 'Médico';
+  const nombre = nombreCompleto(autor) || t('Médico');
   const especialidad = autor.specialties?.[0] ? nombreEspecialidad(catalogo, autor.specialties[0]) : '';
   const subtitulo = [especialidad, autor.city].filter(Boolean).join(' · ');
   const fecha = fechaPublicacion(p.createdAt);
@@ -99,13 +100,13 @@ const TarjetaPublicacion = ({
           style={styles.autor}
           onPress={() => alAbrirAutor(autor._id)}
           accessibilityRole="button"
-          accessibilityLabel={`${nombre}. Ver su perfil`}
+          accessibilityLabel={t('{nombre}. Ver su perfil', { nombre })}
         >
           <AvatarUsuario usuario={autor} tamano={44} />
           <View style={styles.autorTextos}>
             <Text style={styles.nombre} numberOfLines={1}>{nombre}</Text>
             <Text style={styles.subtitulo} numberOfLines={1}>
-              {[subtitulo, fecha, p.editedAt ? 'editada' : ''].filter(Boolean).join(' · ')}
+              {[subtitulo, fecha, p.editedAt ? t('editada') : ''].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </Pressable>
@@ -115,7 +116,7 @@ const TarjetaPublicacion = ({
             onPress={() => alOpciones(p)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Opciones de la publicación"
+            accessibilityLabel={t('Opciones de la publicación')}
           >
             <Ionicons name="ellipsis-horizontal" size={22} color={Colors.textSecondary} />
           </TouchableOpacity>
@@ -126,7 +127,7 @@ const TarjetaPublicacion = ({
             responsable={autor}
             nombreResponsable={nombre}
             estilo={styles.opciones}
-            etiqueta={`Más opciones de la publicación de ${nombre}`}
+            etiqueta={t('Más opciones de la publicación de {nombre}', { nombre })}
           />
         )}
       </View>
@@ -138,7 +139,7 @@ const TarjetaPublicacion = ({
               style={styles.chip}
               onPress={() => alAbrirEvento(p.event!._id)}
               accessibilityRole="link"
-              accessibilityLabel={`Evento: ${p.event.title}. Ver el evento`}
+              accessibilityLabel={t('Evento: {titulo}. Ver el evento', { titulo: p.event.title })}
             >
               <Ionicons name="calendar-outline" size={14} color={Colors.primaryDark} />
               <Text style={styles.chipTexto} numberOfLines={1}>{p.event.title}</Text>
@@ -149,13 +150,13 @@ const TarjetaPublicacion = ({
               style={styles.chip}
               onPress={() => alAbrirGrupo(p.group!._id)}
               accessibilityRole="link"
-              accessibilityLabel={`Publicado en el grupo ${nombreGrupo(p.group)}. Ver el grupo`}
+              accessibilityLabel={t('Publicado en el grupo {nombre}. Ver el grupo', { nombre: nombreGrupo(p.group) })}
             >
               <Ionicons name="people-outline" size={14} color={Colors.primaryDark} />
               <Text style={styles.chipTexto} numberOfLines={1}>{nombreGrupo(p.group)}</Text>
             </TouchableOpacity>
           ) : p.group ? (
-            <View style={styles.chip} accessibilityLabel={`Publicado en el grupo ${nombreGrupo(p.group)}`}>
+            <View style={styles.chip} accessibilityLabel={t('Publicado en el grupo {nombre}', { nombre: nombreGrupo(p.group) })}>
               <Ionicons name="people-outline" size={14} color={Colors.primaryDark} />
               <Text style={styles.chipTexto} numberOfLines={1}>{nombreGrupo(p.group)}</Text>
             </View>
@@ -170,7 +171,7 @@ const TarjetaPublicacion = ({
           </Text>
           {largo ? (
             <TouchableOpacity onPress={() => setExpandido((v) => !v)} hitSlop={6} accessibilityRole="button">
-              <Text style={styles.verMas}>{expandido ? 'Ver menos' : 'Ver más'}</Text>
+              <Text style={styles.verMas}>{expandido ? t('Ver menos') : t('Ver más')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -184,7 +185,7 @@ const TarjetaPublicacion = ({
               style={{ position: 'absolute', left: c.x, top: c.y, width: c.ancho, height: c.alto }}
               onPress={() => alAbrirFoto(p, i)}
               accessibilityRole="imagebutton"
-              accessibilityLabel={`Ver en grande la foto ${i + 1} de ${celdas.length} de la publicación de ${nombre}`}
+              accessibilityLabel={t('Ver en grande la foto {n} de {total} de la publicación de {nombre}', { n: i + 1, total: celdas.length, nombre })}
             >
               <Image
                 source={{
@@ -213,7 +214,7 @@ const TarjetaPublicacion = ({
           accessibilityRole="togglebutton"
           accessibilityState={{ checked: Boolean(p.likedByMe), busy: meGustaOcupado }}
           accessibilityLabel={etiquetaMeGusta(p)}
-          accessibilityHint={p.likedByMe ? 'Quita tu «me gusta»' : undefined}
+          accessibilityHint={p.likedByMe ? t('Quita tu «me gusta»') : undefined}
         >
           <Ionicons
             name={p.likedByMe ? 'heart' : 'heart-outline'}
@@ -228,7 +229,7 @@ const TarjetaPublicacion = ({
           hitSlop={4}
           accessibilityRole="button"
           accessibilityLabel={textoBotonComentarios(p)}
-          accessibilityHint="Abre los comentarios"
+          accessibilityHint={t('Abre los comentarios')}
         >
           <Ionicons name="chatbubble-outline" size={20} color={Colors.textSecondary} />
           <Text style={styles.accionTexto}>{textoBotonComentarios(p)}</Text>

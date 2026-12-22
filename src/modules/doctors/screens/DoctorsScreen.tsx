@@ -12,6 +12,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
 import { perfilesService } from '../../../services/perfiles';
+import { t } from '../../../i18n';
 import type { UsuarioPublico } from '../../../types';
 import {
   consultaMedicos, especialidadDeRuta, FORM_MEDICOS_VACIO, type FormMedicos, hayFiltrosMedicos, MAX_TEXTO_MEDICOS, mensajeErrorMedicos,
@@ -58,8 +59,8 @@ const DoctorsScreen = () => {
     clave,
     cargar: (pagina, signal) => perfilesService.buscar(consultaMedicos(busqueda, pagina), signal),
     mensaje: (e) => mensajeErrorMedicos(e),
-    textoError: 'No se pudo hacer la búsqueda.',
-    textoErrorMas: 'No se pudieron cargar más médicos.',
+    textoError: t('No se pudo hacer la búsqueda.'),
+    textoErrorMas: t('No se pudieron cargar más médicos.'),
   });
   const { datos, cargando, error } = lista;
 
@@ -81,44 +82,48 @@ const DoctorsScreen = () => {
   const renderItem = useCallback(
     ({ item }: { item: UsuarioPublico }) => (
       <FilaMedico usuario={item} catalogo={catalogo} alAbrir={abrirMedico}>
-        {item._id === user?._id ? <Text style={styles.chipTu}>Tú</Text> : <Ionicons name="chevron-forward" size={20} color={Colors.accent} />}
+        {item._id === user?._id ? <Text style={styles.chipTu}>{t('Tú')}</Text> : <Ionicons name="chevron-forward" size={20} color={Colors.accent} />}
       </FilaMedico>
     ),
     [catalogo, user?._id],
   );
 
   let vacio: React.ReactElement | null = null;
-  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo="Buscando médicos…" cargando />;
+  if (cargando && !datos) vacio = <Estado icono="people-outline" titulo={t('Buscando médicos…')} cargando />;
   else if (error && !datos) {
-    vacio = <Estado icono="cloud-offline-outline" titulo="No se pudo hacer la búsqueda" texto={error} accion={{ texto: 'Reintentar', onPress: lista.reintentar }} />;
+    vacio = <Estado icono="cloud-offline-outline" titulo={t('No se pudo hacer la búsqueda')} texto={error} accion={{ texto: t('Reintentar'), onPress: lista.reintentar }} />;
   } else if (datos) {
     vacio = (
       <Estado
         icono="people-outline"
-        titulo={hayFiltrosMedicos(busqueda) ? 'No hay médicos con estos filtros' : 'Todavía no hay médicos verificados'}
-        texto="Prueba con otro nombre, otra especialidad o sin país. Solo aparecen médicos con el título verificado."
-        accion={conFiltros ? { texto: 'Quitar filtros', onPress: limpiar } : undefined}
+        titulo={hayFiltrosMedicos(busqueda) ? t('No hay médicos con estos filtros') : t('Todavía no hay médicos verificados')}
+        texto={t('Prueba con otro nombre, otra especialidad o sin país. Solo aparecen médicos con el título verificado.')}
+        accion={conFiltros ? { texto: t('Quitar filtros'), onPress: limpiar } : undefined}
       />
     );
   }
 
   let total = '';
-  if (cargando) total = 'Buscando…';
-  else if (datos) total = `${textoTotalMedicos(datos.total)}${hayFiltrosMedicos(busqueda) ? ' con estos filtros' : ''}`;
+  if (cargando) total = t('Buscando…');
+  else if (datos) {
+    total = hayFiltrosMedicos(busqueda)
+      ? t('{total} con estos filtros', { total: textoTotalMedicos(datos.total) })
+      : textoTotalMedicos(datos.total);
+  }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Médicos</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">{t('Médicos')}</Text>
         <View style={styles.headerHueco} />
       </View>
 
       <View style={styles.panel}>
-        <Text style={styles.ayuda}>Busca colegas con el título verificado y síguelos para ver lo que publican.</Text>
+        <Text style={styles.ayuda}>{t('Busca colegas con el título verificado y síguelos para ver lo que publican.')}</Text>
         <View style={styles.campoTexto}>
           <Ionicons name="search" size={20} color={Colors.textSecondary} />
           <TextInput
@@ -126,15 +131,15 @@ const DoctorsScreen = () => {
             value={texto}
             onChangeText={setTexto}
             onSubmitEditing={buscarYa}
-            placeholder="Nombre o apellidos"
+            placeholder={t('Nombre o apellidos')}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             maxLength={MAX_TEXTO_MEDICOS}
             autoCorrect={false}
-            accessibilityLabel="Buscar médicos por nombre"
+            accessibilityLabel={t('Buscar médicos por nombre')}
           />
           {texto ? (
-            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar el nombre">
+            <TouchableOpacity onPress={() => setTexto('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Borrar el nombre')}>
               <Ionicons name="close-circle" size={20} color={Colors.accent} />
             </TouchableOpacity>
           ) : null}
@@ -146,26 +151,26 @@ const DoctorsScreen = () => {
             value={pais}
             onChangeText={setPais}
             onSubmitEditing={buscarYa}
-            placeholder="País (p. ej. España)"
+            placeholder={t('País (p. ej. España)')}
             placeholderTextColor={Colors.textSecondary}
             returnKeyType="search"
             maxLength={MAX_TEXTO_MEDICOS}
             autoCorrect={false}
             autoComplete="country"
-            accessibilityLabel="Filtrar por país"
+            accessibilityLabel={t('Filtrar por país')}
           />
           {pais ? (
-            <TouchableOpacity onPress={() => setPais('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar el país">
+            <TouchableOpacity onPress={() => setPais('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Borrar el país')}>
               <Ionicons name="close-circle" size={20} color={Colors.accent} />
             </TouchableOpacity>
           ) : null}
         </View>
         <SelectorEspecialidades
-          etiqueta="Especialidad"
+          etiqueta={t('Especialidad')}
           valores={busqueda.specialty ? [busqueda.specialty] : []}
           onChange={(v) => setBusqueda((b) => ({ ...b, specialty: v[v.length - 1] ?? '' }))}
           max={1}
-          textoError="No se pudo cargar la lista de especialidades."
+          textoError={t('No se pudo cargar la lista de especialidades.')}
         />
       </View>
 
@@ -173,7 +178,7 @@ const DoctorsScreen = () => {
         <Text style={estilosLista.total} accessibilityLiveRegion="polite">{total}</Text>
         {conFiltros ? (
           <TouchableOpacity onPress={limpiar} accessibilityRole="button" hitSlop={6}>
-            <Text style={styles.enlace}>Quitar filtros</Text>
+            <Text style={styles.enlace}>{t('Quitar filtros')}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -192,7 +197,7 @@ const DoctorsScreen = () => {
             errorMas={lista.errorMas}
             alReintentar={() => lista.pedirMas(true)}
             fin={Boolean(datos && datos.pagina >= datos.paginas && resultados.length > 0)}
-            textoFin="No hay más médicos."
+            textoFin={t('No hay más médicos.')}
           />
         }
         contentContainerStyle={[estilosLista.contenido, { paddingBottom: insets.bottom + 24 }, cargando && datos ? estilosLista.recargando : null]}

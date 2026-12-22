@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { t } from '../../i18n';
+
 // Navegación a «Mis estancias» (F3.09). Lo usa la solicitud de estancia del detalle del alojamiento
 // (F3.08) tras enviarla, y lo podrán usar los avisos y notificaciones de estancias (F6.x).
 //
@@ -18,7 +20,7 @@ export function abrirMisEstancias({ rol = 'guest', aviso }: { rol?: RolMisEstanc
     return;
   }
   Alert.alert(
-    'Mis estancias',
-    `${aviso ? `${aviso} ` : ''}Muy pronto podrás seguir tus estancias desde la app; mientras tanto, las tienes en la web, en «Estancias».`,
+    t('Mis estancias'),
+    `${aviso ? `${aviso} ` : ''}${t('Muy pronto podrás seguir tus estancias desde la app; mientras tanto, las tienes en la web, en «Estancias».')}`,
   );
 }

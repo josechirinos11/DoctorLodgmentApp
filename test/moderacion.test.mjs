@@ -97,3 +97,14 @@ test('sinAutor / sinUsuario: quitan lo del bloqueado y conservan la lista si no 
   assert.deepEqual(sinUsuario(conversaciones, 'c3'), [{ usuario: { _id: 'b2' } }]);
   assert.equal(sinUsuario(conversaciones, 'zz'), conversaciones);
 });
+
+test('en inglés (F9.11): motivos y textos de bloqueo', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(MOTIVOS_DENUNCIA.find((m) => m.code === 'spam').texto, 'Spam or advertising');
+  assert.equal(queSeDenuncia('post'), 'this post');
+  assert.match(textoBloqueado('Ana'), /^You have blocked Ana\./);
+  assert.equal(textoBloqueados(2), '2 blocked users');
+  assert.equal(EFECTOS_BLOQUEO.length, 5);
+});

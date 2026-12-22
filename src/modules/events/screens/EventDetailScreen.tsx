@@ -27,6 +27,7 @@ import Colors from '../../../constants/Colors';
 import { useAuth } from '../../../context/AuthContext';
 import { useEspecialidades } from '../../../hooks/useEspecialidades';
 import { useListaPaginada } from '../../../hooks/useListaPaginada';
+import { t, tn } from '../../../i18n';
 import { eventosService } from '../../../services/eventos';
 import type { AlojamientoConAnfitrion, AlojamientosEvento, Asistente, Especialidad, Evento } from '../../../types';
 import { enlaceMapa } from '../../../utils/estancias';
@@ -57,7 +58,7 @@ const PROPORCION_PORTADA = 9 / 16;
 const ALTO_MAPA = 220;
 const ALTO_MAPA_CERCA = 260;
 const MARGEN = 16;
-const EVENTO_NO_DISPONIBLE = 'Evento no disponible';
+const eventoNoDisponible = () => t('Evento no disponible');
 
 type Carga =
   | { estado: 'cargando' }
@@ -77,7 +78,7 @@ const abrirMapa = (p: { lat: number; lng: number }) => {
 
 const Cabecera = ({ titulo, acciones }: { titulo: string; acciones?: React.ReactNode }) => (
   <View style={styles.header}>
-    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel="Volver">
+    <TouchableOpacity style={styles.headerBoton} onPress={volver} accessibilityRole="button" accessibilityLabel={t('Volver')}>
       <Ionicons name="arrow-back" size={24} color={Colors.text} />
     </TouchableOpacity>
     <Text style={styles.headerTitle} numberOfLines={1}>{titulo}</Text>
@@ -109,7 +110,7 @@ const Estado = ({ icono, titulo, texto, reintentar }: {
     <Ionicons name={icono} size={48} color={Colors.accent} />
     <Text style={styles.estadoTitulo}>{titulo}</Text>
     <Text style={styles.estadoTexto}>{texto}</Text>
-    {reintentar ? <BotonSecundario texto="Reintentar" onPress={reintentar} /> : null}
+    {reintentar ? <BotonSecundario texto={t('Reintentar')} onPress={reintentar} /> : null}
   </View>
 );
 
@@ -149,7 +150,7 @@ const Portada = ({ url, ancho, titulo }: { url: string; ancho: number; titulo: s
   const alto = Math.round(ancho * PROPORCION_PORTADA);
   if (!esUrl(url) || fallo) {
     return (
-      <View style={[styles.sinPortada, { height: alto }]} accessibilityLabel="Evento sin portada">
+      <View style={[styles.sinPortada, { height: alto }]} accessibilityLabel={t('Evento sin portada')}>
         <Ionicons name="calendar-outline" size={56} color={Colors.accent} />
       </View>
     );
@@ -161,7 +162,7 @@ const Portada = ({ url, ancho, titulo }: { url: string; ancho: number; titulo: s
       contentFit="cover"
       transition={150}
       cachePolicy="memory-disk"
-      accessibilityLabel={`Portada de ${titulo}`}
+      accessibilityLabel={t('Portada de {titulo}', { titulo })}
       onError={() => setFallo(true)}
     />
   );
@@ -200,7 +201,7 @@ const Asistencia = ({ evento, alCambiar, alDesfasar }: {
   };
 
   return (
-    <Seccion titulo="Asistencia">
+    <Seccion titulo={t('Asistencia')}>
       <View style={styles.bloque}>
         <View style={styles.fila}>
           <Ionicons name="people-outline" size={18} color={Colors.primaryDark} />
@@ -208,13 +209,13 @@ const Asistencia = ({ evento, alCambiar, alDesfasar }: {
           {evento.attending ? (
             <View style={styles.chipVoy}>
               <Ionicons name="checkmark" size={14} color={Colors.primaryDark} />
-              <Text style={styles.chipVoyTexto}>{terminado ? 'Fuiste' : 'Vas a asistir'}</Text>
+              <Text style={styles.chipVoyTexto}>{terminado ? t('Fuiste') : t('Vas a asistir')}</Text>
             </View>
           ) : null}
         </View>
         {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
         {evento.attending ? (
-          <BotonSecundario texto={ocupado ? 'Guardando…' : 'Ya no voy'} icono="close" onPress={() => cambiar(false)} disabled={ocupado} />
+          <BotonSecundario texto={ocupado ? t('Guardando…') : t('Ya no voy')} icono="close" onPress={() => cambiar(false)} disabled={ocupado} />
         ) : !motivo ? (
           <TouchableOpacity
             style={[styles.botonPrincipal, ocupado && styles.inactivo]}
@@ -226,7 +227,7 @@ const Asistencia = ({ evento, alCambiar, alDesfasar }: {
             {ocupado ? <ActivityIndicator color={Colors.textLight} /> : (
               <>
                 <Ionicons name="checkmark" size={18} color={Colors.textLight} />
-                <Text style={styles.botonPrincipalTexto}>Voy a asistir</Text>
+                <Text style={styles.botonPrincipalTexto}>{t('Voy a asistir')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -234,7 +235,7 @@ const Asistencia = ({ evento, alCambiar, alDesfasar }: {
           <Text style={styles.textoTenue}>{motivo}</Text>
         ) : null}
       </View>
-      {avisoTitulo ? <AvisoVerificacion accion="apuntarte a eventos y ver quién va" /> : null}
+      {avisoTitulo ? <AvisoVerificacion accion={t('apuntarte a eventos y ver quién va')} /> : null}
     </Seccion>
   );
 };
@@ -245,8 +246,8 @@ const Asistentes = ({ evento, catalogo, version }: { evento: Evento; catalogo: E
   const { user } = useAuth();
   if (!puedeVerAsistentes(user)) {
     return (
-      <Seccion titulo="Quién va">
-        <Text style={styles.textoTenue}>Solo los médicos con el título verificado pueden ver quién va a cada evento.</Text>
+      <Seccion titulo={t('Quién va')}>
+        <Text style={styles.textoTenue}>{t('Solo los médicos con el título verificado pueden ver quién va a cada evento.')}</Text>
       </Seccion>
     );
   }
@@ -263,26 +264,26 @@ const ListaAsistentes = ({ evento, catalogo, version, miId }: {
     clave: `${evento._id}|${version}`,
     cargar: (pagina, signal) => eventosService.asistentes(evento._id, pagina, signal),
     mensaje: (e) => mensajeErrorAsistentes(e),
-    textoError: 'No se pudo cargar la lista de asistentes.',
+    textoError: t('No se pudo cargar la lista de asistentes.'),
   });
   const { datos, cargando, error } = lista;
   const resultados = datos?.resultados ?? [];
   const hayMas = Boolean(datos && datos.pagina < datos.paginas);
 
   return (
-    <Seccion titulo={datos && datos.total > 0 ? `Quién va (${datos.total})` : 'Quién va'}>
+    <Seccion titulo={datos && datos.total > 0 ? t('Quién va ({n})', { n: datos.total }) : t('Quién va')}>
       {cargando && !datos ? <ActivityIndicator color={Colors.primary} /> : null}
       {error ? (
         <View style={styles.fila}>
           <Text style={[styles.error, styles.flex]}>{error}</Text>
-          <BotonSecundario texto="Reintentar" onPress={lista.reintentar} />
+          <BotonSecundario texto={t('Reintentar')} onPress={lista.reintentar} />
         </View>
       ) : null}
-      {datos && resultados.length === 0 ? <Text style={styles.textoTenue}>Todavía no se ha apuntado nadie.</Text> : null}
+      {datos && resultados.length === 0 ? <Text style={styles.textoTenue}>{t('Todavía no se ha apuntado nadie.')}</Text> : null}
       {resultados.length > 0 ? (
         <View style={[styles.bloque, styles.sinHueco, cargando && styles.recargando]}>
           {resultados.map((a, i) => {
-            const nombre = nombreCompleto(a) || 'Médico';
+            const nombre = nombreCompleto(a) || t('Médico');
             const linea = lugarAsistente(a, catalogo);
             const yo = a._id === miId;
             return (
@@ -292,8 +293,8 @@ const ListaAsistentes = ({ evento, catalogo, version, miId }: {
                 onPress={() => abrirAnfitrion(a._id)}
                 activeOpacity={0.85}
                 accessibilityRole="button"
-                accessibilityLabel={[nombre, yo ? 'Tú' : '', linea, a.workplace].filter(Boolean).join('. ')}
-                accessibilityHint="Abre su perfil"
+                accessibilityLabel={[nombre, yo ? t('Tú') : '', linea, a.workplace].filter(Boolean).join('. ')}
+                accessibilityHint={t('Abre su perfil')}
               >
                 <AvatarUsuario usuario={a} tamano={40} />
                 <View style={styles.flex}>
@@ -301,7 +302,7 @@ const ListaAsistentes = ({ evento, catalogo, version, miId }: {
                   {linea ? <Text style={styles.textoPequeno} numberOfLines={1}>{linea}</Text> : null}
                   {a.workplace ? <Text style={styles.textoPequeno} numberOfLines={1}>{a.workplace}</Text> : null}
                 </View>
-                {yo ? <Text style={styles.chipTu}>Tú</Text> : null}
+                {yo ? <Text style={styles.chipTu}>{t('Tú')}</Text> : null}
               </TouchableOpacity>
             );
           })}
@@ -311,7 +312,7 @@ const ListaAsistentes = ({ evento, catalogo, version, miId }: {
       {hayMas ? (
         lista.masCargando
           ? <ActivityIndicator color={Colors.primary} />
-          : <BotonSecundario texto={lista.errorMas ? 'Reintentar' : 'Ver más'} onPress={() => lista.pedirMas(true)} />
+          : <BotonSecundario texto={lista.errorMas ? t('Reintentar') : t('Ver más')} onPress={() => lista.pedirMas(true)} />
       ) : null}
     </Seccion>
   );
@@ -329,8 +330,8 @@ const AlojamientosCerca = ({ evento, sede }: { evento: Evento; sede: { lat: numb
     clave,
     cargar: (pagina, signal) => eventosService.alojamientos(evento._id, consultaAlojamientosEvento(busqueda, pagina), signal),
     mensaje: (e) => mensajeErrorAlojamientosEvento(e),
-    textoError: 'No se pudieron cargar los alojamientos cerca.',
-    textoErrorMas: 'No se pudieron cargar más alojamientos.',
+    textoError: t('No se pudieron cargar los alojamientos cerca.'),
+    textoErrorMas: t('No se pudieron cargar más alojamientos.'),
   });
   // La página trae además from, to y radiusKm (GET /events/:id/listings).
   const datos = lista.datos as AlojamientosEvento | null;
@@ -344,42 +345,42 @@ const AlojamientosCerca = ({ evento, sede }: { evento: Evento; sede: { lat: numb
   const radioMaximo = busqueda.radius >= RADIOS_KM[RADIOS_KM.length - 1];
 
   return (
-    <Seccion titulo="Alojamientos cerca">
+    <Seccion titulo={t('Alojamientos cerca')}>
       <Text style={styles.textoTenue}>{textoAlojamientosCerca(datos)}</Text>
 
       <View style={styles.filtros}>
-        <Text style={styles.filtroTitulo}>Distancia</Text>
+        <Text style={styles.filtroTitulo}>{t('Distancia')}</Text>
         <View style={styles.opciones} accessibilityRole="radiogroup">
           {RADIOS_KM.map((r) => (
-            <Chip key={r} texto={`${r} km`} etiqueta={`Hasta ${r} km`} activo={busqueda.radius === r} onPress={() => cambiar('radius', r)} />
+            <Chip key={r} texto={`${r} km`} etiqueta={t('Hasta {km} km', { km: r })} activo={busqueda.radius === r} onPress={() => cambiar('radius', r)} />
           ))}
         </View>
-        <Text style={styles.filtroTitulo}>Orden</Text>
+        <Text style={styles.filtroTitulo}>{t('Orden')}</Text>
         <View style={styles.opciones} accessibilityRole="radiogroup">
           {(Object.keys(ORDENES_CERCA) as OrdenCerca[]).map((o) => (
             <Chip key={o} texto={ORDENES_CERCA[o]} activo={busqueda.sort === o} onPress={() => cambiar('sort', o)} />
           ))}
         </View>
-        <Text style={styles.filtroTitulo}>Huéspedes</Text>
+        <Text style={styles.filtroTitulo}>{t('Huéspedes')}</Text>
         <View style={styles.contador}>
           <TouchableOpacity
             style={[styles.contadorBoton, busqueda.guests <= 0 && styles.inactivo]}
             disabled={busqueda.guests <= 0}
             onPress={() => cambiar('guests', busqueda.guests - 1)}
             accessibilityRole="button"
-            accessibilityLabel="Un huésped menos"
+            accessibilityLabel={t('Un huésped menos')}
           >
             <Ionicons name="remove" size={20} color={Colors.primaryDark} />
           </TouchableOpacity>
           <Text style={styles.contadorValor} accessibilityLiveRegion="polite">
-            {busqueda.guests <= 0 ? 'Cualquiera' : busqueda.guests === 1 ? '1 huésped' : `${busqueda.guests} huéspedes`}
+            {busqueda.guests <= 0 ? t('Cualquiera') : tn(busqueda.guests, '1 huésped', '{n} huéspedes')}
           </Text>
           <TouchableOpacity
             style={[styles.contadorBoton, busqueda.guests >= MAX_HUESPEDES_CERCA && styles.inactivo]}
             disabled={busqueda.guests >= MAX_HUESPEDES_CERCA}
             onPress={() => cambiar('guests', busqueda.guests + 1)}
             accessibilityRole="button"
-            accessibilityLabel="Un huésped más"
+            accessibilityLabel={t('Un huésped más')}
           >
             <Ionicons name="add" size={20} color={Colors.primaryDark} />
           </TouchableOpacity>
@@ -387,12 +388,12 @@ const AlojamientosCerca = ({ evento, sede }: { evento: Evento; sede: { lat: numb
       </View>
 
       <Text style={styles.total} accessibilityLiveRegion="polite">
-        {cargando ? 'Buscando…' : datos ? textoTotalAlojamientos(datos.total) : ''}
+        {cargando ? t('Buscando…') : datos ? textoTotalAlojamientos(datos.total) : ''}
       </Text>
       {error ? (
         <View style={styles.fila}>
           <Text style={[styles.error, styles.flex]}>{error}</Text>
-          <BotonSecundario texto="Reintentar" onPress={lista.reintentar} />
+          <BotonSecundario texto={t('Reintentar')} onPress={lista.reintentar} />
         </View>
       ) : null}
 
@@ -407,19 +408,19 @@ const AlojamientosCerca = ({ evento, sede }: { evento: Evento; sede: { lat: numb
           alMover={nada}
           estatico
           sede={sede}
-          etiqueta="Mapa con la sede del evento y las zonas aproximadas de los alojamientos cerca"
+          etiqueta={t('Mapa con la sede del evento y las zonas aproximadas de los alojamientos cerca')}
         />
       </View>
       <Text style={styles.textoPequeno}>
-        {`La chincheta es la sede. Los alojamientos se ven como zonas aproximadas: la dirección exacta se comparte cuando se confirma la estancia.${sinUbicacion > 0 ? ` ${textoSinUbicacion(sinUbicacion)}` : ''}`}
+        {[t('La chincheta es la sede. Los alojamientos se ven como zonas aproximadas: la dirección exacta se comparte cuando se confirma la estancia.'), sinUbicacion > 0 ? textoSinUbicacion(sinUbicacion) : ''].filter(Boolean).join(' ')}
       </Text>
 
       {datos && datos.total === 0 ? (
         <View style={styles.vacio}>
           <Ionicons name="home-outline" size={36} color={Colors.accent} />
-          <Text style={styles.vacioTitulo}>No hay alojamientos libres cerca</Text>
+          <Text style={styles.vacioTitulo}>{t('No hay alojamientos libres cerca')}</Text>
           <Text style={styles.textoTenue}>
-            {radioMaximo ? 'Prueba a buscar por ciudad en la pestaña Buscar.' : 'Prueba a ampliar la distancia o busca por ciudad en la pestaña Buscar.'}
+            {radioMaximo ? t('Prueba a buscar por ciudad en la pestaña Buscar.') : t('Prueba a ampliar la distancia o busca por ciudad en la pestaña Buscar.')}
           </Text>
         </View>
       ) : null}
@@ -440,7 +441,7 @@ const AlojamientosCerca = ({ evento, sede }: { evento: Evento; sede: { lat: numb
       {hayMas ? (
         lista.masCargando
           ? <ActivityIndicator color={Colors.primary} />
-          : <BotonSecundario texto={lista.errorMas ? 'Reintentar' : 'Ver más alojamientos'} onPress={() => lista.pedirMas(true)} />
+          : <BotonSecundario texto={lista.errorMas ? t('Reintentar') : t('Ver más alojamientos')} onPress={() => lista.pedirMas(true)} />
       ) : null}
     </Seccion>
   );
@@ -483,7 +484,7 @@ const EventDetailScreen: React.FC = () => {
         else {
           setCarga((c) => (c.estado === 'listo' ? c : {
             estado: 'error',
-            mensaje: (e as { message?: string } | null)?.message || 'No se pudo cargar el evento.',
+            mensaje: (e as { message?: string } | null)?.message || t('No se pudo cargar el evento.'),
           }));
         }
       })
@@ -521,17 +522,17 @@ const EventDetailScreen: React.FC = () => {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
-        <Cabecera titulo={carga.estado === 'no_disponible' ? EVENTO_NO_DISPONIBLE : 'Evento'} />
+        <Cabecera titulo={carga.estado === 'no_disponible' ? eventoNoDisponible() : t('Evento')} />
         {carga.estado === 'cargando' ? (
           <View style={styles.estado}>
             <ActivityIndicator size="large" color={Colors.primary} />
           </View>
         ) : carga.estado === 'no_disponible' ? (
-          <Estado icono="calendar-outline" titulo={EVENTO_NO_DISPONIBLE} texto="Este evento no existe o ya no está disponible." />
+          <Estado icono="calendar-outline" titulo={eventoNoDisponible()} texto={t('Este evento no existe o ya no está disponible.')} />
         ) : (
           <Estado
             icono="cloud-offline-outline"
-            titulo="No se pudo cargar el evento"
+            titulo={t('No se pudo cargar el evento')}
             texto={carga.estado === 'error' ? carga.mensaje : ''}
             reintentar={reintentar}
           />
@@ -540,7 +541,7 @@ const EventDetailScreen: React.FC = () => {
     );
   }
 
-  const titulo = evento.title || 'Evento';
+  const titulo = evento.title || t('Evento');
   const catalogo = especialidades.lista;
   const nombresEspecialidades = especialidadesEvento(evento, catalogo);
   const momento = momentoEvento(evento);
@@ -568,7 +569,7 @@ const EventDetailScreen: React.FC = () => {
             estilo={styles.headerBoton}
             tamano={24}
             color={Colors.text}
-            etiqueta="Más opciones de este evento"
+            etiqueta={t('Más opciones de este evento')}
           />
         ) : null}
       />
@@ -582,30 +583,30 @@ const EventDetailScreen: React.FC = () => {
         <View style={styles.content}>
           <View style={styles.cabeceraEvento}>
             <View style={styles.chips}>
-              <Text style={[styles.chip, styles.chipLima]}>{TEXTO_TIPO_EVENTO[evento.type] ?? 'Evento'}</Text>
-              <Text style={styles.chip}>{TEXTO_MODALIDAD[evento.modality] ?? 'Presencial'}</Text>
-              {cancelado ? <Text style={[styles.chip, styles.chipCancelado]}>Cancelado</Text> : null}
-              {!cancelado && momento === 'en_curso' ? <Text style={[styles.chip, styles.chipLima]}>En curso</Text> : null}
-              {momento === 'terminado' ? <Text style={styles.chip}>Terminado</Text> : null}
+              <Text style={[styles.chip, styles.chipLima]}>{TEXTO_TIPO_EVENTO[evento.type] ?? t('Evento')}</Text>
+              <Text style={styles.chip}>{TEXTO_MODALIDAD[evento.modality] ?? t('Presencial')}</Text>
+              {cancelado ? <Text style={[styles.chip, styles.chipCancelado]}>{t('Cancelado')}</Text> : null}
+              {!cancelado && momento === 'en_curso' ? <Text style={[styles.chip, styles.chipLima]}>{t('En curso')}</Text> : null}
+              {momento === 'terminado' ? <Text style={styles.chip}>{t('Terminado')}</Text> : null}
             </View>
             <Text style={styles.titulo} accessibilityRole="header">{titulo}</Text>
             {cancelado ? (
               <Text style={styles.aviso}>
-                {`Este evento se ha cancelado${evento.cancellationReason?.trim() ? `: ${evento.cancellationReason.trim()}` : '.'}`}
+                {evento.cancellationReason?.trim() ? t('Este evento se ha cancelado: {motivo}', { motivo: evento.cancellationReason.trim() }) : t('Este evento se ha cancelado.')}
               </Text>
             ) : null}
             {pendiente ? (
               <Text style={styles.aviso}>
                 {evento.status === 'pendiente'
-                  ? 'Propuesta pendiente de revisión: solo la veis tú y los administradores hasta que se apruebe.'
+                  ? t('Propuesta pendiente de revisión: solo la veis tú y los administradores hasta que se apruebe.')
                   : esAutorEvento(evento, user) && evento.status === 'rechazado'
                     ? explicacionPropuesta(evento)
-                    : 'Esta propuesta no se ha publicado.'}
+                    : t('Esta propuesta no se ha publicado.')}
               </Text>
             ) : null}
             {puedeEditarEvento(evento, user) ? (
               <BotonSecundario
-                texto={evento.status === 'pendiente' ? 'Editar propuesta' : 'Editar evento'}
+                texto={evento.status === 'pendiente' ? t('Editar propuesta') : t('Editar evento')}
                 icono="create-outline"
                 onPress={() => abrirFormEvento(evento._id)}
               />
@@ -616,18 +617,18 @@ const EventDetailScreen: React.FC = () => {
             <Dato icono="calendar-outline" texto={textoFechasEvento(evento)} />
             {lugar ? <Dato icono="location-outline" texto={lugar} /> : null}
             {sede ? <Dato icono="business-outline" texto={sede} /> : null}
-            {organizador ? <Dato icono="ribbon-outline" texto={`Organiza: ${organizador}`} /> : null}
+            {organizador ? <Dato icono="ribbon-outline" texto={t('Organiza: {nombre}', { nombre: organizador })} /> : null}
             {idiomas.length > 0 ? (
-              <Dato icono="chatbubbles-outline" texto={`${idiomas.length === 1 ? 'Idioma' : 'Idiomas'}: ${idiomas.join(', ')}`} />
+              <Dato icono="chatbubbles-outline" texto={tn(idiomas.length, 'Idioma: {lista}', 'Idiomas: {lista}', { lista: idiomas.join(', ') })} />
             ) : null}
             {nombresEspecialidades.length > 0 ? (
-              <View style={styles.chips} accessibilityLabel={`Especialidades: ${nombresEspecialidades.join(', ')}`}>
+              <View style={styles.chips} accessibilityLabel={t('Especialidades: {lista}', { lista: nombresEspecialidades.join(', ') })}>
                 {nombresEspecialidades.map((e) => <Text key={e} style={styles.chip}>{e}</Text>)}
               </View>
             ) : null}
             {web ? (
               <BotonSecundario
-                texto="Web oficial del evento"
+                texto={t('Web oficial del evento')}
                 icono="open-outline"
                 onPress={() => { WebBrowser.openBrowserAsync(web).catch(() => {}); }}
               />
@@ -638,13 +639,13 @@ const EventDetailScreen: React.FC = () => {
           <Asistentes evento={evento} catalogo={catalogo} version={versionAsistentes} />
 
           {descripcion ? (
-            <Seccion titulo="Sobre el evento">
+            <Seccion titulo={t('Sobre el evento')}>
               <Text style={styles.parrafo}>{descripcion}</Text>
             </Seccion>
           ) : null}
 
           {punto ? (
-            <Seccion titulo="Dónde es">
+            <Seccion titulo={t('Dónde es')}>
               {sede ? <Dato icono="location-outline" texto={sede} /> : null}
               <View style={[styles.mapa, { height: ALTO_MAPA }]}>
                 <MapaZonas
@@ -657,18 +658,18 @@ const EventDetailScreen: React.FC = () => {
                   alMover={nada}
                   estatico
                   sede={punto}
-                  etiqueta="Mapa con la sede del evento"
+                  etiqueta={t('Mapa con la sede del evento')}
                 />
               </View>
               <TouchableOpacity onPress={() => abrirMapa(punto)} accessibilityRole="link" hitSlop={8}>
-                <Text style={styles.enlace}>Abrir en el mapa</Text>
+                <Text style={styles.enlace}>{t('Abrir en el mapa')}</Text>
               </TouchableOpacity>
             </Seccion>
           ) : null}
 
           {punto && buscaAlojamientos(evento) ? <AlojamientosCerca evento={evento} sede={punto} /> : null}
           {!punto && evento.modality !== 'online' && admiteAsistencia(evento) ? (
-            <Text style={styles.textoTenue}>Este evento no tiene la sede en el mapa: busca alojamiento por ciudad en la pestaña Buscar.</Text>
+            <Text style={styles.textoTenue}>{t('Este evento no tiene la sede en el mapa: busca alojamiento por ciudad en la pestaña Buscar.')}</Text>
           ) : null}
         </View>
       </ScrollView>

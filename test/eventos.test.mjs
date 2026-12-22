@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { fijarIdioma } from '../src/i18n/index.ts';
+
 import {
   BUSQUEDA_EVENTOS_INICIAL, consultaEventos, cuantosFiltrosEventos, diaDe, elegirDiaEventos, especialidadesEvento, fechaEvento,
   hayFiltrosEventos, hoyUTC, lugarEvento, mensajeErrorEventos, momentoEvento, puntoSede, puntosEventos, textoAsistentes,
@@ -335,4 +337,30 @@ test('Mis propuestas: explicación, textos y errores', () => {
   assert.equal(det.mensajeErrorPropuesta({ message: 'Otro' }), 'Otro');
   assert.equal(det.debeRecargarPropuesta({ status: 409 }), true);
   assert.equal(det.debeRecargarPropuesta({ status: 400 }), false);
+});
+
+// Idiomas (F9.11): mismos textos en inglés (fechas sin Intl, plurales, constantes que siguen al idioma).
+
+test('en inglés: fechas, plurales, distancias, estados y errores', (t) => {
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(det.textoFechasEvento({ startDate: '2027-01-30T00:00:00.000Z', endDate: '2027-02-02T00:00:00.000Z' }), '30 Jan – 2 Feb 2027');
+  assert.equal(det.textoRangoEventos('2027-01-10', ''), 'From 10 Jan');
+  assert.equal(det.textoAsistentes(1), '1 attendee');
+  assert.equal(det.textoAsistentes(3), '3 attendees');
+  assert.equal(det.textoAsistentes(0), 'Nobody signed up yet');
+  assert.equal(det.textoDistanciaSede(1.26), '1.3 km from the venue');
+  assert.equal(det.textoDiasEvento('2026-12-05', '2026-12-07'), '5–7 Dec 2026 · 3 days');
+  assert.equal(det.TEXTO_TIPO_EVENTO.jornada, 'Meeting');
+  assert.deepEqual(det.ESTADOS_MIOS.map((e) => e.texto), ['All', 'Pending', 'Published', 'Rejected', 'Cancelled']);
+  assert.equal(det.lugarEvento({ city: 'Madrid', country: 'España', modality: 'hibrida' }), 'Madrid, España · also online');
+  assert.equal(det.mensajeErrorEventos({}), 'The events could not be loaded.');
+  assert.equal(det.validarEvento({ ...det.EVENTO_NUEVO, title: 'ab' }), 'Enter a title of at least 3 characters.');
+  assert.deepEqual(
+    det.especialidadesEvento({ specialties: ['cardiology'] }, [{ code: 'cardiology', name: { es: 'Cardiología', en: 'Cardiology' } }]),
+    ['Cardiology'],
+  );
+  // De vuelta en español, las constantes vuelven a su texto.
+  fijarIdioma('es');
+  assert.equal(det.TEXTO_TIPO_EVENTO.jornada, 'Jornada');
 });

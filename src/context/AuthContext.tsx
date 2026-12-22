@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/auth';
+import { t } from '../i18n';
 import { cuentaService } from '../services/cuenta';
 import { ErrorApi } from '../services/errores';
 import { legalService } from '../services/legal';
@@ -199,7 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // No tocan isLoading: la pantalla lleva su propio progreso.
   const addGalleryImage = useCallback(async (imagen: ArchivoLocal, opciones?: OpcionesSubida) => {
-    if (!user) throw new ErrorApi('Inicia sesión de nuevo.', { status: 401 });
+    if (!user) throw new ErrorApi(t('Inicia sesión de nuevo.'), { status: 401 });
     const { gallery } = await usuariosService.anadirAGaleria(user._id, imagen, opciones);
     setUser((prev) => (prev ? { ...prev, gallery } : null));
     return gallery;
@@ -279,7 +280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth debe ser usado dentro de un AuthProvider');
+    throw new Error('useAuth debe ser usado dentro de un AuthProvider'); // i18n-ignorar (error de programación)
   }
   return context;
 };

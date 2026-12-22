@@ -6,6 +6,7 @@ import Colors from '../../constants/Colors';
 import { useAuth } from '../../context/AuthContext';
 import { avisarCambioSeguimiento } from '../../modules/doctors/navegacion';
 import { perfilesService } from '../../services/perfiles';
+import { t } from '../../i18n';
 import type { Seguimiento } from '../../types';
 import { nombreCompleto } from '../../utils/perfil';
 import { conRespuestaSeguir, mensajeErrorSeguir, motivoSinSeguir, muestraSeguir, textoBotonSeguir } from '../../utils/seguir';
@@ -34,7 +35,7 @@ const BotonSeguir = ({ perfil, estado, alCambiar, conMotivo = false, compacto = 
   if (!muestraSeguir(perfil, user, following)) return null;
   const motivo = following ? null : motivoSinSeguir(user);
   if (motivo) return conMotivo ? <Text style={styles.motivo}>{motivo}</Text> : null;
-  const nombre = nombreCompleto(perfil) || 'este médico';
+  const nombre = nombreCompleto(perfil) || t('este médico');
 
   const pulsar = async () => {
     if (enviando.current) return;
@@ -48,7 +49,7 @@ const BotonSeguir = ({ perfil, estado, alCambiar, conMotivo = false, compacto = 
       alCambiar?.(nuevo);
     } catch (e) {
       const mensaje = mensajeErrorSeguir(e);
-      if (compacto) Alert.alert(following ? 'No se pudo dejar de seguir' : 'No se pudo seguir', mensaje);
+      if (compacto) Alert.alert(following ? t('No se pudo dejar de seguir') : t('No se pudo seguir'), mensaje);
       else setError(mensaje);
     } finally {
       enviando.current = false;

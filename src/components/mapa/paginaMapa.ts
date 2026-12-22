@@ -1,3 +1,4 @@
+import { idiomaActual, t } from '../../i18n';
 import type { ConfigTeselas } from '../../utils/mapa';
 
 // Página HTML del mapa de búsqueda (F2.09) que se carga en un WebView: Leaflet (incluido en la
@@ -19,7 +20,8 @@ import type { ConfigTeselas } from '../../utils/mapa';
 // puede tocar) en la sede del evento, que es pública, junto a las zonas aproximadas de los
 // alojamientos cercanos; entra en el encuadre como un punto más.
 // Los textos de los anuncios no se pintan en la página (la tarjeta del seleccionado la dibuja la
-// app), así que nunca entra HTML con datos de usuarios.
+// app), así que nunca entra HTML con datos de usuarios. Los textos propios del mapa (botones de
+// zoom, chinchetas) llegan ya traducidos en `C.textos` (F9.11).
 //
 // Sin dependencias de React Native: se prueba con `npm test` pasando un Leaflet de mentira.
 
@@ -53,7 +55,7 @@ export const jsonEnScript = (valor: unknown): string =>
 
 // Código de la página (ES5, sin plantillas: va dentro de un texto). Usa `C` (la configuración).
 const SCRIPT = `
-(function () {
+(function () { // i18n-ignorar (código de la página; sus textos visibles van en C.textos)
   function enviar(m) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m));
   }
@@ -82,7 +84,7 @@ const SCRIPT = `
     preferCanvas: true,
     renderer: L.canvas({ tolerance: 12 })
   });
-  L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
+  L.control.zoom({ position: 'topright', zoomInTitle: C.textos.acercar, zoomOutTitle: C.textos.alejar }).addTo(mapa);
   mapa.attributionControl.setPrefix(false);
   L.tileLayer(C.teselas.url, { attribution: C.teselas.atribucion, maxZoom: C.teselas.maxZoom }).addTo(mapa);
 
@@ -161,7 +163,7 @@ const SCRIPT = `
     } else if (!marca) {
       marca = L.marker([p.lat, p.lng], {
         draggable: !fijo, autoPan: true, keyboard: false, interactive: !fijo,
-        title: 'Posición exacta (solo la ves tú)', alt: 'Posición exacta del alojamiento',
+        title: C.textos.posicionExacta, alt: C.textos.posicionExactaAlt,
         icon: L.divIcon({ className: 'dl-chincheta', html: '<span></span>', iconSize: [30, 42], iconAnchor: [15, 40] })
       });
       marca.on('dragend', function () { enviarPunto(marca.getLatLng()); });
@@ -279,7 +281,7 @@ const SCRIPT = `
         if (sede) { sede.remove(); sede = null; }
         if (m.sede) {
           sede = L.marker([m.sede.lat, m.sede.lng], {
-            interactive: false, keyboard: false, alt: 'Sede del evento',
+            interactive: false, keyboard: false, alt: C.textos.sede,
             icon: L.divIcon({ className: 'dl-chincheta dl-sede', html: '<span></span>', iconSize: [30, 42], iconAnchor: [15, 40] })
           }).addTo(mapa);
         }
@@ -311,11 +313,18 @@ export function paginaMapa(o: OpcionesPagina): string {
     chincheta: Boolean(o.chincheta),
     zoomChincheta: o.zoomChincheta ?? 16,
     exactos: Boolean(o.exactos),
+    textos: {
+      acercar: t('Acercar'),
+      alejar: t('Alejar'),
+      posicionExacta: t('Posición exacta (solo la ves tú)'),
+      posicionExactaAlt: t('Posición exacta del alojamiento'),
+      sede: t('Sede del evento'),
+    },
   };
-  const etiqueta = (o.etiqueta || 'Mapa de los alojamientos encontrados (zonas aproximadas)')
+  const etiqueta = (o.etiqueta || t('Mapa de los alojamientos encontrados (zonas aproximadas)'))
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${idiomaActual()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">

@@ -5,6 +5,7 @@
 // Qué manda la API (F6.05/F6.06) en `data` de cada push:
 // - Notificación (F6.04): `{ notificacion: <id>, tipo, entidad: { kind, id }, datos }`.
 // - Chat: `{ tipo: 'chat', usuario: <id del emisor> }` (no trae `notificacion`).
+import { t } from '../i18n';
 
 const ID_VALIDO = /^[a-f\d]{24}$/i;
 const esId = (v: unknown): v is string => typeof v === 'string' && ID_VALIDO.test(v);
@@ -109,8 +110,8 @@ export const pospuestoHastaDesde = (ahora = Date.now()) => ahora + DIAS_POSPONER
 
 // Texto de la fila de Ajustes según el estado.
 export function textoEstadoPush(estado: EstadoPermisoPush | null, disponible: boolean): string {
-  if (!disponible) return 'No disponibles en esta versión de la app';
-  if (estado === 'concedido') return 'Activadas en este dispositivo';
-  if (estado === 'denegado') return 'Desactivadas: actívalas en los ajustes del teléfono';
-  return 'Desactivadas: toca para activarlas';
+  if (!disponible) return t('No disponibles en esta versión de la app');
+  if (estado === 'concedido') return t('Activadas en este dispositivo');
+  if (estado === 'denegado') return t('Desactivadas: actívalas en los ajustes del teléfono');
+  return t('Desactivadas: toca para activarlas');
 }

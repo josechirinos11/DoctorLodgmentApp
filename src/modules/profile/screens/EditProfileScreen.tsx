@@ -39,6 +39,7 @@ import {
   opcionesIdioma,
   validarPerfil,
 } from '../../../utils/perfil';
+import { t } from '../../../i18n';
 
 // Editar el perfil propio (F1.13), como «Mi perfil» de la web (F1.08/F1.11) adaptado al móvil:
 // - Foto: se sube o se quita al momento (useSubidaImagen('avatar') + ProgresoSubida).
@@ -113,9 +114,9 @@ const EditProfile: React.FC = () => {
       navigation.addListener('beforeRemove', (e) => {
         if (salirSinPreguntar.current || !cambiosRef.current) return;
         e.preventDefault();
-        Alert.alert('Cambios sin guardar', '¿Salir sin guardar los cambios?', [
-          { text: 'Seguir editando', style: 'cancel' },
-          { text: 'Salir', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
+          { text: t('Seguir editando'), style: 'cancel' },
+          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
         ]);
       }),
     [navigation],
@@ -152,10 +153,10 @@ const EditProfile: React.FC = () => {
       const actual = await refreshUser().catch(() => null);
       if (actual) setForm(formPerfil(actual));
       salirSinPreguntar.current = true;
-      Alert.alert('Perfil guardado', 'Tus cambios se han guardado.');
+      Alert.alert(t('Perfil guardado'), t('Tus cambios se han guardado.'));
       router.back();
     } catch (e) {
-      setError(mensajeDeError(e, 'No se pudieron guardar los cambios. Inténtalo de nuevo.'));
+      setError(mensajeDeError(e, t('No se pudieron guardar los cambios. Inténtalo de nuevo.')));
     } finally {
       setGuardando(false);
     }
@@ -169,17 +170,17 @@ const EditProfile: React.FC = () => {
 
   const quitarFoto = () => {
     setErrorFoto(null);
-    Alert.alert('Quitar foto', '¿Quitar tu foto de perfil? Se mostrarán tus iniciales en su lugar.', [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(t('Quitar foto'), t('¿Quitar tu foto de perfil? Se mostrarán tus iniciales en su lugar.'), [
+      { text: t('Cancelar'), style: 'cancel' },
       {
-        text: 'Quitar',
+        text: t('Quitar'),
         style: 'destructive',
         onPress: async () => {
           setQuitandoFoto(true);
           try {
             await removeProfileImage();
           } catch (e) {
-            setErrorFoto(mensajeDeError(e, 'No se pudo quitar la foto. Inténtalo de nuevo.'));
+            setErrorFoto(mensajeDeError(e, t('No se pudo quitar la foto. Inténtalo de nuevo.')));
           } finally {
             setQuitandoFoto(false);
           }
@@ -193,17 +194,17 @@ const EditProfile: React.FC = () => {
       <StatusBar style="dark" />
 
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver">
+        <TouchableOpacity style={styles.headerBoton} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Volver')}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Editar perfil</Text>
+        <Text style={styles.headerTitle}>{t('Editar perfil')}</Text>
         <TouchableOpacity
           style={[styles.guardarCabecera, (!cambios || guardando) && styles.botonInactivo]}
           onPress={guardar}
           disabled={!cambios || guardando}
           accessibilityRole="button"
         >
-          {guardando ? <ActivityIndicator size="small" color={Colors.textLight} /> : <Text style={styles.guardarCabeceraTexto}>Guardar</Text>}
+          {guardando ? <ActivityIndicator size="small" color={Colors.textLight} /> : <Text style={styles.guardarCabeceraTexto}>{t('Guardar')}</Text>}
         </TouchableOpacity>
       </View>
 
@@ -224,7 +225,7 @@ const EditProfile: React.FC = () => {
                 accessibilityRole="button"
               >
                 <Ionicons name="camera-outline" size={18} color={Colors.text} />
-                <Text style={styles.botonSecundarioTexto}>{tieneFoto ? 'Cambiar foto' : 'Subir foto'}</Text>
+                <Text style={styles.botonSecundarioTexto}>{tieneFoto ? t('Cambiar foto') : t('Subir foto')}</Text>
               </TouchableOpacity>
               {tieneFoto ? (
                 <TouchableOpacity
@@ -238,7 +239,7 @@ const EditProfile: React.FC = () => {
                   ) : (
                     <Ionicons name="trash-outline" size={18} color={Colors.error} />
                   )}
-                  <Text style={[styles.botonSecundarioTexto, { color: Colors.error }]}>Quitar</Text>
+                  <Text style={[styles.botonSecundarioTexto, { color: Colors.error }]}>{t('Quitar')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -246,94 +247,94 @@ const EditProfile: React.FC = () => {
               <ProgresoSubida {...imagen} />
               {errorFoto ? <Text style={styles.error}>{errorFoto}</Text> : null}
             </View>
-            <Text style={styles.ayuda}>La foto se guarda al momento y la ven los demás médicos.</Text>
+            <Text style={styles.ayuda}>{t('La foto se guarda al momento y la ven los demás médicos.')}</Text>
           </View>
 
-          <Seccion titulo="Perfil público" icono="person-circle-outline" descripcion="Lo verán los demás médicos en tu perfil.">
-            <Campo etiqueta="Nombre" icono="person-outline" value={form.name} onChangeText={cambiar('name')} autoComplete="given-name" textContentType="givenName" />
-            <Campo etiqueta="Apellidos" icono="person-outline" value={form.lastName} onChangeText={cambiar('lastName')} autoComplete="family-name" textContentType="familyName" />
-            <Campo etiqueta="Ciudad" icono="location-outline" value={form.city} onChangeText={cambiar('city')} autoComplete="postal-address-locality" />
-            <Campo etiqueta="País" icono="globe-outline" value={form.country} onChangeText={cambiar('country')} autoComplete="postal-address-country" />
+          <Seccion titulo={t('Perfil público')} icono="person-circle-outline" descripcion={t('Lo verán los demás médicos en tu perfil.')}>
+            <Campo etiqueta={t('Nombre')} icono="person-outline" value={form.name} onChangeText={cambiar('name')} autoComplete="given-name" textContentType="givenName" />
+            <Campo etiqueta={t('Apellidos')} icono="person-outline" value={form.lastName} onChangeText={cambiar('lastName')} autoComplete="family-name" textContentType="familyName" />
+            <Campo etiqueta={t('Ciudad')} icono="location-outline" value={form.city} onChangeText={cambiar('city')} autoComplete="postal-address-locality" />
+            <Campo etiqueta={t('País')} icono="globe-outline" value={form.country} onChangeText={cambiar('country')} autoComplete="postal-address-country" />
             <View style={styles.selector}>
               <SelectorEspecialidades
-                etiqueta="Especialidades"
+                etiqueta={t('Especialidades')}
                 valores={form.specialties}
                 onChange={cambiarLista('specialties')}
-                textoError="No se pudieron cargar las especialidades."
+                textoError={t('No se pudieron cargar las especialidades.')}
               />
             </View>
             <View style={styles.selector}>
               <SelectorLista
-                etiqueta="Idiomas que hablas"
-                titulo="Idiomas"
+                etiqueta={t('Idiomas que hablas')}
+                titulo={t('Idiomas')}
                 valores={form.languages}
                 onChange={cambiarLista('languages')}
                 opciones={idiomas}
                 max={MAX_IDIOMAS}
                 nombre={nombreIdioma}
-                textoAnadir="Añadir idioma"
-                textoBuscar="Buscar idioma"
-                textoVacio="No hay idiomas con ese nombre."
+                textoAnadir={t('Añadir idioma')}
+                textoBuscar={t('Buscar idioma')}
+                textoVacio={t('No hay idiomas con ese nombre.')}
               />
             </View>
             <Campo
-              etiqueta="Centro de trabajo"
+              etiqueta={t('Centro de trabajo')}
               icono="business-outline"
               value={form.workplace}
               onChangeText={cambiar('workplace')}
               maxLength={LIMITES_PERFIL.workplace}
-              placeholder="Hospital, centro de salud o consulta"
+              placeholder={t('Hospital, centro de salud o consulta')}
               autoComplete="off"
             />
             <Campo
-              etiqueta="Sobre mí"
+              etiqueta={t('Sobre mí')}
               value={form.bio}
               onChangeText={cambiar('bio')}
               maxLength={LIMITES_PERFIL.bio}
-              placeholder="Tu trayectoria, tus intereses o qué buscas en DoctorLodgment."
+              placeholder={t('Tu trayectoria, tus intereses o qué buscas en DoctorLodgment.')}
               multiline
               ayuda={`${form.bio.length} / ${LIMITES_PERFIL.bio} caracteres.`}
             />
           </Seccion>
 
           <Seccion
-            titulo="Datos privados"
+            titulo={t('Datos privados')}
             icono="lock-closed-outline"
-            descripcion="Nunca se muestran a otros médicos."
+            descripcion={t('Nunca se muestran a otros médicos.')}
           >
             <View style={styles.campo}>
-              <Text style={styles.etiqueta}>Email</Text>
+              <Text style={styles.etiqueta}>{t('Email')}</Text>
               <View style={[styles.entrada, styles.entradaFija]}>
                 <Ionicons name="mail-outline" size={20} color={Colors.textSecondary} style={styles.entradaIcono} />
                 <Text style={[styles.texto, styles.textoFijo]} numberOfLines={1}>{user?.email ?? ''}</Text>
                 {emailPendiente(user) ? (
-                  <Text style={[styles.chip, styles.chipAviso]}>Sin confirmar</Text>
+                  <Text style={[styles.chip, styles.chipAviso]}>{t('Sin confirmar')}</Text>
                 ) : user?.emailVerifiedAt ? (
-                  <Text style={[styles.chip, styles.chipOk]}>Confirmado</Text>
+                  <Text style={[styles.chip, styles.chipOk]}>{t('Confirmado')}</Text>
                 ) : null}
               </View>
-              <Text style={styles.ayuda}>El email no se puede cambiar desde aquí.</Text>
+              <Text style={styles.ayuda}>{t('El email no se puede cambiar desde aquí.')}</Text>
             </View>
-            <Campo etiqueta="Teléfono" icono="call-outline" value={form.phone} onChangeText={cambiar('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-            <Campo etiqueta="Dirección" icono="home-outline" value={form.address} onChangeText={cambiar('address')} autoComplete="street-address" />
-            <Campo etiqueta="DNI o documento de identidad" icono="card-outline" value={form.idNumber} onChangeText={cambiar('idNumber')} autoComplete="off" autoCapitalize="characters" />
+            <Campo etiqueta={t('Teléfono')} icono="call-outline" value={form.phone} onChangeText={cambiar('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+            <Campo etiqueta={t('Dirección')} icono="home-outline" value={form.address} onChangeText={cambiar('address')} autoComplete="street-address" />
+            <Campo etiqueta={t('DNI o documento de identidad')} icono="card-outline" value={form.idNumber} onChangeText={cambiar('idNumber')} autoComplete="off" autoCapitalize="characters" />
           </Seccion>
 
           <Seccion
-            titulo="Colegiación (privada)"
+            titulo={t('Colegiación (privada)')}
             icono="shield-outline"
-            descripcion="Solo la ves tú y los administradores que revisan tu verificación. No aparece en tu perfil público."
+            descripcion={t('Solo la ves tú y los administradores que revisan tu verificación. No aparece en tu perfil público.')}
           >
-            <Campo etiqueta="País de colegiación" value={form.licenseCountry} onChangeText={cambiar('licenseCountry')} maxLength={LIMITES_PERFIL.licenseCountry} autoComplete="off" />
+            <Campo etiqueta={t('País de colegiación')} value={form.licenseCountry} onChangeText={cambiar('licenseCountry')} maxLength={LIMITES_PERFIL.licenseCountry} autoComplete="off" />
             <Campo
-              etiqueta="Colegio u organismo"
+              etiqueta={t('Colegio u organismo')}
               value={form.licenseBody}
               onChangeText={cambiar('licenseBody')}
               maxLength={LIMITES_PERFIL.licenseBody}
-              placeholder="Ej.: Colegio de Médicos de Madrid"
+              placeholder={t('Ej.: Colegio de Médicos de Madrid')}
               autoComplete="off"
             />
-            <Campo etiqueta="Nº de colegiado" value={form.licenseNumber} onChangeText={cambiar('licenseNumber')} maxLength={LIMITES_PERFIL.licenseNumber} autoComplete="off" />
+            <Campo etiqueta={t('Nº de colegiado')} value={form.licenseNumber} onChangeText={cambiar('licenseNumber')} maxLength={LIMITES_PERFIL.licenseNumber} autoComplete="off" />
           </Seccion>
 
           {error ? (
@@ -352,7 +353,7 @@ const EditProfile: React.FC = () => {
             {guardando ? (
               <ActivityIndicator color={Colors.textLight} />
             ) : (
-              <Text style={styles.botonPrincipalTexto}>{cambios ? 'Guardar cambios' : 'Sin cambios'}</Text>
+              <Text style={styles.botonPrincipalTexto}>{cambios ? t('Guardar cambios') : t('Sin cambios')}</Text>
             )}
           </TouchableOpacity>
         </ScrollView>

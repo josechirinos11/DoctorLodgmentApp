@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 
 // Fotos en grande (URL original), deslizando entre ellas (F5.10; mismo visor que el detalle del
 // alojamiento, F2.10). `inicio` null = cerrado.
@@ -23,10 +24,10 @@ const VisorFotos = ({ fotos, inicio, titulo, cerrar }: Props) => {
     <Modal visible={inicio !== null} transparent animationType="fade" onRequestClose={cerrar} statusBarTranslucent>
       <View style={[styles.visor, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.barra}>
-          <TouchableOpacity style={styles.boton} onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
+          <TouchableOpacity style={styles.boton} onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('Cerrar')}>
             <Ionicons name="close" size={26} color={Colors.textLight} />
           </TouchableOpacity>
-          <Text style={styles.titulo}>{fotos.length > 1 ? `Foto ${actual + 1} de ${fotos.length}` : 'Foto'}</Text>
+          <Text style={styles.titulo}>{fotos.length > 1 ? t('Foto {n} de {total}', { n: actual + 1, total: fotos.length }) : t('Foto')}</Text>
           <View style={styles.boton} />
         </View>
         {inicio !== null ? (
@@ -46,7 +47,7 @@ const VisorFotos = ({ fotos, inicio, titulo, cerrar }: Props) => {
                 style={{ width, height: '100%' }}
                 contentFit="contain"
                 transition={150}
-                accessibilityLabel={`Foto ${index + 1} de ${titulo}`}
+                accessibilityLabel={t('Foto {n} de {titulo}', { n: index + 1, titulo })}
               />
             )}
           />

@@ -64,3 +64,15 @@ test('textos de alojamientos y referencias', () => {
   assert.equal(textoRolAutor('anfitrion'), 'como anfitrión');
   assert.equal(textoRolAutor('huesped'), 'como huésped');
 });
+
+test('en inglés (F9.11): fechas, plurales y textos', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(fechaCorta('2026-12-05T00:00:00.000Z'), '5 Dec 2026');
+  assert.equal(textoReferencias({ total: 1, positiva: 1, neutral: 0, negativa: 0 }), '1 reference · 1 positive');
+  assert.equal(textoReferencias({ total: 3, positiva: 0, neutral: 2, negativa: 1 }), '3 references · 0 positive');
+  assert.equal(textoHuespedes(1), '1 guest');
+  assert.equal(textoHuespedes(3), '3 guests');
+  assert.equal(textoRolAutor('anfitrion'), 'as host');
+});

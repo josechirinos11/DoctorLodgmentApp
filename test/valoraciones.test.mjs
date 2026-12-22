@@ -140,3 +140,15 @@ test('subpuntuaciones de una valoración y alojamiento valorado', () => {
   assert.equal(alojamientoValorado({ authorRole: 'huesped', listing: 'l1' }), null);
   assert.equal(alojamientoValorado({ authorRole: 'huesped' }), null);
 });
+
+test('en inglés (F9.11): media con punto, plurales y estrellas', async (t) => {
+  const { fijarIdioma } = await import('../src/i18n/index.ts');
+  fijarIdioma('en');
+  t.after(() => fijarIdioma('es'));
+  assert.equal(formatoMedia(4.5), '4.5');
+  assert.equal(textoNumValoraciones(1), '1 review');
+  assert.equal(textoValoracionMedia(4.5, 3), '4.5 · 3 reviews');
+  assert.equal(textoEstrellas(4.5), '4.5 out of 5 stars');
+  assert.equal(textoMinimo(4), '4 stars or more');
+  assert.equal(ultimoDiaValoracion('2026-12-06T00:00:00.000Z'), '5 Dec 2026');
+});

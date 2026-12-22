@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "DoctorLodgment",
+    "NSPhotoLibraryUsageDescription": "DoctorLodgment accesses your photos only so that you can choose the images for your profile, your documents, your places to stay or your messages.",
+    "NSCameraUsageDescription": "DoctorLodgment uses the camera only when you take a photo for your profile, your documents, your places to stay or your messages.",
+    "NSLocationWhenInUseUsageDescription": "DoctorLodgment uses your location only when you tap “Near me” to search for places to stay near you. It is not stored or shared."
+  }
+}

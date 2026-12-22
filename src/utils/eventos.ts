@@ -1,6 +1,7 @@
 import type {
   DatosEvento, EstadoEvento, EstadoPropuesta, Evento, FiltrosEventos, ModalidadEvento, PeriodoAsistencia, TipoEvento,
 } from '../types';
+import { idiomaActual, mesCorto, numeroDecimal, porIdioma, t, tn } from '../i18n';
 
 // Congresos y eventos de la app (F4.09) sobre GET /events (F4.01) y GET /events/attending
 // (F4.03): estado de la búsqueda, paso a parámetros de la API, validación y textos. Lógica pura
@@ -10,21 +11,23 @@ import type {
 // Fechas: startDate/endDate son DÍAS a medianoche UTC y endDate es el último día INCLUIDO: se
 // leen y muestran en UTC (sin Intl: Hermes no lo tiene completo).
 // Posición: la de la SEDE, real y pública: en el mapa van puntos exactos, no zonas aproximadas.
-// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos).
+// Se prueba con `npm test`. Aquí no se importan valores de otros utils (solo tipos y src/i18n).
+// Idiomas (F9.11): textos con t() (mismas claves que la web); las constantes con textos van con
+// porIdioma() para seguir al idioma activo.
 
-export const TEXTO_TIPO_EVENTO: Record<TipoEvento, string> = {
-  congreso: 'Congreso',
-  jornada: 'Jornada',
-  curso: 'Curso',
-  taller: 'Taller',
-  simposio: 'Simposio',
-  webinar: 'Webinar',
-  otro: 'Otro',
-};
+export const TEXTO_TIPO_EVENTO: Record<TipoEvento, string> = porIdioma(() => ({
+  congreso: t('Congreso'),
+  jornada: t('Jornada'),
+  curso: t('Curso'),
+  taller: t('Taller'),
+  simposio: t('Simposio'),
+  webinar: t('Webinar'),
+  otro: t('Otro'),
+}));
 
-export const TEXTO_MODALIDAD: Record<ModalidadEvento, string> = { presencial: 'Presencial', online: 'Online', hibrida: 'Híbrido' };
+export const TEXTO_MODALIDAD: Record<ModalidadEvento, string> = porIdioma(() => ({ presencial: t('Presencial'), online: t('Online'), hibrida: t('Híbrido') }));
 
-export const TEXTO_PERIODO: Record<PeriodoAsistencia, string> = { proximos: 'Próximos', pasados: 'Pasados' };
+export const TEXTO_PERIODO: Record<PeriodoAsistencia, string> = porIdioma(() => ({ proximos: t('Próximos'), pasados: t('Pasados') }));
 
 // Límites de GET /events (busquedaEventos.js de la API).
 export const MIN_TEXTO = 2;
@@ -71,7 +74,7 @@ const diaDeUtc = (ms: number) => {
   return `${f.getUTCFullYear()}-${dosCifras(f.getUTCMonth() + 1)}-${dosCifras(f.getUTCDate())}`;
 };
 const esDia = (dia: unknown): dia is string => typeof dia === 'string' && ES_DIA.test(dia) && diaDeUtc(msDia(dia)) === dia;
-const limpio = (t: unknown) => (typeof t === 'string' ? t.trim().replace(/\s+/g, ' ') : '');
+const limpio = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
 // Hoy en UTC ('AAAA-MM-DD'): los días de los eventos se comparan en UTC, como en la API.
 export const hoyUTC = (ahora: Date = new Date()): string => diaDeUtc(ahora.getTime());
@@ -81,18 +84,18 @@ export const diaDe = (iso: unknown): string => (typeof iso === 'string' && esDia
 
 // ¿Se puede buscar ya este texto? Vacío o de MIN_TEXTO caracteres en adelante.
 export const textoBuscable = (texto: string): boolean => {
-  const t = limpio(texto);
-  return t.length === 0 || (t.length >= MIN_TEXTO && t.length <= MAX_TEXTO);
+  const v = limpio(texto);
+  return v.length === 0 || (v.length >= MIN_TEXTO && v.length <= MAX_TEXTO);
 };
 
 // Antes de buscar: lo que la API rechazaría con un 400. Devuelve el texto del problema o null.
 export function validarBusquedaEventos(b: Pick<BusquedaEventos, 'q' | 'from' | 'to'>): string | null {
   const q = limpio(b.q);
-  if (q && q.length < MIN_TEXTO) return `Escribe al menos ${MIN_TEXTO} letras para buscar por texto.`;
-  if (q.length > MAX_TEXTO) return `El texto de búsqueda puede tener como mucho ${MAX_TEXTO} caracteres.`;
-  if (b.from && !esDia(b.from)) return 'La fecha «desde» no es válida.';
-  if (b.to && !esDia(b.to)) return 'La fecha «hasta» no es válida.';
-  if (b.from && b.to && b.to < b.from) return 'La fecha «hasta» no puede ser anterior a «desde».';
+  if (q && q.length < MIN_TEXTO) return t('Escribe al menos {n} letras para buscar por texto.', { n: MIN_TEXTO });
+  if (q.length > MAX_TEXTO) return t('El texto de búsqueda puede tener como mucho {n} caracteres.', { n: MAX_TEXTO });
+  if (b.from && !esDia(b.from)) return t('La fecha «desde» no es válida.');
+  if (b.to && !esDia(b.to)) return t('La fecha «hasta» no es válida.');
+  if (b.from && b.to && b.to < b.from) return t('La fecha «hasta» no puede ser anterior a «desde».');
   return null;
 }
 
@@ -125,10 +128,10 @@ export const hayFiltrosEventos = (b: BusquedaEventos): boolean => Object.keys(co
 
 // ── Textos ────────────────────────────────────────────────────────────────────────────────────
 
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const partes = (dia: string) => ({ d: Number(dia.slice(8, 10)), m: MESES_CORTOS[Number(dia.slice(5, 7)) - 1], a: dia.slice(0, 4) });
+// Meses en el idioma activo (src/i18n, sin Intl). El orden día-mes-año vale para es y en-GB.
+const partes = (dia: string) => ({ d: Number(dia.slice(8, 10)), m: mesCorto(Number(dia.slice(5, 7)) - 1), a: dia.slice(0, 4) });
 
-// «18 dic 2026» (día UTC de la API).
+// «18 dic 2026» / «18 Dec 2026» (día UTC de la API).
 export function fechaEvento(iso: unknown): string {
   const dia = diaDe(iso);
   if (!dia) return '';
@@ -164,14 +167,14 @@ export function momentoEvento(evento: Pick<Evento, 'startDate' | 'endDate'> | nu
 // «Madrid, España», «Online» o «Madrid, España · también online».
 export function lugarEvento(evento: Pick<Evento, 'city' | 'country' | 'modality'> | null | undefined): string {
   const sitio = [limpio(evento?.city), limpio(evento?.country)].filter(Boolean).join(', ');
-  if (evento?.modality === 'online') return 'Online';
-  if (evento?.modality === 'hibrida') return sitio ? `${sitio} · también online` : 'Híbrido';
+  if (evento?.modality === 'online') return t('Online');
+  if (evento?.modality === 'hibrida') return sitio ? t('{sitio} · también online', { sitio }) : t('Híbrido');
   return sitio;
 }
 
 export function textoAsistentes(n: unknown): string {
-  if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) return 'Nadie apuntado todavía';
-  return n === 1 ? '1 asistente' : `${n} asistentes`;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) return t('Nadie apuntado todavía');
+  return tn(n, '1 asistente', '{n} asistentes');
 }
 
 // Nombres de las especialidades del evento con el catálogo de GET /specialties (el código si no
@@ -183,7 +186,7 @@ export function especialidadesEvento(
   const codigos = Array.isArray(evento?.specialties) ? evento.specialties : [];
   return codigos.map((c) => {
     const s = (catalogo ?? []).find((e) => e.code === c);
-    return s?.name?.es || s?.name?.en || c;
+    return (idiomaActual() === 'en' ? s?.name?.en || s?.name?.es : s?.name?.es || s?.name?.en) || c;
   });
 }
 
@@ -203,53 +206,54 @@ export function puntoSede(evento: Pick<Evento, 'modality' | 'location'> | null |
 export function puntosEventos(eventos: Pick<Evento, '_id' | 'title' | 'modality' | 'location'>[] | null | undefined) {
   return (eventos ?? []).flatMap((e) => {
     const p = puntoSede(e);
-    return p ? [{ id: e._id, titulo: e.title || 'Evento', ...p }] : [];
+    return p ? [{ id: e._id, titulo: e.title || t('Evento'), ...p }] : [];
   });
 }
 
 export function textoSinUbicacionEventos(n: number): string {
   if (!n) return '';
-  return n === 1
-    ? '1 evento de la lista no tiene sede en el mapa (online o sin ubicación) y solo aparece en la lista.'
-    : `${n} eventos de la lista no tienen sede en el mapa (online o sin ubicación) y solo aparecen en la lista.`;
+  return tn(n,
+    '1 evento de la lista no tiene sede en el mapa (online o sin ubicación) y solo aparece en la lista.',
+    '{n} eventos de la lista no tienen sede en el mapa (online o sin ubicación) y solo aparecen en la lista.');
 }
 
 // ── Lista ─────────────────────────────────────────────────────────────────────────────────────
 
-export const textoTotalEventos = (total: number): string => (total === 1 ? '1 evento' : `${total} eventos`);
+export const textoTotalEventos = (total: number): string => tn(total, '1 evento', '{n} eventos');
 
 // Total de la búsqueda; sin fechas la API solo da los que no han terminado: «3 eventos próximos o en curso».
 export function textoTotalBusqueda(total: number, sinFechas: boolean): string {
   if (!sinFechas) return textoTotalEventos(total);
-  return total === 1 ? '1 evento próximo o en curso' : `${total} eventos próximos o en curso`;
+  return tn(total, '1 evento próximo o en curso', '{n} eventos próximos o en curso');
 }
 
 // Encabezado de la búsqueda sin resultados.
 export function textoVacioEventos(b: BusquedaEventos): { titulo: string; texto: string } {
   if (!hayFiltrosEventos(b)) {
-    return { titulo: 'No hay eventos próximos', texto: 'Todavía no hay congresos ni eventos publicados. Vuelve pronto.' };
+    return { titulo: t('No hay eventos próximos'), texto: t('Todavía no hay congresos ni eventos publicados. Vuelve pronto.') };
   }
   return {
-    titulo: 'No hay eventos con esos filtros',
+    titulo: t('No hay eventos con esos filtros'),
     texto: b.donde.modo === 'zona'
-      ? 'Prueba a alejar o mover el mapa, o cambia los filtros.'
-      : 'Prueba con otras fechas, otra ciudad u otra especialidad.',
+      ? t('Prueba a alejar o mover el mapa, o cambia los filtros.')
+      : t('Prueba con otras fechas, otra ciudad u otra especialidad.'),
   };
 }
 
 // Mensaje para un error de GET /events o /events/attending (por code; si no, el de la API).
-const TEXTOS_ERROR: Record<string, string> = {
-  FILTRO_INVALIDO: 'Algún filtro no es válido (especialidad, idioma o texto). Revísalos e inténtalo de nuevo.',
-  FECHAS_INVALIDAS: 'Las fechas no son válidas: revisa «desde» y «hasta».',
-  UBICACION_INVALIDA: 'La zona del mapa no es válida: mueve el mapa y vuelve a buscar.',
-  PAGINA_INVALIDA: 'Esa página no existe.',
-};
+const textosError = (): Record<string, string> => ({
+  FILTRO_INVALIDO: t('Algún filtro no es válido (especialidad, idioma o texto). Revísalos e inténtalo de nuevo.'),
+  FECHAS_INVALIDAS: t('Las fechas no son válidas: revisa «desde» y «hasta».'),
+  UBICACION_INVALIDA: t('La zona del mapa no es válida: mueve el mapa y vuelve a buscar.'),
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+});
 
-export function mensajeErrorEventos(error: unknown, porDefecto = 'No se pudieron cargar los eventos.'): string {
+export function mensajeErrorEventos(error: unknown, porDefecto?: string): string {
   if (!error) return '';
   const e = error as { code?: unknown; message?: unknown };
-  if (typeof e.code === 'string' && TEXTOS_ERROR[e.code]) return TEXTOS_ERROR[e.code];
-  return typeof e.message === 'string' && e.message ? e.message : porDefecto;
+  const textos = textosError();
+  if (typeof e.code === 'string' && textos[e.code]) return textos[e.code];
+  return typeof e.message === 'string' && e.message ? e.message : (porDefecto ?? t('No se pudieron cargar los eventos.'));
 }
 
 // ── Fechas del filtro ─────────────────────────────────────────────────────────────────────────
@@ -264,8 +268,8 @@ const diaCorto = (dia: string) => {
 // '' | «Desde el 5 dic» | «5 dic» | «5 dic – 8 dic».
 export function textoRangoEventos(from: string, to: string): string {
   if (esDia(from) && esDia(to)) return from === to ? diaCorto(from) : `${diaCorto(from)} – ${diaCorto(to)}`;
-  if (esDia(from)) return `Desde el ${diaCorto(from)}`;
-  if (esDia(to)) return `Hasta el ${diaCorto(to)}`;
+  if (esDia(from)) return t('Desde el {dia}', { dia: diaCorto(from) });
+  if (esDia(to)) return t('Hasta el {dia}', { dia: diaCorto(to) });
   return '';
 }
 
@@ -304,11 +308,11 @@ export const puedeVerAsistentes = (usuario: UsuarioBasico): boolean => Boolean(u
 
 // Por qué no puede marcar la asistencia (o null si puede). Mismas comprobaciones que la API.
 export function motivoSinAsistencia(evento: EventoBasico | null | undefined, usuario: UsuarioBasico, hoy: string = hoyUTC()): string | null {
-  if (evento?.status === 'cancelado') return 'El evento está cancelado.';
-  if (evento?.status !== 'publicado') return 'El evento todavía no está publicado.';
-  if (momentoEvento(evento, hoy) === 'terminado') return 'El evento ya ha terminado.';
-  if (usuario?.emailVerifiedAt === null) return 'Confirma tu email para apuntarte a eventos.';
-  if (!usuario?.isActive) return 'Para apuntarte a eventos necesitas tener tu título de medicina verificado.';
+  if (evento?.status === 'cancelado') return t('El evento está cancelado.');
+  if (evento?.status !== 'publicado') return t('El evento todavía no está publicado.');
+  if (momentoEvento(evento, hoy) === 'terminado') return t('El evento ya ha terminado.');
+  if (usuario?.emailVerifiedAt === null) return t('Confirma tu email para apuntarte a eventos.');
+  if (!usuario?.isActive) return t('Para apuntarte a eventos necesitas tener tu título de medicina verificado.');
   return null;
 }
 
@@ -348,9 +352,9 @@ export function idEvento(valor: unknown): string {
 
 // ¿Se puede vincular la estancia a este evento? null si sí; si no, el porqué.
 export function motivoSinVincular(evento: Pick<Evento, 'status' | 'modality'> | null | undefined): string | null {
-  if (!evento) return 'El evento ya no está disponible.';
-  if (evento.status !== 'publicado') return evento.status === 'cancelado' ? 'El evento se ha cancelado.' : 'El evento no está publicado.';
-  if (evento.modality === 'online') return 'Es un evento solo online.';
+  if (!evento) return t('El evento ya no está disponible.');
+  if (evento.status !== 'publicado') return evento.status === 'cancelado' ? t('El evento se ha cancelado.') : t('El evento no está publicado.');
+  if (evento.modality === 'online') return t('Es un evento solo online.');
   return null;
 }
 
@@ -362,7 +366,7 @@ export const motivoDeEvento = (evento: Pick<Evento, 'type'> | null | undefined):
 export const RADIOS_KM = [5, 10, 25, 50] as const;
 export const RADIO_POR_DEFECTO = 10;
 export type OrdenCerca = 'distancia' | 'recientes';
-export const ORDENES_CERCA: Record<OrdenCerca, string> = { distancia: 'Más cerca', recientes: 'Más nuevos' };
+export const ORDENES_CERCA: Record<OrdenCerca, string> = porIdioma(() => ({ distancia: t('Más cerca'), recientes: t('Más nuevos') }));
 export const MAX_HUESPEDES_CERCA = 10;
 // guests 0 = cualquiera.
 export type BusquedaCerca = { radius: number; guests: number; sort: OrdenCerca };
@@ -379,25 +383,31 @@ export function consultaAlojamientosEvento(b: Partial<BusquedaCerca>, pagina = 1
   return salida;
 }
 
-const conComa = (n: number) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+// Un decimal como mucho, con el separador del idioma (1,3 / 1.3; 2 sin decimales).
+const unDecimal = (n: number) => {
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : numeroDecimal(r, 1);
+};
 // «A 1,2 km de la sede», «A menos de 100 m de la sede». La distancia es desde la zona aproximada.
-export function textoDistanciaSede(distancia: unknown, de = 'de la sede'): string {
+export function textoDistanciaSede(distancia: unknown): string {
   if (typeof distancia !== 'number' || !Number.isFinite(distancia) || distancia < 0) return '';
-  if (distancia < 0.1) return `A menos de 100 m ${de}`;
-  if (distancia < 1) return `A unos ${Math.round(distancia * 10) * 100} m ${de}`;
-  return `A ${conComa(distancia)} km ${de}`;
+  if (distancia < 0.1) return t('A menos de 100 m de la sede');
+  if (distancia < 1) return t('A unos {m} m de la sede', { m: Math.round(distancia * 10) * 100 });
+  return t('A {km} km de la sede', { km: unDecimal(distancia) });
 }
 
 // Explicación de los resultados de «Alojamientos cerca».
 export function textoAlojamientosCerca(datos: { from: string | null; to: string | null; radiusKm: number } | null | undefined): string {
-  if (!datos) return 'Colegas que ofrecen alojamiento cerca de la sede en las fechas del evento.';
+  if (!datos) return t('Colegas que ofrecen alojamiento cerca de la sede en las fechas del evento.');
   if (datos.from && datos.to) {
-    return `Libres del ${fechaEvento(datos.from)} al ${fechaEvento(datos.to)} (llegada y salida), a menos de ${datos.radiusKm} km de la sede.`;
+    return t('Libres del {desde} al {hasta} (llegada y salida), a menos de {km} km de la sede.', {
+      desde: fechaEvento(datos.from), hasta: fechaEvento(datos.to), km: datos.radiusKm,
+    });
   }
-  return `A menos de ${datos.radiusKm} km de la sede. El evento dura más de 30 noches: no se ha filtrado por fechas; elige las tuyas en el alojamiento.`;
+  return t('A menos de {km} km de la sede. El evento dura más de 30 noches: no se ha filtrado por fechas; elige las tuyas en el alojamiento.', { km: datos.radiusKm });
 }
 
-export const textoTotalAlojamientos = (total: number): string => (total === 1 ? '1 alojamiento' : `${total} alojamientos`);
+export const textoTotalAlojamientos = (total: number): string => tn(total, '1 alojamiento', '{n} alojamientos');
 
 // Línea de un asistente: especialidades (nombres, como mucho 2) y ciudad.
 export function lugarAsistente(
@@ -424,49 +434,51 @@ export function resumenEventoEstancia(
   if (!evento?._id) return null;
   return {
     id: evento._id,
-    titulo: limpio(evento.title) || 'Evento',
+    titulo: limpio(evento.title) || t('Evento'),
     fechas: textoFechasEvento(evento),
     lugar: lugarEvento(evento),
     cancelado: evento.status === 'cancelado',
   };
 }
 
-// Mensajes por code (si no hay, el de la API).
-const mensajePor = (textos: Record<string, string>, porDefecto: string) => (error: unknown): string => {
+// Mensajes por code (si no hay, el de la API). Los textos se crean al usarlos (idioma activo).
+const mensajePor = (textos: () => Record<string, string>, porDefecto: () => string) => (error: unknown): string => {
   if (!error) return '';
   const e = error as { code?: unknown; message?: unknown };
-  if (typeof e.code === 'string' && textos[e.code]) return textos[e.code];
-  return typeof e.message === 'string' && e.message ? e.message : porDefecto;
+  const lista = textos();
+  if (typeof e.code === 'string' && lista[e.code]) return lista[e.code];
+  return typeof e.message === 'string' && e.message ? e.message : porDefecto();
 };
-export const mensajeErrorAsistencia = mensajePor({
-  EVENTO_NO_PUBLICADO: 'Este evento ya no admite asistentes (no está publicado o se ha cancelado).',
-  EVENTO_TERMINADO: 'Este evento ya ha terminado.',
-  NO_VERIFICADO: 'Para apuntarte a eventos necesitas tener tu título de medicina verificado.',
-  EMAIL_NO_VERIFICADO: 'Confirma tu email para apuntarte a eventos.',
-}, 'No se pudo guardar tu asistencia.');
-export const mensajeErrorAsistentes = mensajePor({
-  NO_VERIFICADO: 'Solo los médicos con el título verificado pueden ver quién va.',
-  PAGINA_INVALIDA: 'Esa página no existe.',
-}, 'No se pudo cargar la lista de asistentes.');
-export const mensajeErrorAlojamientosEvento = mensajePor({
-  EVENTO_NO_PUBLICADO: 'Este evento no está publicado: no se buscan alojamientos.',
-  EVENTO_TERMINADO: 'Este evento ya ha terminado.',
-  EVENTO_SIN_UBICACION: 'Este evento no tiene sede en el mapa: busca alojamiento por ciudad.',
-  FILTRO_INVALIDO: 'Algún filtro no es válido. Revísalo e inténtalo de nuevo.',
-  PAGINA_INVALIDA: 'Esa página no existe.',
-}, 'No se pudieron cargar los alojamientos cerca.');
+export const mensajeErrorAsistencia = mensajePor(() => ({
+  EVENTO_NO_PUBLICADO: t('Este evento ya no admite asistentes (no está publicado o se ha cancelado).'),
+  EVENTO_TERMINADO: t('Este evento ya ha terminado.'),
+  NO_VERIFICADO: t('Para apuntarte a eventos necesitas tener tu título de medicina verificado.'),
+  EMAIL_NO_VERIFICADO: t('Confirma tu email para apuntarte a eventos.'),
+}), () => t('No se pudo guardar tu asistencia.'));
+export const mensajeErrorAsistentes = mensajePor(() => ({
+  NO_VERIFICADO: t('Solo los médicos con el título verificado pueden ver quién va.'),
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+}), () => t('No se pudo cargar la lista de asistentes.'));
+export const mensajeErrorAlojamientosEvento = mensajePor(() => ({
+  EVENTO_NO_PUBLICADO: t('Este evento no está publicado: no se buscan alojamientos.'),
+  EVENTO_TERMINADO: t('Este evento ya ha terminado.'),
+  EVENTO_SIN_UBICACION: t('Este evento no tiene sede en el mapa: busca alojamiento por ciudad.'),
+  FILTRO_INVALIDO: t('Algún filtro no es válido. Revísalo e inténtalo de nuevo.'),
+  PAGINA_INVALIDA: t('Esa página no existe.'),
+}), () => t('No se pudieron cargar los alojamientos cerca.'));
 
 // Errores de POST /stays por el evento vinculado (null = no es del evento).
-const TEXTOS_SOLICITUD_EVENTO: Record<string, string> = {
-  EVENTO_NO_ENCONTRADO: 'El evento ya no está disponible. Quita el evento para enviar la solicitud.',
-  EVENTO_NO_PUBLICADO: 'El evento ya no está publicado (quizá se ha cancelado). Quita el evento para enviar la solicitud.',
-  EVENTO_ONLINE: 'Es un evento solo online: no se puede vincular a una estancia.',
-  FECHAS_NO_COINCIDEN_EVENTO: 'Las fechas no coinciden con el evento: la estancia debe tener algún día en común con él.',
-  EVENTO_INVALIDO: 'El evento no es válido. Quítalo para enviar la solicitud.',
-};
+const textosSolicitudEvento = (): Record<string, string> => ({
+  EVENTO_NO_ENCONTRADO: t('El evento ya no está disponible. Quita el evento para enviar la solicitud.'),
+  EVENTO_NO_PUBLICADO: t('El evento ya no está publicado (quizá se ha cancelado). Quita el evento para enviar la solicitud.'),
+  EVENTO_ONLINE: t('Es un evento solo online: no se puede vincular a una estancia.'),
+  FECHAS_NO_COINCIDEN_EVENTO: t('Las fechas no coinciden con el evento: la estancia debe tener algún día en común con él.'),
+  EVENTO_INVALIDO: t('El evento no es válido. Quítalo para enviar la solicitud.'),
+});
 export function mensajeErrorSolicitudEvento(error: unknown): string | null {
   const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : undefined;
-  return typeof code === 'string' && TEXTOS_SOLICITUD_EVENTO[code] ? TEXTOS_SOLICITUD_EVENTO[code] : null;
+  const textos = textosSolicitudEvento();
+  return typeof code === 'string' && textos[code] ? textos[code] : null;
 }
 
 // ¿El error de POST /stays es por el evento vinculado? (entonces no hay que recargar el anuncio).
@@ -478,7 +490,9 @@ export function avisoFechasEvento(
   evento: Pick<Evento, 'title' | 'startDate' | 'endDate'> | null | undefined,
 ): string | null {
   if (!evento || coincideConEvento(fechas, evento)) return null;
-  return `Las fechas no coinciden con «${evento.title || 'el evento'}» (${textoFechasEvento(evento)}): la estancia debe tener algún día en común con el evento, o quita el evento.`;
+  return t('Las fechas no coinciden con «{titulo}» ({fechas}): la estancia debe tener algún día en común con el evento, o quita el evento.', {
+    titulo: evento.title || t('el evento'), fechas: textoFechasEvento(evento),
+  });
 }
 
 // ── Proponer eventos (F4.11) ──────────────────────────────────────────────────────────────────
@@ -494,9 +508,19 @@ export const LIMITES_EVENTO = {
   title: 150, description: 5000, venue: 200, address: 300, city: 80, country: 80, website: 500, organizer: 200,
 } as const;
 type CampoTextoEvento = keyof typeof LIMITES_EVENTO;
-const NOMBRES_CAMPO_EVENTO: Record<CampoTextoEvento, string> = {
-  title: 'El título', description: 'La descripción', venue: 'La sede', address: 'La dirección', city: 'La ciudad',
-  country: 'El país', website: 'La web', organizer: 'El organizador',
+// Error de longitud de cada campo (frase entera por campo: el género cambia la frase en español).
+const textoCampoLargo = (campo: CampoTextoEvento, max: number): string => {
+  const textos: Record<CampoTextoEvento, string> = {
+    title: t('El título admite como máximo {max} caracteres.', { max }),
+    description: t('La descripción admite como máximo {max} caracteres.', { max }),
+    venue: t('La sede admite como máximo {max} caracteres.', { max }),
+    address: t('La dirección admite como máximo {max} caracteres.', { max }),
+    city: t('La ciudad admite como máximo {max} caracteres.', { max }),
+    country: t('El país admite como máximo {max} caracteres.', { max }),
+    website: t('La web admite como máximo {max} caracteres.', { max }),
+    organizer: t('El organizador admite como máximo {max} caracteres.', { max }),
+  };
+  return textos[campo];
 };
 export const MIN_TITULO_EVENTO = 3;
 export const MAX_DIAS_EVENTO = 60; // de inicio a fin, ambos incluidos
@@ -504,17 +528,17 @@ export const MAX_ESPECIALIDADES_EVENTO = 10;
 export const MAX_IDIOMAS_EVENTO = 10;
 const IDIOMA_VALIDO = /^[a-z]{2,3}$/; // ISO 639-1 (como IDIOMA_VALIDO de utils/perfil.ts)
 
-export const TEXTO_ESTADO_EVENTO: Record<EstadoEvento, string> = {
-  pendiente: 'Pendiente', publicado: 'Publicado', rechazado: 'Rechazado', cancelado: 'Cancelado', retirado: 'Retirado',
-};
+export const TEXTO_ESTADO_EVENTO: Record<EstadoEvento, string> = porIdioma(() => ({
+  pendiente: t('Pendiente'), publicado: t('Publicado'), rechazado: t('Rechazado'), cancelado: t('Cancelado'), retirado: t('Retirado'),
+}));
 // Filtro de «Mis propuestas» (GET /events/mine?status=; los retirados no salen). '' = todas.
-export const ESTADOS_MIOS: { valor: EstadoPropuesta | ''; texto: string }[] = [
-  { valor: '', texto: 'Todas' },
-  { valor: 'pendiente', texto: 'Pendientes' },
-  { valor: 'publicado', texto: 'Publicadas' },
-  { valor: 'rechazado', texto: 'Rechazadas' },
-  { valor: 'cancelado', texto: 'Canceladas' },
-];
+export const ESTADOS_MIOS: { valor: EstadoPropuesta | ''; texto: string }[] = porIdioma(() => [
+  { valor: '' as const, texto: t('Todas') },
+  { valor: 'pendiente' as const, texto: t('Pendientes') },
+  { valor: 'publicado' as const, texto: t('Publicadas') },
+  { valor: 'rechazado' as const, texto: t('Rechazadas') },
+  { valor: 'cancelado' as const, texto: t('Canceladas') },
+]);
 
 export type PuntoEvento = { lat: number; lng: number };
 // Estado del formulario: como el cuerpo de la API, con la posición como punto o null.
@@ -527,8 +551,8 @@ export const EVENTO_NUEVO: Readonly<FormEvento> = Object.freeze({
 
 const textoDe = (v: unknown): string => (typeof v === 'string' ? v : '');
 const listaDe = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : []);
-const TIPOS = Object.keys(TEXTO_TIPO_EVENTO) as TipoEvento[];
-const MODALIDADES = Object.keys(TEXTO_MODALIDAD) as ModalidadEvento[];
+const TIPOS: TipoEvento[] = ['congreso', 'jornada', 'curso', 'taller', 'simposio', 'webinar', 'otro'];
+const MODALIDADES: ModalidadEvento[] = ['presencial', 'online', 'hibrida'];
 const puntoValido = (p: unknown): p is PuntoEvento =>
   Boolean(p) && enRango((p as PuntoEvento).lat, 90) && enRango((p as PuntoEvento).lng, 180);
 
@@ -611,27 +635,27 @@ export function validarEvento(
   { hoy, original }: { hoy?: string; original?: Pick<FormEvento, 'startDate' | 'endDate'> | null } = {},
 ): string | null {
   const titulo = textoDe(d.title).trim();
-  if (titulo.length < MIN_TITULO_EVENTO) return `Escribe un título de al menos ${MIN_TITULO_EVENTO} caracteres.`;
-  if (!TIPOS.includes(d.type)) return 'Elige el tipo de evento.';
-  if (!MODALIDADES.includes(d.modality)) return 'Elige la modalidad.';
-  if (!d.startDate || !d.endDate) return 'Indica el primer y el último día del evento.';
-  if (!esDia(d.startDate) || !esDia(d.endDate)) return 'Las fechas no son válidas.';
-  if (d.endDate < d.startDate) return 'El último día no puede ser anterior al primero.';
-  if (diasEvento(d.startDate, d.endDate) > MAX_DIAS_EVENTO) return `Un evento puede durar como mucho ${MAX_DIAS_EVENTO} días.`;
+  if (titulo.length < MIN_TITULO_EVENTO) return t('Escribe un título de al menos {n} caracteres.', { n: MIN_TITULO_EVENTO });
+  if (!TIPOS.includes(d.type)) return t('Elige el tipo de evento.');
+  if (!MODALIDADES.includes(d.modality)) return t('Elige la modalidad.');
+  if (!d.startDate || !d.endDate) return t('Indica el primer y el último día del evento.');
+  if (!esDia(d.startDate) || !esDia(d.endDate)) return t('Las fechas no son válidas.');
+  if (d.endDate < d.startDate) return t('El último día no puede ser anterior al primero.');
+  if (diasEvento(d.startDate, d.endDate) > MAX_DIAS_EVENTO) return t('Un evento puede durar como mucho {n} días.', { n: MAX_DIAS_EVENTO });
   const cambianFechas = !original || original.startDate !== d.startDate || original.endDate !== d.endDate;
-  if (hoy && cambianFechas && d.endDate < hoy) return 'El evento ya ha terminado: revisa las fechas.';
+  if (hoy && cambianFechas && d.endDate < hoy) return t('El evento ya ha terminado: revisa las fechas.');
   if (d.modality !== 'online' && (!textoDe(d.city).trim() || !textoDe(d.country).trim())) {
-    return 'Indica la ciudad y el país (un evento presencial o híbrido los necesita).';
+    return t('Indica la ciudad y el país (un evento presencial o híbrido los necesita).');
   }
   for (const k of Object.keys(LIMITES_EVENTO) as CampoTextoEvento[]) {
-    if (textoDe(d[k]).trim().length > LIMITES_EVENTO[k]) return `${NOMBRES_CAMPO_EVENTO[k]} admite como máximo ${LIMITES_EVENTO[k]} caracteres.`;
+    if (textoDe(d[k]).trim().length > LIMITES_EVENTO[k]) return textoCampoLargo(k, LIMITES_EVENTO[k]);
   }
   const web = textoDe(d.website).trim();
-  if (web && !esWebHttps(web)) return 'La web debe ser una dirección completa que empiece por https://';
-  if (d.specialties.length > MAX_ESPECIALIDADES_EVENTO) return `Elige como mucho ${MAX_ESPECIALIDADES_EVENTO} especialidades.`;
-  if (d.languages.length > MAX_IDIOMAS_EVENTO) return `Elige como mucho ${MAX_IDIOMAS_EVENTO} idiomas.`;
-  if (d.languages.some((c) => !IDIOMA_VALIDO.test(c))) return 'Hay un idioma no válido.';
-  if (d.modality !== 'online' && d.location && !puntoValido(d.location)) return 'La posición del mapa no es válida: vuelve a marcarla.';
+  if (web && !esWebHttps(web)) return t('La web debe ser una dirección completa que empiece por https://');
+  if (d.specialties.length > MAX_ESPECIALIDADES_EVENTO) return t('Elige como mucho {n} especialidades.', { n: MAX_ESPECIALIDADES_EVENTO });
+  if (d.languages.length > MAX_IDIOMAS_EVENTO) return t('Elige como mucho {n} idiomas.', { n: MAX_IDIOMAS_EVENTO });
+  if (d.languages.some((c) => !IDIOMA_VALIDO.test(c))) return t('Hay un idioma no válido.');
+  if (d.modality !== 'online' && d.location && !puntoValido(d.location)) return t('La posición del mapa no es válida: vuelve a marcarla.');
   return null;
 }
 
@@ -641,14 +665,14 @@ export function textoDiasEvento(inicio: string, fin: string): string {
   if (!esDia(inicio)) return '';
   const ultimo = esDia(fin) ? fin : inicio;
   const n = diasEvento(inicio, ultimo);
-  return `${textoFechasEvento({ startDate: inicio, endDate: ultimo })} · ${n === 1 ? '1 día' : `${n} días`}`;
+  return `${textoFechasEvento({ startDate: inicio, endDate: ultimo })} · ${tn(n, '1 día', '{n} días')}`;
 }
 
 // Texto bajo el mapa de la sede según haya o no punto marcado.
 export function notaUbicacionEvento({ punto, guardada, nuevo }: { punto: PuntoEvento | null; guardada: PuntoEvento | null; nuevo: boolean }): string {
-  if (punto) return 'La sede es pública: este punto se verá en el mapa del evento y en la búsqueda por cercanía.';
-  if (nuevo || !guardada) return 'Sin punto marcado: al guardar se intentará situar con la sede, la ciudad y el país. Puedes marcarlo tú para que sea exacto.';
-  return 'Has quitado el punto: al guardar, el evento dejará de salir en el mapa y en la búsqueda por cercanía.';
+  if (punto) return t('La sede es pública: este punto se verá en el mapa del evento y en la búsqueda por cercanía.');
+  if (nuevo || !guardada) return t('Sin punto marcado: al guardar se intentará situar con la sede, la ciudad y el país. Puedes marcarlo tú para que sea exacto.');
+  return t('Has quitado el punto: al guardar, el evento dejará de salir en el mapa y en la búsqueda por cercanía.');
 }
 
 // Lugar elegido en el buscador (GET /geo/search) → cambios del formulario: si están vacíos, la sede
@@ -670,8 +694,8 @@ type UsuarioPropone = { _id?: string; role?: string; isActive?: boolean; emailVe
 export const esAdminEventos = (usuario: UsuarioPropone): boolean => usuario?.role === 'admin';
 export function motivoSinProponer(usuario: UsuarioPropone): string | null {
   if (esAdminEventos(usuario)) return null;
-  if (usuario?.emailVerifiedAt === null) return 'Confirma tu email para proponer eventos.';
-  if (!usuario?.isActive) return 'Para proponer eventos necesitas tener tu título de medicina verificado.';
+  if (usuario?.emailVerifiedAt === null) return t('Confirma tu email para proponer eventos.');
+  if (!usuario?.isActive) return t('Para proponer eventos necesitas tener tu título de medicina verificado.');
   return null;
 }
 
@@ -693,31 +717,31 @@ export function explicacionPropuesta(evento: Pick<Evento, 'status' | 'rejectionR
   const rechazo = limpio(evento?.rejectionReason);
   const cancelacion = limpio(evento?.cancellationReason);
   switch (evento?.status) {
-    case 'pendiente': return 'Pendiente de revisión: un administrador la revisará pronto. Puedes editarla o retirarla mientras tanto.';
-    case 'publicado': return 'Publicado: ya aparece en la lista de eventos.';
-    case 'rechazado': return rechazo ? `No se ha publicado. Motivo: ${rechazo}` : 'No se ha publicado.';
-    case 'cancelado': return cancelacion ? `Cancelado. Motivo: ${cancelacion}` : 'Cancelado.';
+    case 'pendiente': return t('Pendiente de revisión: un administrador la revisará pronto. Puedes editarla o retirarla mientras tanto.');
+    case 'publicado': return t('Publicado: ya aparece en la lista de eventos.');
+    case 'rechazado': return rechazo ? t('No se ha publicado. Motivo: {motivo}', { motivo: rechazo }) : t('No se ha publicado.');
+    case 'cancelado': return cancelacion ? t('Cancelado. Motivo: {motivo}', { motivo: cancelacion }) : t('Cancelado.');
     default: return '';
   }
 }
 
-export const textoPropuestas = (n: number): string => (n === 1 ? '1 propuesta' : `${n} propuestas`);
+export const textoPropuestas = (n: number): string => tn(n, '1 propuesta', '{n} propuestas');
 
 // Errores de proponer/editar/retirar/portada (F4.02). EVENTO_INVALIDO y FECHAS_INVALIDAS llevan un
 // mensaje de la API que dice qué campo falla: se muestra ese.
-const textosPropuesta = mensajePor({
-  DEMASIADAS_PROPUESTAS: 'Has alcanzado el máximo de propuestas de eventos en 24 horas. Inténtalo mañana.',
-  NO_VERIFICADO: 'Para proponer eventos necesitas tener tu título de medicina verificado.',
-  EMAIL_NO_VERIFICADO: 'Confirma tu email para proponer eventos.',
-  NO_ES_TU_EVENTO: 'Solo quien propuso el evento puede cambiarlo.',
-  EVENTO_NO_EDITABLE: 'Este evento ya no se puede cambiar: solo se editan las propuestas pendientes de revisión.',
-  EVENTO_CAMBIADO: 'El evento ha cambiado de estado mientras tanto (un administrador lo ha revisado). Vuelve a cargarlo.',
-}, 'No se pudo guardar el evento.');
+const textosPropuesta = mensajePor(() => ({
+  DEMASIADAS_PROPUESTAS: t('Has alcanzado el máximo de propuestas de eventos en 24 horas. Inténtalo mañana.'),
+  NO_VERIFICADO: t('Para proponer eventos necesitas tener tu título de medicina verificado.'),
+  EMAIL_NO_VERIFICADO: t('Confirma tu email para proponer eventos.'),
+  NO_ES_TU_EVENTO: t('Solo quien propuso el evento puede cambiarlo.'),
+  EVENTO_NO_EDITABLE: t('Este evento ya no se puede cambiar: solo se editan las propuestas pendientes de revisión.'),
+  EVENTO_CAMBIADO: t('El evento ha cambiado de estado mientras tanto (un administrador lo ha revisado). Vuelve a cargarlo.'),
+}), () => t('No se pudo guardar el evento.'));
 export function mensajeErrorPropuesta(error: unknown): string {
   if (!error) return '';
   const e = error as { code?: unknown; message?: unknown };
   if ((e.code === 'EVENTO_INVALIDO' || e.code === 'FECHAS_INVALIDAS') && typeof e.message === 'string' && e.message) {
-    return `Revisa el evento: ${e.message}`;
+    return t('Revisa el evento: {detalle}', { detalle: e.message });
   }
   return textosPropuesta(error);
 }

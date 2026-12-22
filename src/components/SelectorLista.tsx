@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextIn
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Colors from '../constants/Colors';
+import { t } from '../i18n';
 import { anadir, filtrarOpciones, type OpcionLista, quitar } from '../utils/perfil';
 
 // Lista de valores elegidos como chips quitables y un botón que abre todas las opciones en un
@@ -31,7 +32,7 @@ type Props = {
 
 const SelectorLista = ({
   etiqueta, titulo, valores, onChange, opciones, max, nombre, ayuda, aviso,
-  textoAnadir = 'Añadir', textoCargando = 'Cargando…', textoBuscar = 'Buscar', textoVacio = 'No hay resultados.',
+  textoAnadir = t('Añadir'), textoCargando = t('Cargando…'), textoBuscar = t('Buscar'), textoVacio = t('No hay resultados.'),
 }: Props) => {
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState('');
@@ -64,7 +65,7 @@ const SelectorLista = ({
                 <TouchableOpacity
                   onPress={() => onChange(quitar(valores, valor))}
                   accessibilityRole="button"
-                  accessibilityLabel={`Quitar ${texto}`}
+                  accessibilityLabel={t('Quitar {texto}', { texto })}
                   hitSlop={8}
                 >
                   <Ionicons name="close-circle" size={18} color={Colors.textSecondary} />
@@ -89,22 +90,22 @@ const SelectorLista = ({
             <Ionicons name="add-circle-outline" size={20} color={lleno ? Colors.textSecondary : Colors.primaryDark} />
           )}
           <Text style={[styles.botonTexto, (lleno || !opciones) && styles.botonTextoInactivo]}>
-            {!opciones ? textoCargando : lleno ? `Máximo ${max}` : textoAnadir}
+            {!opciones ? textoCargando : lleno ? t('Máximo {max}', { max }) : textoAnadir}
           </Text>
         </TouchableOpacity>
       )}
 
       <Text style={styles.ayuda}>
         {ayuda ? `${ayuda} ` : ''}
-        {`${valores.length} de ${max} como máximo.`}
+        {t('{n} de {max} como máximo.', { n: valores.length, max })}
       </Text>
 
       <Modal visible={abierto} animationType="slide" onRequestClose={cerrar}>
         <SafeAreaView style={styles.modal}>
           <View style={styles.modalCabecera}>
             <Text style={styles.modalTitulo}>{`${titulo ?? etiqueta} (${valores.length}/${max})`}</Text>
-            <TouchableOpacity onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar" hitSlop={8}>
-              <Text style={styles.enlace}>Listo</Text>
+            <TouchableOpacity onPress={cerrar} accessibilityRole="button" accessibilityLabel={t('Cerrar')} hitSlop={8}>
+              <Text style={styles.enlace}>{t('Listo')}</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.buscador}>

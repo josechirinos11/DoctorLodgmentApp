@@ -1,17 +1,18 @@
 // Centro de notificaciones y preferencias de aviso en la app (F6.11), con los mismos textos y
-// criterios que `src/logica/notificaciones.js` de la web (F6.08). Lógica pura, sin React Native ni
-// imports de valores: se prueba con `npm test` en Node. El destino de cada tipo está en
+// criterios que `src/logica/notificaciones.js` de la web (F6.08). Lógica pura, sin React Native: se
+// prueba con `npm test` en Node. Textos con t() (F9.11), las mismas claves que la web. El destino de cada tipo está en
 // `rutaDeNotificacion` de utils/push.ts (único sitio con las rutas, compartido con el push).
 // API: ROUTES_DESCRIPTION secciones 34 (notificaciones), 36 (preferencias) y 33 (tiempo real).
 import type {
   AvisoCatalogo, CambioPreferencias, CanalAviso, EventoNotificacionLeida, Notificacion, RespuestaPreferencias,
 } from '../types';
+import { mesCorto, porIdioma, t, tn } from '../i18n';
 
 export const POR_PAGINA = 20; // de la API
 // Sondeo de respaldo del total (solo sin conexión en tiempo real y con la app en primer plano).
 export const SONDEO_NOTIFICACIONES = 30000;
 
-export const etiquetaNotificaciones = (n: number) => (n === 1 ? '1 notificación sin leer' : `${n} notificaciones sin leer`);
+export const etiquetaNotificaciones = (n: number) => tn(n, '1 notificación sin leer', '{n} notificaciones sin leer');
 
 type ConId = { _id?: unknown } | string | null | undefined;
 const idDe = (v: ConId): string =>
@@ -21,11 +22,10 @@ type ConNombre = { name?: string | null; lastName?: string | null } | null | und
 const nombre = (u: ConNombre) => [u?.name, u?.lastName].map((p) => (p ?? '').trim()).filter(Boolean).join(' ');
 
 // Fechas sin Intl (Hermes no lo tiene completo). Las de estancia son días (UTC).
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
 const dosCifras = (n: number) => String(n).padStart(2, '0');
 function diaUtc(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return Number.isNaN(d.getTime()) ? '' : `${d.getUTCDate()} ${mesCorto(d.getUTCMonth())} ${d.getUTCFullYear()}`;
 }
 export function rangoDias(desde?: string | null, hasta?: string | null): string {
   const a = desde ? diaUtc(desde) : '';
@@ -38,57 +38,57 @@ export function momentoNotificacion(iso: string | null | undefined, ahora: Date 
   const d = new Date(iso ?? '');
   if (Number.isNaN(d.getTime())) return '';
   const ms = ahora.getTime() - d.getTime();
-  if (ms < 60000) return 'ahora';
-  if (ms < 3600000) return `hace ${Math.floor(ms / 60000)} min`;
+  if (ms < 60000) return t('ahora');
+  if (ms < 3600000) return t('hace {n} min', { n: Math.floor(ms / 60000) });
   const inicio = (f: Date) => new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime();
   const dias = Math.round((inicio(ahora) - inicio(d)) / 86400000);
   if (dias <= 0) return `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
-  if (dias === 1) return 'ayer';
-  return `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() === ahora.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
+  if (dias === 1) return t('ayer');
+  return `${d.getDate()} ${mesCorto(d.getMonth())}${d.getFullYear() === ahora.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
 }
 
 type NotificacionParcial = Pick<Notificacion, 'type'> & Partial<Pick<Notificacion, 'actor' | 'data'>>;
 
-const quien = (n: NotificacionParcial) => (n.actor ? nombre(n.actor) || 'Un médico' : 'Alguien');
+const quien = (n: NotificacionParcial) => (n.actor ? nombre(n.actor) || t('Un médico') : t('Alguien'));
 const titulo = (n: NotificacionParcial, defecto: string) => (n.data?.title ? `«${n.data.title}»` : defecto);
 
 // Texto principal y detalle (segunda línea) de cada tipo. `actor` puede ser null (sistema,
 // administración o usuario borrado).
 export function textoNotificacion(n: NotificacionParcial | null | undefined): { texto: string; detalle: string } {
-  if (!n) return { texto: 'Tienes una notificación nueva', detalle: '' };
+  if (!n) return { texto: t('Tienes una notificación nueva'), detalle: '' };
   const d = n.data ?? {};
-  const alojamiento = titulo(n, 'tu alojamiento');
+  const alojamiento = titulo(n, t('tu alojamiento'));
   const fechas = rangoDias(d.checkIn, d.checkOut);
-  const motivo = d.motivo ? `Motivo: ${d.motivo}` : '';
+  const motivo = d.motivo ? t('Motivo: {motivo}', { motivo: d.motivo }) : '';
   switch (n.type) {
-    case 'estancia_solicitada': return { texto: `${quien(n)} ha solicitado una estancia en ${alojamiento}`, detalle: fechas };
-    case 'estancia_aceptada': return { texto: `${quien(n)} ha aceptado tu solicitud en ${alojamiento}`, detalle: fechas };
-    case 'estancia_rechazada': return { texto: `${quien(n)} ha rechazado tu solicitud en ${alojamiento}`, detalle: fechas };
-    case 'estancia_confirmada': return { texto: `${quien(n)} ha confirmado la estancia en ${alojamiento}`, detalle: fechas };
+    case 'estancia_solicitada': return { texto: t('{quien} ha solicitado una estancia en {alojamiento}', { quien: quien(n), alojamiento }), detalle: fechas };
+    case 'estancia_aceptada': return { texto: t('{quien} ha aceptado tu solicitud en {alojamiento}', { quien: quien(n), alojamiento }), detalle: fechas };
+    case 'estancia_rechazada': return { texto: t('{quien} ha rechazado tu solicitud en {alojamiento}', { quien: quien(n), alojamiento }), detalle: fechas };
+    case 'estancia_confirmada': return { texto: t('{quien} ha confirmado la estancia en {alojamiento}', { quien: quien(n), alojamiento }), detalle: fechas };
     case 'estancia_cancelada': return {
       // F8.04: la otra parte borró su cuenta (actor null, data.cuentaBorrada).
-      texto: n.actor ? `${quien(n)} ha cancelado la estancia en ${alojamiento}`
-        : d.cuentaBorrada ? `La otra persona borró su cuenta: se ha cancelado la estancia en ${alojamiento}`
-          : `Se ha cancelado la estancia en ${alojamiento}`,
+      texto: n.actor ? t('{quien} ha cancelado la estancia en {alojamiento}', { quien: quien(n), alojamiento })
+        : d.cuentaBorrada ? t('La otra persona borró su cuenta: se ha cancelado la estancia en {alojamiento}', { alojamiento })
+          : t('Se ha cancelado la estancia en {alojamiento}', { alojamiento }),
       detalle: fechas,
     };
-    case 'estancia_caducada': return { texto: `La solicitud de estancia en ${alojamiento} ha caducado sin respuesta`, detalle: fechas };
-    case 'estancia_no_presentado': return { texto: `${quien(n)} ha marcado que no te presentaste en ${alojamiento}`, detalle: fechas };
-    case 'estancia_finalizada': return { texto: `Ha terminado la estancia en ${alojamiento}: ya puedes valorarla`, detalle: fechas };
-    case 'verificacion_aprobada': return { texto: 'Tu colegiación está verificada: ya puedes usar toda la plataforma', detalle: '' };
-    case 'verificacion_rechazada': return { texto: 'Tu solicitud de verificación ha sido rechazada', detalle: motivo };
-    case 'nuevo_seguidor': return { texto: `${quien(n)} ha empezado a seguirte`, detalle: '' };
-    case 'me_gusta': return { texto: `A ${quien(n)} le gusta tu publicación`, detalle: d.extracto ?? '' };
-    case 'comentario': return { texto: `${quien(n)} ha comentado tu publicación`, detalle: d.extracto ?? '' };
-    case 'evento_aprobado': return { texto: `Tu evento ${titulo(n, 'propuesto')} ya está publicado`, detalle: '' };
+    case 'estancia_caducada': return { texto: t('La solicitud de estancia en {alojamiento} ha caducado sin respuesta', { alojamiento }), detalle: fechas };
+    case 'estancia_no_presentado': return { texto: t('{quien} ha marcado que no te presentaste en {alojamiento}', { quien: quien(n), alojamiento }), detalle: fechas };
+    case 'estancia_finalizada': return { texto: t('Ha terminado la estancia en {alojamiento}: ya puedes valorarla', { alojamiento }), detalle: fechas };
+    case 'verificacion_aprobada': return { texto: t('Tu colegiación está verificada: ya puedes usar toda la plataforma'), detalle: '' };
+    case 'verificacion_rechazada': return { texto: t('Tu solicitud de verificación ha sido rechazada'), detalle: motivo };
+    case 'nuevo_seguidor': return { texto: t('{quien} ha empezado a seguirte', { quien: quien(n) }), detalle: '' };
+    case 'me_gusta': return { texto: t('A {quien} le gusta tu publicación', { quien: quien(n) }), detalle: d.extracto ?? '' };
+    case 'comentario': return { texto: t('{quien} ha comentado tu publicación', { quien: quien(n) }), detalle: d.extracto ?? '' };
+    case 'evento_aprobado': return { texto: t('Tu evento {evento} ya está publicado', { evento: titulo(n, t('propuesto')) }), detalle: '' };
     case 'evento_rechazado': return {
-      texto: d.title ? `Tu propuesta de evento ${titulo(n, '')} ha sido rechazada` : 'Tu propuesta de evento ha sido rechazada',
+      texto: d.title ? t('Tu propuesta de evento {evento} ha sido rechazada', { evento: titulo(n, '') }) : t('Tu propuesta de evento ha sido rechazada'),
       detalle: motivo,
     };
-    case 'evento_cancelado': return { texto: `Se ha cancelado el evento ${titulo(n, 'al que ibas')}`, detalle: motivo };
+    case 'evento_cancelado': return { texto: t('Se ha cancelado el evento {evento}', { evento: titulo(n, t('al que ibas')) }), detalle: motivo };
     // F7.04/F7.09: neutra, igual sea cual sea la decisión (nunca se dice qué se hizo con lo denunciado).
-    case 'denuncia_revisada': return { texto: 'Hemos revisado tu denuncia', detalle: 'Gracias por ayudarnos a cuidar la comunidad.' };
-    default: return { texto: 'Tienes una notificación nueva', detalle: '' };
+    case 'denuncia_revisada': return { texto: t('Hemos revisado tu denuncia'), detalle: t('Gracias por ayudarnos a cuidar la comunidad.') };
+    default: return { texto: t('Tienes una notificación nueva'), detalle: '' };
   }
 }
 
@@ -150,43 +150,44 @@ export const noLeidasDeEvento = (e: Partial<EventoNotificacionLeida> | null | un
   Number.isInteger(e?.noLeidas) && (e?.noLeidas as number) >= 0 ? (e?.noLeidas as number) : null;
 
 // ── Preferencias (F6.06) ────────────────────────────────────────────────────────────────────
-export const CANALES: readonly { canal: CanalAviso; texto: string }[] = [
-  { canal: 'push', texto: 'Móvil' },
-  { canal: 'email', texto: 'Correo' },
-];
+// Con porIdioma (F9.11): se usan como constantes y salen en el idioma activo.
+export const CANALES: readonly { canal: CanalAviso; texto: string }[] = porIdioma(() => [
+  { canal: 'push' as CanalAviso, texto: t('Móvil') },
+  { canal: 'email' as CanalAviso, texto: t('Correo') },
+]);
 
-export const NOMBRES_GRUPO: Readonly<Record<string, string>> = {
-  chat: 'Mensajes',
-  estancias: 'Estancias',
-  social: 'Red profesional',
-  eventos: 'Eventos',
-  cuenta: 'Cuenta',
-};
+export const NOMBRES_GRUPO: Readonly<Record<string, string>> = porIdioma(() => ({
+  chat: t('Mensajes'),
+  estancias: t('Estancias'),
+  social: t('Red profesional'),
+  eventos: t('Eventos'),
+  cuenta: t('Cuenta'),
+}));
 
-export const NOMBRES_AVISO: Readonly<Record<string, string>> = {
-  mensaje_chat: 'Mensajes nuevos del chat',
-  estancia_solicitada: 'Alguien solicita una estancia en tu alojamiento',
-  estancia_aceptada: 'El anfitrión acepta tu solicitud',
-  estancia_rechazada: 'El anfitrión rechaza tu solicitud',
-  estancia_confirmada: 'El huésped confirma la estancia',
-  estancia_cancelada: 'Se cancela una estancia',
-  estancia_caducada: 'Una solicitud caduca sin respuesta',
-  estancia_no_presentado: 'Se marca que el huésped no se presentó',
-  estancia_finalizada: 'Termina una estancia (para valorarla)',
-  recordatorio_valoracion: 'Recordatorio para valorar una estancia',
-  nuevo_seguidor: 'Alguien empieza a seguirte',
-  me_gusta: '«Me gusta» en tus publicaciones',
-  comentario: 'Comentarios en tus publicaciones',
-  evento_aprobado: 'Se aprueba un evento que propusiste',
-  evento_rechazado: 'Se rechaza un evento que propusiste',
-  evento_cancelado: 'Se cancela un evento al que vas',
-  verificacion_aprobada: 'Tu colegiación queda verificada',
-  verificacion_rechazada: 'Se rechaza tu verificación',
-  denuncia_revisada: 'Revisamos una denuncia que enviaste',
-};
+export const NOMBRES_AVISO: Readonly<Record<string, string>> = porIdioma(() => ({
+  mensaje_chat: t('Mensajes nuevos del chat'),
+  estancia_solicitada: t('Alguien solicita una estancia en tu alojamiento'),
+  estancia_aceptada: t('El anfitrión acepta tu solicitud'),
+  estancia_rechazada: t('El anfitrión rechaza tu solicitud'),
+  estancia_confirmada: t('El huésped confirma la estancia'),
+  estancia_cancelada: t('Se cancela una estancia'),
+  estancia_caducada: t('Una solicitud caduca sin respuesta'),
+  estancia_no_presentado: t('Se marca que el huésped no se presentó'),
+  estancia_finalizada: t('Termina una estancia (para valorarla)'),
+  recordatorio_valoracion: t('Recordatorio para valorar una estancia'),
+  nuevo_seguidor: t('Alguien empieza a seguirte'),
+  me_gusta: t('«Me gusta» en tus publicaciones'),
+  comentario: t('Comentarios en tus publicaciones'),
+  evento_aprobado: t('Se aprueba un evento que propusiste'),
+  evento_rechazado: t('Se rechaza un evento que propusiste'),
+  evento_cancelado: t('Se cancela un evento al que vas'),
+  verificacion_aprobada: t('Tu colegiación queda verificada'),
+  verificacion_rechazada: t('Se rechaza tu verificación'),
+  denuncia_revisada: t('Revisamos una denuncia que enviaste'),
+}));
 
-const nombreAviso = (tipo: string) => NOMBRES_AVISO[tipo] ?? tipo.replace(/_/g, ' ');
-const nombreGrupo = (grupo: string) => NOMBRES_GRUPO[grupo] ?? grupo;
+const nombreAviso = (tipo: string) => (Object.prototype.hasOwnProperty.call(NOMBRES_AVISO, tipo) ? NOMBRES_AVISO[tipo] : tipo.replace(/_/g, ' '));
+const nombreGrupo = (grupo: string) => (Object.prototype.hasOwnProperty.call(NOMBRES_GRUPO, grupo) ? NOMBRES_GRUPO[grupo] : grupo);
 
 // 'si' | 'no' (interruptor), 'siempre' (obligatorio, fijo) o null (no sale por ese canal).
 export type ValorCanal = 'si' | 'no' | 'siempre' | null;
@@ -228,13 +229,13 @@ export function conPreferencia<T extends RespuestaPreferencias | null | undefine
 export const cambioPreferencia = (canal: CanalAviso, tipo: string, valor: boolean): CambioPreferencias => ({ [canal]: { [tipo]: valor } });
 
 type ConCodigo = { code?: unknown; message?: unknown };
-export function mensajeErrorNotificaciones(error: unknown, porDefecto = 'No se pudo completar la acción.'): string {
+export function mensajeErrorNotificaciones(error: unknown, porDefecto?: string): string {
   const e = (error && typeof error === 'object' ? error : {}) as ConCodigo;
   switch (e.code) {
-    case 'NOTIFICACION_NO_ENCONTRADA': return 'Esta notificación ya no existe.';
-    case 'PREFERENCIAS_INVALIDAS': return 'No se pudo guardar el cambio. Vuelve a abrir la pantalla e inténtalo de nuevo.';
+    case 'NOTIFICACION_NO_ENCONTRADA': return t('Esta notificación ya no existe.');
+    case 'PREFERENCIAS_INVALIDAS': return t('No se pudo guardar el cambio. Vuelve a abrir la pantalla e inténtalo de nuevo.');
     case 'PAGINA_INVALIDA':
-    case 'PARAMETRO_INVALIDO': return 'No se pudieron cargar las notificaciones.';
-    default: return typeof e.message === 'string' && e.message ? e.message : porDefecto;
+    case 'PARAMETRO_INVALIDO': return t('No se pudieron cargar las notificaciones.');
+    default: return typeof e.message === 'string' && e.message ? e.message : (porDefecto ?? t('No se pudo completar la acción.'));
   }
 }
