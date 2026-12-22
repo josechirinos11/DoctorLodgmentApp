@@ -10,6 +10,11 @@ import type { EstadoLegal, InfoLegal, VersionesLegales } from '../types';
 // de la API); estas solo se usan mientras carga o si la API no responde.
 export const URL_LEGAL_POR_DEFECTO = 'https://doctorlodgment.com';
 
+// Ayuda y soporte (F10.05): página pública de la portada con preguntas frecuentes y contacto (es
+// también la URL de soporte de las fichas de Google Play y App Store). doctorlodgment.com no es un
+// dominio asociado a la app (F10.03): se abre en el navegador integrado sin riesgo de bucle.
+export const URL_SOPORTE = `${URL_LEGAL_POR_DEFECTO}/soporte`;
+
 export function infoLegalPorDefecto(base = URL_LEGAL_POR_DEFECTO): InfoLegal {
   const url = (pagina: string) => `${base.replace(/\/+$/, '')}/${pagina}`;
   return {

@@ -34,6 +34,9 @@ const comun: Record<string, string> = {
   'Borra tu cuenta y tus datos para siempre': 'Delete your account and your data for good',
   'Configuración': 'Settings',
   'Información legal': 'Legal information',
+  'Ayuda': 'Help',
+  'Ayuda y soporte': 'Help and support',
+  'Preguntas frecuentes y contacto': 'FAQ and contact',
   'Versión {version}': 'Version {version}',
 };
 

@@ -20,13 +20,15 @@ import { usePush } from '../../../context/PushContext';
 import { useIdioma } from '../../../context/IdiomaContext';
 import { useInfoLegal } from '../../../hooks/useInfoLegal';
 import { IDIOMAS, NOMBRES_IDIOMA, t } from '../../../i18n';
+import { abrirEnNavegador } from '../../../services/enlaces';
+import { URL_SOPORTE } from '../../../utils/legal';
 import { abrirPreferenciasNotificacion } from '../../notifications/navegacion';
 import { textoEstadoPush } from '../../../utils/push';
 
 // Ajustes. Solo opciones reales (F8.07 quitó las de prueba: ubicación, modo oscuro, idioma, biometría,
 // 2FA, respaldo, almacenamiento, ayuda y contacto, que no hacían nada): notificaciones (F6.10/F6.11),
-// contraseña (F1.15), bloqueados (F7.09), privacidad y datos (descargar/borrar, F8.07) y las páginas
-// legales en el navegador integrado.
+// contraseña (F1.15), bloqueados (F7.09), privacidad y datos (descargar/borrar, F8.07), ayuda y soporte
+// (F10.05) y las páginas legales en el navegador integrado.
 type Opcion = {
   id: string;
   title: string;
@@ -131,6 +133,20 @@ const Settings = () => {
           icon: 'trash-outline',
           peligro: true,
           onPress: () => router.push('/borrar-cuenta')
+        },
+      ]
+    },
+    {
+      title: t('Ayuda'),
+      items: [
+        {
+          // Página pública de soporte (F10.05, VPS): preguntas frecuentes y contacto, en el
+          // navegador integrado (mismo helper que los enlaces de la web, F10.03).
+          id: 'help',
+          title: t('Ayuda y soporte'),
+          subtitle: t('Preguntas frecuentes y contacto'),
+          icon: 'help-circle-outline',
+          onPress: () => { void abrirEnNavegador(URL_SOPORTE); },
         },
       ]
     },
