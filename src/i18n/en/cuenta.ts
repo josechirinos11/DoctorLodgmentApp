@@ -341,6 +341,28 @@ const cuenta: Record<string, string> = {
   'Tu solicitud fue rechazada: revisa el motivo y envía una nueva.': 'Your request was rejected: check the reason and send a new one.',
   'Envía tu título o tu certificado de colegiación para que lo revisemos.': 'Send your degree or your medical registration certificate so that we can review it.',
   'Nº de colegiado': 'Licence number',
+  // Enlaces de los correos (F10.03): restablecer la contraseña y confirmar el email.
+  'Nueva contraseña': 'New password',
+  'Falta el código del enlace.': 'The link code is missing.',
+  'Abre el enlace completo del correo o pide uno nuevo.': 'Open the full link from the email or request a new one.',
+  'Pedir un enlace nuevo': 'Request a new link',
+  'Contraseña actualizada. Ya puedes iniciar sesión.': 'Password updated. You can now log in.',
+  'Entra con tu contraseña nueva': 'Log in with your new password',
+  'Elige una contraseña nueva. Después podrás entrar con ella.': 'Choose a new password. You can then log in with it.',
+  'Guardar contraseña': 'Save password',
+  'El enlace no es válido o ha caducado. Pide uno nuevo.': 'The link is not valid or has expired. Request a new one.',
+  'No se pudo guardar la contraseña.': 'The password could not be saved.',
+  'Email verificado.': 'Email verified.',
+  'No hemos podido confirmar tu email': 'We could not confirm your email',
+  'Ir a DoctorLodgment': 'Go to DoctorLodgment',
+  'Iniciar sesión': 'Log in',
+  'Confirmar email': 'Confirm email',
+  'Comprobando el enlace…': 'Checking the link…',
+  'Ya puedes usar DoctorLodgment con normalidad.': 'You can now use DoctorLodgment as usual.',
+  'Pide un enlace nuevo: te lo enviamos a tu correo.': 'Request a new link: we will send it to your email.',
+  'Abre el enlace completo del último correo que te enviamos.': 'Open the full link from the latest email we sent you.',
+  'Enviarme un enlace nuevo': 'Send me a new link',
+  'Si el enlace caducó, entra en tu cuenta y pide uno nuevo desde el aviso de confirmar el email.': 'If the link has expired, log in to your account and request a new one from the confirm-your-email notice.',
 };
 
 export default cuenta;

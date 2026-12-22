@@ -12,7 +12,8 @@ import { ErrorApi } from '../services/errores';
 import { emailPendiente, mensajeReenvio } from '../utils/perfil';
 
 // Aviso de email sin confirmar (F1.05/F1.12) con reenvío del enlace. El enlace del correo abre la
-// WEB (/verificar-email); «Ya lo he confirmado» recarga el perfil para quitar el aviso. Sale si
+// app (/verificar-email, F10.03) si está instalada y asociada al dominio, o la web; «Ya lo he
+// confirmado» recarga el perfil para quitar el aviso. Sale si
 // el usuario tiene `emailVerifiedAt === null`, también tras un 403 EMAIL_NO_VERIFICADO (el
 // contexto lo marca así). Se muestra encima de la barra de pestañas.
 

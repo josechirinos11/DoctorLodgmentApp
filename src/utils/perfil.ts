@@ -268,9 +268,17 @@ const textoMisma = () => t('La contraseña nueva debe ser distinta de la actual.
 
 export function validarCambioPassword({ actual, password, repassword }: FormCambioPassword): string | null {
   if (!actual) return t('Escribe tu contraseña actual.');
+  const fallo = validarNuevaPassword({ password, repassword });
+  if (fallo) return fallo;
+  if (password === actual) return textoMisma();
+  return null;
+}
+
+// Contraseña nueva al restablecerla con el enlace del correo (F10.03): mismas reglas que la web
+// (`validarNuevaPassword` de src/logica/validacion.js).
+export function validarNuevaPassword({ password, repassword }: { password: string; repassword: string }): string | null {
   if (!password || password.length < MIN_PASSWORD) return textoCorta();
   if (password !== repassword) return t('Las contraseñas no coinciden.');
-  if (password === actual) return textoMisma();
   return null;
 }
 
@@ -297,3 +305,25 @@ export function mensajeCambioPassword(error: unknown): string {
 // 409: otra sesión cambió la contraseña a la vez y el token de esta ya no vale: hay que volver a entrar.
 export const esCambioSimultaneo = (error: unknown): boolean =>
   (error as ErrorConCodigo | null)?.code === 'CAMBIO_SIMULTANEO';
+
+// ---------------------------------------------------------------------------------------------
+// Restablecer la contraseña con el enlace del correo (F10.03, POST /auth/reset-password). La API
+// responde 400 sin `code`: «El enlace no es válido o ha caducado» (token usado, caducado o mal
+// copiado) o «La contraseña debe tener al menos 6 caracteres». nginx limita los intentos (429).
+
+const ErrEnlace = /enlace/i;
+
+// ¿El enlace ya no vale? Entonces se ofrece pedir uno nuevo.
+export function esEnlaceCaducado(error: unknown): boolean {
+  const e = (error ?? {}) as ErrorConCodigo & { textoApi?: string };
+  if (e.status !== 400) return false;
+  return e.code === 'ENLACE_INVALIDO' || ErrEnlace.test(e.textoApi ?? e.message ?? '');
+}
+
+export function mensajeRestablecer(error: unknown): string {
+  const e = (error ?? {}) as ErrorConCodigo & { textoApi?: string };
+  if (e.status === 429) return t('Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.');
+  if (esEnlaceCaducado(error)) return t('El enlace no es válido o ha caducado. Pide uno nuevo.');
+  if (e.status === 400 && /contrase/i.test(e.textoApi ?? e.message ?? '')) return textoCorta();
+  return typeof e.message === 'string' && e.message ? e.message : t('No se pudo guardar la contraseña.');
+}

@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { authService } from '../services/auth';
 import { t } from '../i18n';
 import { cuentaService } from '../services/cuenta';
+import { destinoPendiente } from '../services/enlaces';
 import { ErrorApi } from '../services/errores';
 import { legalService } from '../services/legal';
 import type { ArchivoLocal, OpcionesSubida } from '../services/peticion';
@@ -90,6 +91,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!token) return;
         setUser(await authService.perfil());
         setIsAuthenticated(true);
+        // Con sesión, el enlace con el que se abrió la app (F10.03) ya muestra su pantalla.
+        destinoPendiente.olvidar();
       } catch (error) {
         // Sesión inválida → se borra. Sin conexión → se conserva para el próximo arranque,
         // pero no se entra con un token que no se ha podido comprobar.
@@ -107,7 +110,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const datos = perfil ?? (await authService.perfil());
     setUser(datos);
     setIsAuthenticated(true);
+    // Enlace de la web abierto sin sesión (F10.03): tras entrar se va a su pantalla, con Inicio
+    // debajo para poder volver.
+    const destino = destinoPendiente.tomar();
     router.replace('/home');
+    if (destino) router.push(destino as never);
   };
 
   const login = async (email: string, password: string) => {
@@ -144,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     const token = await almacenToken.leer().catch(() => null);
     const pushToken = tomarTokenRegistrado();
+    destinoPendiente.olvidar();
     await olvidarSesion();
     setIsLoading(false);
     if (token) {

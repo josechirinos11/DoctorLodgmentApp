@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,10 +17,15 @@ import { abrirPaginaLegal, CasillaLegal } from './Legal';
 // Pantalla obligatoria (F8.07, como `paginas/AceptarLegal.jsx` de la web) cuando el perfil dice
 // `legal.pending` (F8.03): cuentas anteriores a la aceptación en el registro o textos que han cambiado
 // de versión. La API no bloquea nada: es la app la que tapa todo (va encima del Stack en
-// app/_layout.tsx, así el navegador sigue montado) hasta que acepta o cierra sesión.
+// app/_layout.tsx, así el navegador sigue montado) hasta que acepta o cierra sesión. Como en la web,
+// no tapa las pantallas de los enlaces de los correos (restablecer la contraseña y confirmar el
+// email, F10.03).
+const SIN_PUERTA = ['/restablecer', '/verificar-email'];
+
 export default function PuertaLegal() {
   const { user, isAuthenticated } = useAuth();
-  if (!isAuthenticated || !necesitaAceptarLegal(user)) return null;
+  const pathname = usePathname();
+  if (!isAuthenticated || !necesitaAceptarLegal(user) || SIN_PUERTA.includes(pathname)) return null;
   return <AceptarLegal />;
 }
 

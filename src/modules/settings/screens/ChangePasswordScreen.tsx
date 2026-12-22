@@ -10,11 +10,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CampoPassword from '../../../components/CampoPassword';
 import Colors from '../../../constants/Colors';
 import { Medidas } from '../../../constants/Medidas';
 import { useAuth } from '../../../context/AuthContext';
@@ -32,50 +32,6 @@ import { t } from '../../../i18n';
 // todas las sesiones y devuelve un token nuevo para esta, que AuthContext guarda: aquí se sigue
 // dentro y en los demás dispositivos hay que volver a entrar. Las contraseñas solo viven en el
 // estado de esta pantalla: nunca se registran.
-
-type PropsCampo = {
-  etiqueta: string;
-  value: string;
-  onChangeText: (texto: string) => void;
-  placeholder: string;
-  visible: boolean;
-  alAlternar: () => void;
-  nueva?: boolean;
-  editable: boolean;
-};
-
-// Fuera del componente: si se define dentro, el teclado se cierra en cada tecla.
-function CampoPassword({ etiqueta, value, onChangeText, placeholder, visible, alAlternar, nueva, editable }: PropsCampo) {
-  return (
-    <View style={styles.inputContainer}>
-      <Text style={styles.inputLabel}>{etiqueta}</Text>
-      <View style={styles.passwordContainer}>
-        <TextInput
-          style={styles.passwordInput}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={Colors.neumorphicTextSecondary}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete={nueva ? 'new-password' : 'current-password'}
-          textContentType={nueva ? 'newPassword' : 'password'}
-          editable={editable}
-          accessibilityLabel={etiqueta}
-        />
-        <TouchableOpacity
-          style={styles.eyeButton}
-          onPress={alAlternar}
-          accessibilityRole="button"
-          accessibilityLabel={visible ? t('Ocultar contraseña') : t('Mostrar contraseña')}
-        >
-          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={Colors.primary} />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
 
 const ChangePassword = () => {
   const insets = useSafeAreaInsets();
@@ -315,40 +271,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: 'center',
   },
-  inputContainer: {
-    marginTop: 24,
-  },
-  inputLabel: {
-    color: Colors.neumorphicText,
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.neumorphicCard,
-    borderRadius: 12,
-    shadowColor: Colors.neumorphicDark,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingHorizontal: 16,
-    color: Colors.neumorphicText,
-    fontSize: 16,
-    height: Medidas.altoControl,
-  },
-  eyeButton: {
-    borderRadius: 8,
-    width: Medidas.botonIcono,
-    height: Medidas.botonIcono,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+
+
+
+
+
   caja: {
     flexDirection: 'row',
     alignItems: 'center',

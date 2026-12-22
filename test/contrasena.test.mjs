@@ -47,3 +47,24 @@ test('409 CAMBIO_SIMULTANEO: aviso para volver a entrar', () => {
   assert.equal(esCambioSimultaneo(aErrorApi(errorAxios(400, { code: 'CONTRASENA_INCORRECTA' }))), false);
   assert.equal(esCambioSimultaneo(null), false);
 });
+
+// Restablecer la contraseña con el enlace del correo (F10.03): mismas reglas que /restablecer de la web.
+test('validarNuevaPassword: mínimo y repetición (sin contraseña actual)', async () => {
+  const { validarNuevaPassword } = await import('../src/utils/perfil.ts');
+  assert.equal(validarNuevaPassword({ password: '', repassword: '' }), 'La contraseña debe tener al menos 6 caracteres.');
+  assert.equal(validarNuevaPassword({ password: 'nueva1', repassword: 'nueva2' }), 'Las contraseñas no coinciden.');
+  assert.equal(validarNuevaPassword({ password: 'nueva1', repassword: 'nueva1' }), null);
+});
+
+test('mensajeRestablecer / esEnlaceCaducado: la API responde 400 sin code', async () => {
+  const { esEnlaceCaducado, mensajeRestablecer } = await import('../src/utils/perfil.ts');
+  const caducado = aErrorApi(errorAxios(400, { message: 'El enlace no es válido o ha caducado. Pide uno nuevo.' }));
+  assert.equal(esEnlaceCaducado(caducado), true);
+  assert.equal(mensajeRestablecer(caducado), 'El enlace no es válido o ha caducado. Pide uno nuevo.');
+  const corta = aErrorApi(errorAxios(400, { message: 'La contraseña debe tener al menos 6 caracteres' }));
+  assert.equal(esEnlaceCaducado(corta), false);
+  assert.equal(mensajeRestablecer(corta), 'La contraseña debe tener al menos 6 caracteres.');
+  assert.equal(mensajeRestablecer(aErrorApi(errorAxios(429, '<html>'))), 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.');
+  assert.equal(esEnlaceCaducado(aErrorApi(errorAxios(500, {}))), false);
+  assert.equal(mensajeRestablecer(new ErrorApi('')), 'No se pudo guardar la contraseña.');
+});

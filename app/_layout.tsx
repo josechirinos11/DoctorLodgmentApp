@@ -38,6 +38,9 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
         <Stack.Screen name="signup" />
+        {/* Enlaces de los correos (F10.03): funcionan con y sin sesión. */}
+        <Stack.Screen name="restablecer" />
+        <Stack.Screen name="verificar-email" />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />

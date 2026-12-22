@@ -12,6 +12,10 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.doctorlodgment.app",
       "buildNumber": "1",
+      "associatedDomains": [
+        "applinks:app.doctorlodgment.com",
+        "webcredentials:app.doctorlodgment.com"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -151,6 +155,63 @@
       "package": "com.doctorlodgment.app",
       "versionCode": 1,
       "softwareKeyboardLayoutMode": "resize",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "path": "/restablecer"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "path": "/verificar-email"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/alojamientos/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/eventos/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/medicos/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/grupos/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/publicaciones/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "pathPrefix": "/mensajes/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.doctorlodgment.com",
+              "path": "/notificaciones"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",

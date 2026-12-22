@@ -261,7 +261,14 @@ DoctorLodgmentApp/
 | Mensajes | `/messages` | Conversaciones con no leídos (globo en la pestaña) y hilo `/mensajes/<id>` con texto e imágenes, en tiempo real (Socket.IO, `src/services/tiempoReal.ts`) |
 | Perfil | `/profile` | Datos de la sesión, accesos a editar perfil, fotos, ajustes, contraseña y privacidad; cerrar sesión |
 
-Fuera de las pestañas: `/login`, `/signup` y los modales `/edit-profile`, `/my-photos`, `/settings`, `/change-password`, `/privacy`.
+Fuera de las pestañas: `/login`, `/signup`, `/restablecer` y `/verificar-email` (enlaces de los correos) y los modales `/edit-profile`, `/my-photos`, `/settings`, `/change-password`, `/privacy`.
+
+### Enlaces de la web en la app (F10.03)
+
+Los enlaces de `https://app.doctorlodgment.com` abren la app si está instalada (iOS: `ios.associatedDomains`; Android: `android.intentFilters` con `autoVerify`, en `app.json`) y, si no, la web. `app/+native-intent.tsx` traduce cada enlace a su pantalla con `resolverEnlace` de `src/utils/enlaces.ts` (`/alojamientos/<id>` → `/alojamiento/<id>`, `/eventos/<id>` → `/evento/<id>`, `/medicos/<id>` → `/medico/<id>`, `/publicaciones/<id>` → `/publicacion/<id>`, `/eventos/nuevo` y `/eventos/<id>/editar` → `/mis-eventos/...`; grupos, mensajes y notificaciones igual). Los correos abren `/restablecer?token=` y `/verificar-email?token=` (pantallas propias, sin sesión). Una ruta de la web sin pantalla se abre en el navegador de la app (nunca con `Linking.openURL`: Android volvería a la app). Sin sesión, la pantalla manda al login y al entrar se vuelve al enlace. El esquema `doctorlodgment://<ruta de la app>` sigue igual.
+
+- Las rutas deben ser las mismas que `app-links/datos.json` de DoctorLodgment_VPS (F10.02): si cambian, cambiar `RUTAS_ENLACES`, `app.json` y `datos.json` a la vez (`test/enlaces.test.mjs` compara `RUTAS_ENLACES` con `app.json`).
+- Solo funcionan con los `.well-known` publicados (Team ID y huella SHA-256 en `datos.json`) y una build nueva. Para probar en el emulador sin verificar el dominio: `adb shell pm set-app-links-user-selection --user cur --package com.doctorlodgment.app true app.doctorlodgment.com` y `adb shell am start -a android.intent.action.VIEW -d "https://app.doctorlodgment.com/eventos/<id>"`.
 
 ## Documentación
 

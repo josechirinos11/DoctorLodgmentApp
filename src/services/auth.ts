@@ -20,11 +20,13 @@ export const authService = {
   olvidePassword: (email: string) =>
     pedir(api.post<{ message: string }>('/auth/forgot-password', { email })),
 
+  // Enlace del correo (/restablecer?token=, F10.03: ResetPasswordScreen). 400 sin code si el
+  // enlace no vale o la contraseña es corta.
   restablecerPassword: (token: string, password: string) =>
     pedir(api.post<{ message: string }>('/auth/reset-password', { token, password })),
 
-  // Verificación del email (F1.05). El enlace del correo abre la web (/verificar-email), que es
-  // la que llama a verify-email; la app lo tendrá con los enlaces universales (F10.03).
+  // Verificación del email (F1.05). El enlace del correo (/verificar-email?token=) abre la app si
+  // está instalada (enlaces universales, F10.03: VerifyEmailScreen) o la web.
   // 200 { message, emailVerifiedAt } (también si ya lo estaba); 400 ENLACE_INVALIDO.
   verificarEmail: (token: string) =>
     pedir(api.post<{ message: string; emailVerifiedAt: string }>('/auth/verify-email', { token })),
