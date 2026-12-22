@@ -155,7 +155,33 @@ npm run eas:pruebas              # preview, Android e iOS
 npm run eas:produccion           # production, Android e iOS
 ```
 
-Los scripts usan `npx eas-cli` (no hace falta instalarlo global). La build se hace en los servidores de Expo y al terminar EAS da un enlace/QR para instalarla. Con una build `development` instalada se arranca Metro con `npx expo start` y la app se conecta a él. El envío a las tiendas (`eas submit`) es F10.04/F10.05.
+Los scripts usan `npx eas-cli` (no hace falta instalarlo global). La build se hace en los servidores de Expo y al terminar EAS da un enlace/QR para instalarla. Con una build `development` instalada se arranca Metro con `npx expo start` y la app se conecta a él. El envío a las tiendas está en «Publicar en las tiendas».
+
+### Publicar en las tiendas (F10.04 / F10.05)
+
+El perfil `submit.production` de `eas.json` envía la build de `production` a Google Play y a App Store Connect sin preguntas. Los datos que dependen de las cuentas de José están marcados con `PENDIENTE_JOSE_…` (búscalos con `grep -n PENDIENTE_JOSE eas.json`) o se pasan por variable de entorno; ninguna clave va al repo (`.gitignore` excluye `credenciales/`, `*service-account*.json` y `AuthKey_*.p8`).
+
+| Dato | Dónde | De dónde sale |
+| --- | --- | --- |
+| Clave JSON de la cuenta de servicio de Google Play | Variable `GOOGLE_SERVICE_ACCOUNT_KEY_PATH` (ruta al archivo, fuera del repo o en `credenciales/`) | Google Cloud → cuenta de servicio con clave JSON, invitada en Play Console (Usuarios y permisos) con permiso de publicar. Alternativa: subirla a EAS (`npx eas-cli credentials` → Android → production → Google Service Account) y quitar `serviceAccountKeyPath` de `eas.json` |
+| `ascAppId` | `eas.json` → `submit.production.ios` (`PENDIENTE_JOSE_ASC_APP_ID`) | App Store Connect → la app → Información de la app → «Apple ID» (número) |
+| `appleTeamId` | `eas.json` → `submit.production.ios` (`PENDIENTE_JOSE_APPLE_TEAM_ID`) | developer.apple.com → Membership → Team ID |
+| Inicio de sesión de Apple | `npx eas-cli submit` lo pide la primera vez (o variable `EXPO_APPLE_ID`) | Cuenta de Apple Developer de José |
+
+Android se envía a la pista **interna** como **borrador** (`track: internal`, `releaseStatus: draft`): nada llega a los usuarios hasta que se publique a mano en Play Console. iOS sube la build a App Store Connect/TestFlight; el envío a revisión se hace a mano en App Store Connect.
+
+```bash
+npx eas-cli login                                                    # cuenta de Expo (una vez)
+npx eas-cli build --profile production --platform android            # AAB firmado (o: npm run eas:produccion para las dos)
+npx eas-cli build --profile production --platform ios                # IPA de tienda (Xcode 26+ en EAS)
+GOOGLE_SERVICE_ACCOUNT_KEY_PATH=/ruta/fuera/del/repo/play.json \
+  npx eas-cli submit --profile production --platform android --latest
+npx eas-cli submit --profile production --platform ios --latest
+```
+
+- **La primera subida a Google Play se hace a mano**: Play Console → Probar → Prueba interna → Crear versión → subir el `.aab` que da EAS. A partir de ahí ya vale `eas submit`.
+- Cada build de `production` sube sola el número de build (`autoIncrement`); la versión visible (`expo.version` en `app.json`) se cambia a mano antes de una versión nueva.
+- Fichas, formularios de privacidad, notas para el revisor y pasos completos de cada tienda: `implementaciones/doctorlodgment/2026-12-22-publicar-tiendas/PLAN_IMPLEMENTACION.md` (fuera de este repo).
 
 ### Build de desarrollo local (sin EAS)
 

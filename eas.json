@@ -49,5 +49,18 @@
         "buildType": "app-bundle"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "$GOOGLE_SERVICE_ACCOUNT_KEY_PATH",
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": {
+        "ascAppId": "PENDIENTE_JOSE_ASC_APP_ID",
+        "appleTeamId": "PENDIENTE_JOSE_APPLE_TEAM_ID"
+      }
+    }
   }
 }

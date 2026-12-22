@@ -50,3 +50,8 @@ app-example
 # Firebase (push de Android, F6.10): va como variable de archivo en EAS, no en el repo
 google-services.json
 GoogleService-Info.plist
+
+# Claves para enviar a las tiendas (F10.04/F10.05): fuera del repo
+credenciales/
+*service-account*.json
+AuthKey_*.p8
