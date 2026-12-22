@@ -38,9 +38,20 @@ La guía completa del entorno local (API, MongoDB, datos de ejemplo) está en `D
 ```bash
 npx tsc --noEmit                           # tipos
 npm run lint                               # ESLint (expo lint)
-npm test                                   # pruebas unitarias (node --test, test/*.test.mjs)
+npm test                                   # todas las pruebas (las dos de abajo)
+npm run test:logica                        # lógica pura con node --test (test/*.test.mjs)
+npm run test:componentes                   # sesión, servicios y pantallas con Jest (test/componentes/**/*.test.tsx)
 npx expo export --platform android         # el bundle compila (sale en dist/, ignorado por git)
 ```
+
+### Pruebas de componentes y pantallas
+
+`jest-expo` + React Native Testing Library (`jest.config.js`). La API **siempre** va simulada (no hay red) y la sesión es la real (`AuthProvider` y el cliente `api` de `src/services/sesion.ts` con sus interceptores):
+
+- `test/componentes/preparar.tsx`: simula `expo-secure-store` (memoria), AsyncStorage, `expo-router` (`router.push/replace/back` son `jest.fn`), los márgenes seguros y el WebView de los mapas.
+- `test/componentes/entorno.tsx`: `simularApi({ 'GET /ruta/:id': cuerpo | respuesta(status, cuerpo) | SIN_RED | (peticion) => ... })` (adaptador de axios; `api.de(metodo, ruta)`, `api.noSimuladas`), `montar(<Pantalla />, { usuario, rutas, parametros })` (con `usuario` deja un token y simula `GET /auth/profile`) y `usuarioDePrueba()`.
+- Pantallas cubiertas (`test/componentes/pantallas/`): inicio de sesión, registro, cambiar contraseña, «Mis estancias» y perfil público. Si cambias sus textos o su comportamiento, actualiza su prueba.
+- Los ficheros de Jest son `.tsx` dentro de `test/componentes/` (así `node --test` no los recoge). Los catálogos que la app cachea por módulo (`/specialties`, `/legal`) se piden una vez por fichero de pruebas.
 
 ## Identidad de la app
 

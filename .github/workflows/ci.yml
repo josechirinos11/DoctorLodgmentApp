@@ -29,5 +29,6 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npm run lint -- --max-warnings 0
+      # Lógica pura (node --test) y sesión/servicios/pantallas con la API simulada (Jest, F9.09).
       - name: Pruebas
         run: npm test
