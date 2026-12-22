@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Colors from '../../constants/Colors';
@@ -74,7 +74,7 @@ const EditarPublicacion = ({ publicacion, alGuardar, alDesaparecer, alCerrar }: 
           <Text style={styles.cabeceraTitulo} accessibilityRole="header">{t('Editar publicación')}</Text>
           <View style={styles.icono} />
         </View>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
             <Text style={styles.tenue}>{t('Solo se puede cambiar el texto. Para cambiar las fotos, el evento o el grupo, bórrala y vuelve a publicar.')}</Text>
             <TextInput

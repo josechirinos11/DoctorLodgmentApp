@@ -259,7 +259,7 @@ const GroupScreen = () => {
         keyExtractor={(p) => p._id}
         renderItem={renderItem}
         ListHeaderComponent={cabecera}
-        ListEmptyComponent={vacio}
+        ListEmptyComponent={vacio ?? undefined}
         ListFooterComponent={
           <PieLista
             masCargando={lista.masCargando}

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 
 import { chatService } from '../services/chat';
 import { alCambiarToken } from '../services/sesion';
@@ -33,7 +33,7 @@ type ChatContextType = {
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
-const estaActiva = (estado: AppStateStatus) => estado === 'active';
+const estaActiva = (estado: string | null | undefined) => estado === 'active';
 
 // Ejecuta fn cada `ms` (null = nunca) solo con la app en primer plano.
 export function useSondeo(fn: () => void, ms: number | null) {

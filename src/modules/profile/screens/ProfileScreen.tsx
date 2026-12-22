@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -94,8 +94,7 @@ const ProfileScreen = () => {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      NavigationBar.setBackgroundColorAsync(Colors.secondary).catch(() => {});
-      NavigationBar.setButtonStyleAsync('light').catch(() => {});
+      NavigationBar.setStyle('dark'); // edge-to-edge (SDK 54+): solo el estilo de los botones
     }
   }, []);
 

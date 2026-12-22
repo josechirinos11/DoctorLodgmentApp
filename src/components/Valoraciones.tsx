@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -168,7 +167,7 @@ const FormularioValoracion = ({ visible, estancia, esHuesped, quien, alEnviada, 
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <CabeceraModal titulo={t('Valorar la estancia')} alCerrar={alCerrar} />
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
             <Text style={styles.tenue} numberOfLines={2}>{estancia.listing?.title || t('Alojamiento eliminado')}</Text>
             <SelectorEstrellas
@@ -260,7 +259,7 @@ const FormularioRespuesta = ({ referenciaId, visible, alResponder, alCerrar }: {
     <Modal visible={visible} animationType="slide" onRequestClose={alCerrar}>
       <SafeAreaView style={styles.pantalla} edges={['top', 'bottom']}>
         <CabeceraModal titulo={t('Responder')} alCerrar={alCerrar} />
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
             <Text style={styles.grupoTitulo}>{t('Tu respuesta')}</Text>
             <Text style={styles.tenue}>{t('Es pública y solo puedes responder una vez.')}</Text>

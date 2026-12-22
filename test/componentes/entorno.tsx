@@ -168,7 +168,7 @@ export async function montar(
   if (parametros) fijarParametros(parametros);
   if (usuario) almacenSeguro().set(CLAVE_TOKEN, 'token-de-prueba');
   const api = simularApi(usuario && !('GET /auth/profile' in rutas) ? { 'GET /auth/profile': usuario, ...rutas } : rutas);
-  const resultado = render(<AuthProvider><TrasCargarSesion>{ui}</TrasCargarSesion></AuthProvider>);
+  const resultado = await render(<AuthProvider><TrasCargarSesion>{ui}</TrasCargarSesion></AuthProvider>);
   // El primer pintado de un fichero carga muchos módulos: margen amplio.
   await waitFor(() => expect(resultado.toJSON()).not.toBeNull(), { timeout: 5000 });
   return { ...resultado, api };

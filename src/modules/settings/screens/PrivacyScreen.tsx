@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
@@ -36,18 +36,8 @@ const Privacy: React.FC = () => {
   const [hecho, setHecho] = useState(false);
 
   useEffect(() => {
-    const setupNavigationBar = async () => {
-      if (Platform.OS === 'android') {
-        try {
-          await NavigationBar.setBackgroundColorAsync(Colors.neumorphicBase);
-          await NavigationBar.setBorderColorAsync(Colors.neumorphicBase);
-          await NavigationBar.setButtonStyleAsync('light');
-        } catch (error) {
-          console.warn('Error setting navigation bar:', error);
-        }
-      }
-    };
-    setupNavigationBar();
+    // Botones claros/oscuros de la barra del sistema (edge-to-edge desde SDK 54: sin color de fondo).
+    if (Platform.OS === 'android') NavigationBar.setStyle('dark');
   }, []);
 
   // El fichero se guarda en el caché de la app y se ofrece con el menú de compartir del sistema
@@ -73,7 +63,7 @@ const Privacy: React.FC = () => {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <StatusBar style="dark" backgroundColor={Colors.neumorphicBase} />
+      <StatusBar style="dark" />
 
       {/* Header */}
       <View style={[styles.header, { paddingTop: Platform.OS === 'ios' ? 10 : 20 }]}>

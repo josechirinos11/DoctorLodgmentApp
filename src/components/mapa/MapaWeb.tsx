@@ -1,6 +1,6 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import Colors from '../../constants/Colors';
 import { t } from '../../i18n';
 import { configTeselas, leerMensajeMapa, type MensajeAlMapa, type MensajeDelMapa } from '../../utils/mapa';
@@ -32,8 +32,13 @@ type Props = {
   alMensaje: (m: MensajeDelMapa) => void;
 };
 
+// react-native-webview 14 declara `WebView<P = undefined>`: con TypeScript estricto sus props
+// quedan en `never`. Se tipa aquí con sus props reales (mismo componente).
+type WebViewRef = WebView<object>;
+const WebViewMapa = WebView as unknown as React.ComponentType<WebViewProps & { ref?: React.Ref<WebViewRef> }>;
+
 const MapaWeb = forwardRef<MapaWebRef, Props>(({ html, etiqueta, alCambiarListo, alMensaje }, ref) => {
-  const web = useRef<WebView>(null);
+  const web = useRef<WebViewRef>(null);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState(false);
   const cb = useRef({ alCambiarListo, alMensaje });
@@ -71,7 +76,7 @@ const MapaWeb = forwardRef<MapaWebRef, Props>(({ html, etiqueta, alCambiarListo,
 
   return (
     <View style={styles.marco}>
-      <WebView
+      <WebViewMapa
         ref={web}
         source={{ html, baseUrl: ORIGEN }}
         originWhitelist={['https://*', 'about:*', 'data:*']}
@@ -116,7 +121,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8EBE4',
   },
   capa: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#E8EBE4',

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Switch, Text,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, type StyleProp, StyleSheet, Switch, Text,
   TextInput, TouchableOpacity, View, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -157,7 +157,7 @@ function HojaModeracion({ vista, objetivo, opciones, bloqueoPosible, cerrar, tra
   const nombre = nombreDe(objetivo);
   return (
     <Modal visible={vista !== null} transparent animationType="fade" onRequestClose={salir} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.fondo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.fondo} behavior="padding">
         <Pressable style={StyleSheet.absoluteFill} onPress={salir} accessibilityRole="button" accessibilityLabel={t('Cerrar')} />
         <View style={[styles.hoja, vista !== 'menu' && styles.hojaAlta, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.asa} />

@@ -1,4 +1,5 @@
-import * as FileSystem from 'expo-file-system';
+// API clásica (desde SDK 54 vive en expo-file-system/legacy; la nueva es File/Paths).
+import * as FileSystem from 'expo-file-system/legacy';
 
 import type { RespuestaBaja } from '../types';
 import { t } from '../i18n';

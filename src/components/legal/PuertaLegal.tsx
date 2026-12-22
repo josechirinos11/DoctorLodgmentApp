@@ -128,7 +128,7 @@ function AceptarLegal() {
 
 const styles = StyleSheet.create({
   capa: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: Colors.background,
     zIndex: 1000,
     elevation: 1000,

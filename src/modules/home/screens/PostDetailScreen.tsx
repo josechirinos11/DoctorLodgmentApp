@@ -3,8 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, type ListRenderItem, Platform, Pressable, StyleSheet, Text,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, type ListRenderItem, Pressable, StyleSheet, Text,
   TextInput, TouchableOpacity, useWindowDimensions, View,
+  type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvatarUsuario from '../../../components/AvatarUsuario';
@@ -106,7 +107,7 @@ const FilaComentario = ({ comentario: c, borrando, alBorrar }: {
 };
 
 const Formulario = ({ entrada, texto, setTexto, enviando, error, motivo, alEnviar, inferior }: {
-  entrada: React.RefObject<TextInput | null>;
+  entrada: React.RefObject<TextInputInstance | null>;
   texto: string;
   setTexto: (t: string) => void;
   enviando: boolean;
@@ -177,7 +178,7 @@ const PostDetailScreen = () => {
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [borrando, setBorrando] = useState<string | null>(null);
   const enviandoRef = useRef(false);
-  const entrada = useRef<TextInput | null>(null);
+  const entrada = useRef<TextInputInstance | null>(null);
   const lista = useRef<FlatList<Comentario> | null>(null);
 
   const motivo = motivoSinInteractuar(user);
@@ -373,14 +374,14 @@ const PostDetailScreen = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <Cabecera />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <FlatList
           ref={lista}
           data={comentarios.comentarios}
           keyExtractor={(c) => c._id}
           renderItem={renderItem}
           ListHeaderComponent={cabeceraLista}
-          ListFooterComponent={pie}
+          ListFooterComponent={pie ?? undefined}
           contentContainerStyle={styles.contenido}
           keyboardShouldPersistTaps="handled"
           onScrollToIndexFailed={() => {}}

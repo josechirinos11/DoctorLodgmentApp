@@ -395,8 +395,8 @@ const SearchScreen = () => {
               renderItem={renderItem}
               contentContainerStyle={[styles.listaContenido, cargando && datos ? styles.recargandoLista : null]}
               ItemSeparatorComponent={Separador}
-              ListEmptyComponent={vacioLista}
-              ListFooterComponent={pieLista}
+              ListEmptyComponent={vacioLista ?? undefined}
+              ListFooterComponent={pieLista ?? undefined}
               onEndReached={() => pedirMas(false)}
               onEndReachedThreshold={0.5}
               keyboardShouldPersistTaps="handled"

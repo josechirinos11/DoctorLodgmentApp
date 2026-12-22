@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
@@ -241,8 +241,7 @@ const VerificationScreen = () => {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      NavigationBar.setBackgroundColorAsync(Colors.background).catch(() => {});
-      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+      NavigationBar.setStyle('light'); // edge-to-edge (SDK 54+): solo el estilo de los botones
     }
   }, []);
 
@@ -395,7 +394,7 @@ const VerificationScreen = () => {
         <View style={styles.headerHueco} />
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}

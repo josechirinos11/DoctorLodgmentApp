@@ -6,7 +6,8 @@ Aplicación móvil (Expo / React Native) de DoctorLodgment: la red de médicos p
 
 ## Tecnologías
 
-- Expo SDK 53, React Native 0.79, TypeScript
+- Expo SDK 58, React Native 0.88 (nueva arquitectura), React 19.3, TypeScript 6
+- Android: `targetSdk` 36 / `compileSdk` 37 (Google Play exige API 36 desde el 31-08-2026); iOS: se compila con Xcode 26 o posterior (Apple exige el SDK de iOS 26 desde el 28-04-2026)
 - Expo Router (rutas por archivos en `app/`)
 - API: `DoctorLodgmentNODEjs`
 

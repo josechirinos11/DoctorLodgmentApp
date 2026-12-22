@@ -22,12 +22,12 @@ describe('sin DSN', () => {
     expect(init).not.toHaveBeenCalled();
 
     const retry = jest.fn();
-    render(<PantallaFallo error={new Error('fallo')} retry={retry} />);
+    await render(<PantallaFallo error={new Error('fallo')} retry={retry} />);
     await act(async () => {}); // carga de la fuente del icono
     expect(screen.getByText('Algo ha fallado')).toBeTruthy();
     expect(screen.queryByText(/Referencia del error/)).toBeNull();
     expect(captureException).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText('Reintentar'));
+    await fireEvent.press(screen.getByText('Reintentar'));
     expect(retry).toHaveBeenCalled();
 
     const api = simularApi({ 'GET /specialties': [] });
@@ -72,7 +72,7 @@ describe('con DSN', () => {
 
   test('la pantalla de fallo envía el error y muestra su referencia', async () => {
     const error = new Error('No se pudo pintar');
-    render(<PantallaFallo error={error} retry={jest.fn()} />);
+    await render(<PantallaFallo error={error} retry={jest.fn()} />);
     await act(async () => {});
     expect(captureException).toHaveBeenCalledWith(error, { tags: { origen: 'react' } });
     expect(screen.getByText('Referencia del error: 01234567')).toBeTruthy();

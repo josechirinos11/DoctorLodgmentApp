@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -193,7 +192,7 @@ const SolicitudEstancia = ({
           <View style={styles.icono} />
         </View>
 
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
             {a.title ? <Text style={styles.alojamiento} numberOfLines={2}>{a.title}</Text> : null}
             <AvisoEmail />

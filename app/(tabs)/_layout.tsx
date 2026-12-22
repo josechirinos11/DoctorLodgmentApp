@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BottomTabBar } from '@react-navigation/bottom-tabs';
-import { Tabs } from 'expo-router';
+import { BottomTabBar, Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoEmail from '../../src/components/AvisoEmail';
@@ -60,7 +59,7 @@ export default function TabLayout() {
           name={name}
           options={{
             title,
-            tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color} />,
+            tabBarIcon: ({ color, size }) => <Ionicons name={icon} size={size} color={color as string} />,
             ...(name === 'messages'
               ? {
                 tabBarBadge: globoPestana(noLeidos),

@@ -97,6 +97,7 @@ export function describirError(error: unknown): string {
   return status ? `${status} ${mensaje}` : mensaje;
 }
 
+// eslint-disable-next-line import/no-named-as-default-member -- uso documentado de axios (instancia propia)
 export const api = axios.create({ baseURL: API_URL, timeout: 15000 });
 
 api.interceptors.request.use(async (config) => {

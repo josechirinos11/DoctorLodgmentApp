@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -15,6 +15,7 @@ import {
   type TextInputProps,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoVerificacion from '../../../components/AvisoVerificacion';
@@ -163,7 +164,7 @@ const BarraPasos = ({ actual, alElegir, disponible }: {
   alElegir: (i: number) => void;
   disponible: (i: number) => boolean;
 }) => {
-  const barra = useRef<ScrollView>(null);
+  const barra = useRef<ScrollViewInstance>(null);
   const posiciones = useRef<number[]>([]);
   useEffect(() => {
     barra.current?.scrollTo({ x: Math.max(0, (posiciones.current[actual] ?? 0) - 12), animated: true });
@@ -195,7 +196,6 @@ const BarraPasos = ({ actual, alElegir, disponible }: {
 
 const ListingFormScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { user, refreshUser, isLoading, isAuthenticated } = useAuth();
   const parametro = useLocalSearchParams<{ id?: string }>().id;
   const esNuevo = parametro === 'nuevo';
@@ -211,7 +211,7 @@ const ListingFormScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
   const [fechasAbiertas, setFechasAbiertas] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const verificado = estadoVerificacion(user) === 'verificado';
   const id = actual?._id ?? null;
@@ -228,8 +228,7 @@ const ListingFormScreen: React.FC = () => {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      NavigationBar.setBackgroundColorAsync(Colors.background).catch(() => {});
-      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+      NavigationBar.setStyle('light'); // edge-to-edge (SDK 54+): solo el estilo de los botones
     }
   }, []);
 
@@ -271,21 +270,14 @@ const ListingFormScreen: React.FC = () => {
   };
 
   // Salir con cambios sin guardar pide confirmación (botón atrás, gesto o el del sistema).
-  const salirSinPreguntar = useRef(false);
-  const cambiosRef = useRef(cambios);
-  cambiosRef.current = cambios;
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (salirSinPreguntar.current || !cambiosRef.current) return;
-        e.preventDefault();
-        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
-          { text: t('Seguir editando'), style: 'cancel' },
-          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-        ]);
-      }),
-    [navigation],
-  );
+  // expo-router 58: usePreventRemove. Al salir (descartar o tras guardar) se apaga en el mismo paso.
+  const [saliendo, setSaliendo] = useState(false);
+  usePreventRemove(cambios && !saliendo, ({ repeat }) => {
+    Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
+      { text: t('Seguir editando'), style: 'cancel' },
+      { text: t('Salir'), style: 'destructive', onPress: () => { setSaliendo(true); repeat(); } },
+    ]);
+  });
 
   const cambiar = <K extends keyof FormAlojamiento>(campo: K, valor: FormAlojamiento[K]) => {
     setError(null);
@@ -351,7 +343,6 @@ const ListingFormScreen: React.FC = () => {
   };
 
   const terminar = () => {
-    salirSinPreguntar.current = !cambios;
     router.back();
   };
 
@@ -621,7 +612,7 @@ const ListingFormScreen: React.FC = () => {
 
       <BarraPasos actual={paso} alElegir={irA} disponible={pasoDisponible} />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           ref={scroll}
           style={styles.flex}

@@ -1,4 +1,4 @@
-import { getInfoAsync } from 'expo-file-system';
+import { getInfoAsync } from 'expo-file-system/legacy'; // API clásica (SDK 54+)
 
 // Tamaño en bytes de un archivo local (p. ej. una foto ya reducida, F5.10), o null si no se
 // puede saber. Sirve para comprobar que varias fotos caben juntas en una petición de 10 MB.

@@ -49,7 +49,7 @@ test('seguir: llama a la API y actualiza el botón y el contador', async () => {
     parametros: { id: ID },
     rutas: { ...rutasBase, 'POST /profiles/:id/follow': { following: true, followsYou: true, followersCount: 5, followingCount: 2 } },
   });
-  await act(async () => { fireEvent.press(await screen.findByText('Seguir')); });
+  await act(async () => { await fireEvent.press(await screen.findByText('Seguir')); });
   expect(api.de('POST', `/profiles/${ID}/follow`)).toHaveLength(1);
   expect(await screen.findByText('Dejar de seguir')).toBeTruthy();
   expect(screen.getByText('5 seguidores')).toBeTruthy();
@@ -57,7 +57,7 @@ test('seguir: llama a la API y actualiza el botón y el contador', async () => {
 
 test('«Escribir» abre la conversación con ese médico', async () => {
   await montar(<PublicProfileScreen />, { usuario: yo, parametros: { id: ID }, rutas: rutasBase });
-  fireEvent.press(await screen.findByText('Escribir'));
+  await fireEvent.press(await screen.findByText('Escribir'));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/mensajes/[id]', params: { id: ID } });
 });
 
@@ -97,6 +97,6 @@ test('error de red: mensaje y reintentar', async () => {
     rutas: { ...rutasBase, 'GET /profiles/:id': () => (vez++ === 0 ? SIN_RED : perfil()) },
   });
   expect(await screen.findByText('No se pudo cargar el perfil')).toBeTruthy();
-  await act(async () => { fireEvent.press(screen.getByText('Reintentar')); });
+  await act(async () => { await fireEvent.press(screen.getByText('Reintentar')); });
   await waitFor(() => expect(screen.getAllByText('Marta Ruiz').length).toBeGreaterThan(0));
 });

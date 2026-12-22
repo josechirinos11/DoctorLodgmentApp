@@ -293,8 +293,8 @@ const NotificationsScreen = () => {
         data={estado.lista ?? []}
         keyExtractor={(n) => n._id}
         renderItem={renderItem}
-        ListEmptyComponent={vacio}
-        ListFooterComponent={pie}
+        ListEmptyComponent={vacio ?? undefined}
+        ListFooterComponent={pie ?? undefined}
         ItemSeparatorComponent={Separador}
         contentContainerStyle={[styles.contenido, { paddingBottom: insets.bottom + 16 }]}
         onEndReached={() => pedirMas(false)}

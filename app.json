@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "doctorlodgment",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.doctorlodgment.app",
@@ -232,10 +231,6 @@
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
       ]
     },
-    "androidStatusBar": {
-      "barStyle": "light-content",
-      "hidden": false
-    },
     "web": {
       "bundler": "metro",
       "output": "static",
@@ -279,9 +274,13 @@
       [
         "expo-navigation-bar",
         {
-          "backgroundColor": "#212121",
-          "barStyle": "light",
-          "visibility": "visible"
+          "style": "dark"
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "style": "light"
         }
       ],
       "expo-asset",

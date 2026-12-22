@@ -219,8 +219,8 @@ const HomeScreen = () => {
         keyExtractor={(p) => p._id}
         renderItem={renderItem}
         ListHeaderComponent={cabecera}
-        ListEmptyComponent={vacio}
-        ListFooterComponent={pie}
+        ListEmptyComponent={vacio ?? undefined}
+        ListFooterComponent={pie ?? undefined}
         ItemSeparatorComponent={Separador}
         contentContainerStyle={[styles.contenido, feed.cargando && feed.cargada && !feed.recargando ? styles.recargando : null]}
         onEndReached={() => feed.pedirMas(false)}

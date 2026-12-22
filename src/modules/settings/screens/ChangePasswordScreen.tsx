@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
@@ -44,18 +44,8 @@ const ChangePassword = () => {
   const [hecho, setHecho] = useState(false);
 
   useEffect(() => {
-    const setupNavigationBar = async () => {
-      if (Platform.OS === 'android') {
-        try {
-          await NavigationBar.setBackgroundColorAsync(Colors.neumorphicBase);
-          await NavigationBar.setBorderColorAsync(Colors.neumorphicBase);
-          await NavigationBar.setButtonStyleAsync('light');
-        } catch {
-          // Sin barra de navegación configurable: no pasa nada.
-        }
-      }
-    };
-    setupNavigationBar();
+    // Botones claros/oscuros de la barra del sistema (edge-to-edge desde SDK 54: sin color de fondo).
+    if (Platform.OS === 'android') NavigationBar.setStyle('dark');
   }, []);
 
   const cambiar = (campo: keyof FormCambioPassword) => (texto: string) => {
@@ -106,7 +96,7 @@ const ChangePassword = () => {
         <View style={{ width: 44 }} />
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.content}
           contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
@@ -180,6 +170,7 @@ const ChangePassword = () => {
                 onPress={guardar}
                 disabled={cambiando}
                 accessibilityRole="button"
+                accessibilityLabel={t('Cambiar contraseña')}
               >
                 {cambiando ? (
                   <ActivityIndicator color={Colors.neumorphicBase} />

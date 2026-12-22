@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -125,8 +125,7 @@ const MyPhotosScreen: React.FC = () => {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      NavigationBar.setBackgroundColorAsync(Colors.background).catch(() => {});
-      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+      NavigationBar.setStyle('light'); // edge-to-edge (SDK 54+): solo el estilo de los botones
     }
     // Al abrir, la galería al día (puede haber cambiado desde la web).
     refreshUser().catch(() => {});

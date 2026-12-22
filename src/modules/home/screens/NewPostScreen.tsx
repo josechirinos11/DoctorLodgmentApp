@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { t, tn } from '../../../i18n';
 import type { ImagePickerAsset } from 'expo-image-picker';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -155,7 +155,6 @@ const SelectorOpcion = ({ etiqueta, icono, valor, opciones, textoNinguna, ayuda,
 
 const Formulario = () => {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { user, refreshUser } = useAuth();
   const params = useLocalSearchParams<{ evento?: string; grupo?: string }>();
   const eventoInicial = idDeRuta(params.evento);
@@ -227,21 +226,15 @@ const Formulario = () => {
 
   // Salir con algo escrito o fotos elegidas pide confirmación (botón, gesto o atrás del sistema).
   const hayContenido = texto.trim().length > 0 || fotos.length > 0;
-  const salirSinPreguntar = useRef(false);
-  const contenidoRef = useRef(hayContenido);
-  contenidoRef.current = hayContenido;
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (salirSinPreguntar.current || !contenidoRef.current) return;
-        e.preventDefault();
-        Alert.alert(t('Publicación sin enviar'), t('¿Salir y descartar lo que has escrito?'), [
-          { text: t('Seguir escribiendo'), style: 'cancel' },
-          { text: t('Descartar'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-        ]);
-      }),
-    [navigation],
-  );
+  // expo-router 58: usePreventRemove. Al salir (descartar o tras guardar) se apaga en el mismo paso.
+  const [saliendo, setSaliendo] = useState(false);
+  const permitirSalida = usePreventRemove(hayContenido && !saliendo, ({ repeat }) => {
+    Alert.alert(t('Publicación sin enviar'), t('¿Salir y descartar lo que has escrito?'), [
+      { text: t('Seguir escribiendo'), style: 'cancel' },
+      { text: t('Descartar'), style: 'destructive', onPress: () => { setSaliendo(true); repeat(); } },
+    ]);
+  });
+  const salirSinPreguntar = () => { setSaliendo(true); permitirSalida(); };
 
   const huecos = huecosFotos(fotos.length);
   const ocupado = publicando || imagen.ocupado;
@@ -297,7 +290,7 @@ const Formulario = () => {
       const publicada = await imagen.enviar((opciones) => publicacionesService.publicar(datos, archivos, opciones));
       if (!publicada) return; // cancelada o con error (imagen.error)
       entregarPublicacion(publicada);
-      salirSinPreguntar.current = true;
+      salirSinPreguntar();
       router.back();
     } finally {
       setPublicando(false);
@@ -311,7 +304,7 @@ const Formulario = () => {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <Cabecera alCerrar={cerrar} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
           <TextInput
             style={styles.entrada}

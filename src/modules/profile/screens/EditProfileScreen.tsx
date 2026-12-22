@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as NavigationBar from 'expo-navigation-bar';
-import { router, useNavigation } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
+import { router, usePreventRemove } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -90,7 +90,6 @@ const Seccion = ({ titulo, icono, descripcion, children }: {
 
 const EditProfile: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { user, updateUserProfile, updateProfileImage, removeProfileImage, refreshUser } = useAuth();
 
   const [form, setForm] = useState<FormPerfil>(() => formPerfil(user));
@@ -107,26 +106,19 @@ const EditProfile: React.FC = () => {
   const idiomas = useMemo(() => opcionesIdioma(form.languages), [form.languages]);
 
   // Salir con cambios sin guardar pide confirmación (botón atrás, gesto o el del sistema).
-  const salirSinPreguntar = useRef(false);
-  const cambiosRef = useRef(cambios);
-  cambiosRef.current = cambios;
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (salirSinPreguntar.current || !cambiosRef.current) return;
-        e.preventDefault();
-        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
-          { text: t('Seguir editando'), style: 'cancel' },
-          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-        ]);
-      }),
-    [navigation],
-  );
+  // expo-router 58: usePreventRemove. Al salir (descartar o tras guardar) se apaga en el mismo paso.
+  const [saliendo, setSaliendo] = useState(false);
+  const permitirSalida = usePreventRemove(cambios && !saliendo, ({ repeat }) => {
+    Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar los cambios?'), [
+      { text: t('Seguir editando'), style: 'cancel' },
+      { text: t('Salir'), style: 'destructive', onPress: () => { setSaliendo(true); repeat(); } },
+    ]);
+  });
+  const salirSinPreguntar = () => { setSaliendo(true); permitirSalida(); };
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      NavigationBar.setBackgroundColorAsync(Colors.background).catch(() => {});
-      NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+      NavigationBar.setStyle('light'); // edge-to-edge (SDK 54+): solo el estilo de los botones
     }
   }, []);
 
@@ -153,7 +145,7 @@ const EditProfile: React.FC = () => {
       // El perfil se vuelve a pedir entero (verificación, email...). Si eso falla, ya está guardado.
       const actual = await refreshUser().catch(() => null);
       if (actual) setForm(formPerfil(actual));
-      salirSinPreguntar.current = true;
+      salirSinPreguntar();
       Alert.alert(t('Perfil guardado'), t('Tus cambios se han guardado.'));
       router.back();
     } catch (e) {
@@ -209,7 +201,7 @@ const EditProfile: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}

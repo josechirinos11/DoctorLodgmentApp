@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -7,7 +7,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +14,7 @@ import {
   type TextInputProps,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AvisoEmail from '../../../components/AvisoEmail';
@@ -254,7 +254,6 @@ const EventFormScreen: React.FC = () => {
 
 const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: boolean; titulo: string }) => {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
   const { refreshUser } = useAuth();
   const [form, setForm] = useState<FormEvento>(() => aFormularioEvento(evento));
   const [actual, setActual] = useState<Evento | null>(evento); // última respuesta de la API (null si aún no existe)
@@ -265,7 +264,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
   const [error, setError] = useState<string | null>(null);
   const [fechasAbiertas, setFechasAbiertas] = useState(false);
   const imagen = useSubidaImagen('evento');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const online = form.modality === 'online';
   const guardada = puntoSede(actual);
@@ -276,21 +275,15 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
   const textoBoton = actual ? t('Guardar cambios') : admin ? t('Publicar evento') : t('Enviar propuesta');
 
   // Salir con cambios sin guardar pide confirmación (botón atrás, gesto o el del sistema).
-  const salirSinPreguntar = useRef(false);
-  const cambiosRef = useRef(cambios);
-  cambiosRef.current = cambios;
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (salirSinPreguntar.current || !cambiosRef.current) return;
-        e.preventDefault();
-        Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar el evento?'), [
-          { text: t('Seguir editando'), style: 'cancel' },
-          { text: t('Salir'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-        ]);
-      }),
-    [navigation],
-  );
+  // expo-router 58: usePreventRemove. Al salir (descartar o tras guardar) se apaga en el mismo paso.
+  const [saliendo, setSaliendo] = useState(false);
+  const permitirSalida = usePreventRemove(cambios && !saliendo, ({ repeat }) => {
+    Alert.alert(t('Cambios sin guardar'), t('¿Salir sin guardar el evento?'), [
+      { text: t('Seguir editando'), style: 'cancel' },
+      { text: t('Salir'), style: 'destructive', onPress: () => { setSaliendo(true); repeat(); } },
+    ]);
+  });
+  const salirSinPreguntar = () => { setSaliendo(true); permitirSalida(); };
 
   const cambiar = <K extends keyof FormEvento>(campo: K, valor: FormEvento[K]) => {
     setError(null);
@@ -315,7 +308,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
 
   const terminar = (guardado: Evento, nuevo: boolean) => {
     avisarCambioPropuestas(nuevo);
-    salirSinPreguntar.current = true;
+    salirSinPreguntar();
     const pendiente = guardado.status === 'pendiente';
     const [cabecera, mensaje] = pendiente
       ? nuevo
@@ -389,7 +382,7 @@ const Formulario = ({ evento, admin, titulo }: { evento: Evento | null; admin: b
       <StatusBar style="dark" />
       <Cabecera titulo={titulo} alVer={actual ? () => router.push(rutaEvento(actual._id)) : undefined} />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.info}>
             <Ionicons name={admin ? 'megaphone-outline' : 'time-outline'} size={20} color={Colors.primaryDark} />

@@ -270,7 +270,7 @@ const BuscarEventos = () => {
               renderItem={renderItem}
               contentContainerStyle={[estilosLista.contenido, cargando && datos ? estilosLista.recargando : null]}
               ItemSeparatorComponent={Separador}
-              ListEmptyComponent={vacio}
+              ListEmptyComponent={vacio ?? undefined}
               ListFooterComponent={(
                 <PieLista
                   masCargando={lista.masCargando}

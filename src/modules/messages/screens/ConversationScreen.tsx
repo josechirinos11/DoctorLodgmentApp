@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, type ListRenderItem, PixelRatio, Platform, Pressable, StyleSheet, Text,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, type ListRenderItem, PixelRatio, Pressable, StyleSheet, Text,
   TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -416,7 +415,7 @@ const ConversationScreen = () => {
         inverted
         keyExtractor={(m) => m._id}
         renderItem={renderItem}
-        ListFooterComponent={tope}
+        ListFooterComponent={tope ?? undefined}
         onEndReached={() => { if (!anteriores.error) cargarAnteriores(); }}
         onEndReachedThreshold={0.3}
         contentContainerStyle={styles.contenido}
@@ -464,7 +463,7 @@ const ConversationScreen = () => {
         ) : null}
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         {cuerpo}
         {borrada && !hilo.noDisponible ? (
           <View style={[styles.cuentaBorrada, { paddingBottom: insets.bottom + 12 }]} accessibilityRole="text" testID="chat-cuenta-borrada">

@@ -41,24 +41,24 @@ function Prueba() {
 describe('IdiomaProvider', () => {
   test('sin idioma guardado usa el del dispositivo (inglés) y si no lo conoce, español', async () => {
     dispositivo.idiomasDelDispositivo.mockImplementation(() => ['fr-FR', 'en-GB']);
-    const { unmount } = render(<IdiomaProvider><Prueba /></IdiomaProvider>);
+    const { unmount } = await render(<IdiomaProvider><Prueba /></IdiomaProvider>);
     expect(await screen.findByText('en: Retry')).toBeTruthy();
-    unmount();
+    await unmount();
 
     fijarIdioma('es');
     dispositivo.idiomasDelDispositivo.mockImplementation(() => ['de-DE']);
-    render(<IdiomaProvider><Prueba /></IdiomaProvider>);
+    await render(<IdiomaProvider><Prueba /></IdiomaProvider>);
     expect(await screen.findByText('es: Reintentar')).toBeTruthy();
   });
 
   test('el guardado manda sobre el del dispositivo; cambiarlo lo guarda y vuelve a montar la app', async () => {
     dispositivo.__estado.guardado = 'en';
     montajes = 0;
-    render(<IdiomaProvider><Prueba /></IdiomaProvider>);
+    await render(<IdiomaProvider><Prueba /></IdiomaProvider>);
     expect(await screen.findByText('en: Retry')).toBeTruthy();
     expect(montajes).toBe(1);
 
-    await act(async () => { fireEvent.press(screen.getByText('en: Retry')); });
+    await act(async () => { await fireEvent.press(screen.getByText('en: Retry')); });
     expect(await screen.findByText('es: Reintentar')).toBeTruthy();
     expect(dispositivo.guardarIdioma).toHaveBeenCalledWith('es');
     expect(idiomaActual()).toBe('es');
@@ -70,7 +70,7 @@ describe('en inglés', () => {
   beforeEach(() => { fijarIdioma('en'); });
 
   test('la pantalla de fallo', async () => {
-    render(<PantallaFallo error={new Error('fallo')} retry={jest.fn()} />);
+    await render(<PantallaFallo error={new Error('fallo')} retry={jest.fn()} />);
     await act(async () => {});
     expect(screen.getByText('Something went wrong')).toBeTruthy();
     expect(screen.getByText('Retry')).toBeTruthy();
@@ -85,7 +85,7 @@ describe('en inglés', () => {
     expect(screen.getByText('Account and security')).toBeTruthy();
     expect(screen.getByText('English')).toBeTruthy();
 
-    fireEvent.press(screen.getAllByText('Language')[1]);
+    await fireEvent.press(screen.getAllByText('Language')[1]);
     await waitFor(() => expect(alerta).toHaveBeenCalled());
     const [titulo, , botones] = alerta.mock.calls[0];
     expect(titulo).toBe('Language');

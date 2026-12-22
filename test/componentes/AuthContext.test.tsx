@@ -23,7 +23,7 @@ const usuario = usuarioDePrueba();
 
 test('sin token guardado arranca fuera sin llamar a la API', async () => {
   const api = simularApi({});
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('fuera'));
   expect(api.peticiones).toHaveLength(0);
 });
@@ -31,7 +31,7 @@ test('sin token guardado arranca fuera sin llamar a la API', async () => {
 test('con token guardado comprueba la sesión con /auth/profile y entra', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-1');
   const api = simularApi({ 'GET /auth/profile': usuario });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   expect(api.de('GET', '/auth/profile')[0].autorizacion).toBe('Bearer tok-1');
 });
@@ -39,7 +39,7 @@ test('con token guardado comprueba la sesión con /auth/profile y entra', async 
 test('con un token caducado (401) lo borra y queda fuera', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-caducado');
   simularApi({ 'GET /auth/profile': respuesta(401, { message: 'Token inválido' }) });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('fuera'));
   expect(almacenSeguro().has(CLAVE_TOKEN)).toBe(false);
 });
@@ -47,14 +47,14 @@ test('con un token caducado (401) lo borra y queda fuera', async () => {
 test('sin conexión al arrancar conserva el token pero no entra', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-1');
   simularApi({ 'GET /auth/profile': SIN_RED });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('fuera'));
   expect(almacenSeguro().get(CLAVE_TOKEN)).toBe('tok-1');
 });
 
 test('login guarda el token, carga el perfil y va a /home', async () => {
   const api = simularApi({ 'POST /auth/login': { token: 'tok-nuevo' }, 'GET /auth/profile': usuario });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('fuera'));
   await act(() => sesion.login('lucia@ejemplo.test', 'secreta1'));
   expect(estado()).toBe('dentro:Lucía');
@@ -65,7 +65,7 @@ test('login guarda el token, carga el perfil y va a /home', async () => {
 
 test('login fallido relanza el ErrorApi y no guarda nada', async () => {
   simularApi({ 'POST /auth/login': respuesta(401, { message: 'Credenciales inválidas' }) });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('fuera'));
   await act(async () => {
     await expect(sesion.login('lucia@ejemplo.test', 'mala')).rejects.toMatchObject({ message: 'Credenciales inválidas' });
@@ -78,7 +78,7 @@ test('login fallido relanza el ErrorApi y no guarda nada', async () => {
 test('logout borra el token aunque no haya conexión y lo anula en el servidor', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-1');
   const api = simularApi({ 'GET /auth/profile': usuario, 'POST /auth/logout': SIN_RED });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   await act(() => sesion.logout());
   expect(estado()).toBe('fuera');
@@ -93,7 +93,7 @@ test('un 401 en cualquier petición con sesión cierra la sesión y vuelve al lo
     'GET /auth/profile': usuario,
     'PUT /users/:id': respuesta(401, { message: 'Token inválido' }),
   });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   await act(async () => {
     await expect(usuariosService.editarPerfil(usuario._id, { name: 'X' } as never)).rejects.toMatchObject({ status: 401 });
@@ -109,7 +109,7 @@ test('403 EMAIL_NO_VERIFICADO marca el email como pendiente en el usuario', asyn
     'GET /auth/profile': usuario,
     'POST /listings': respuesta(403, { message: 'Confirma tu email', code: 'EMAIL_NO_VERIFICADO' }),
   });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   const { alojamientosService } = require('../../src/services/alojamientos');
   await act(async () => {
@@ -122,7 +122,7 @@ test('403 EMAIL_NO_VERIFICADO marca el email como pendiente en el usuario', asyn
 test('changePassword guarda el token nuevo y sigue dentro', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-1');
   const api = simularApi({ 'GET /auth/profile': usuario, 'POST /auth/change-password': { message: 'ok', token: 'tok-2' } });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   await act(() => sesion.changePassword('vieja12', 'nueva123'));
   expect(almacenSeguro().get(CLAVE_TOKEN)).toBe('tok-2');
@@ -133,7 +133,7 @@ test('changePassword guarda el token nuevo y sigue dentro', async () => {
 test('borrarCuenta olvida la sesión sin llamar a /auth/logout', async () => {
   almacenSeguro().set(CLAVE_TOKEN, 'tok-1');
   const api = simularApi({ 'GET /auth/profile': usuario, 'DELETE /users/me': { deleted: true } });
-  montar();
+  await montar();
   await waitFor(() => expect(estado()).toBe('dentro:Lucía'));
   let despedida = '';
   await act(async () => { despedida = await sesion.borrarCuenta('secreta1'); });

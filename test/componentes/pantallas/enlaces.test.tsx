@@ -73,9 +73,9 @@ describe('volver al destino tras iniciar sesión', () => {
     const usuario = usuarioDePrueba();
     await montar(<LoginScreen />, { rutas: { 'POST /auth/login': { token: 'tok-nuevo' }, 'GET /auth/profile': usuario } });
     destinoPendiente.recordar(`/alojamiento/${ID}`);
-    fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
-    fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'secreta1');
-    await act(async () => { fireEvent.press(screen.getByText('Iniciar Sesión')); });
+    await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
+    await fireEvent.changeText(screen.getByPlaceholderText('Contraseña'), 'secreta1');
+    await act(async () => { await fireEvent.press(screen.getByText('Iniciar Sesión')); });
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/alojamiento/${ID}`));
     expect(router.replace).toHaveBeenCalledWith('/home');
@@ -90,9 +90,9 @@ describe('volver al destino tras iniciar sesión', () => {
 });
 
 describe('ResetPasswordScreen', () => {
-  const rellenar = (password: string, repassword = password) => {
-    fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), password);
-    fireEvent.changeText(screen.getByLabelText('Repite la contraseña nueva'), repassword);
+  const rellenar = async (password: string, repassword = password) => {
+    await fireEvent.changeText(screen.getByLabelText('Contraseña nueva'), password);
+    await fireEvent.changeText(screen.getByLabelText('Repite la contraseña nueva'), repassword);
   };
 
   test('guarda la contraseña nueva con el token del enlace y lleva al login', async () => {
@@ -100,22 +100,22 @@ describe('ResetPasswordScreen', () => {
       parametros: { token: 'tok123' },
       rutas: { 'POST /auth/reset-password': { message: 'Contraseña actualizada. Ya puedes iniciar sesión.' } },
     });
-    rellenar('nueva123');
-    await act(async () => { fireEvent.press(screen.getByText('Guardar contraseña')); });
+    await rellenar('nueva123');
+    await act(async () => { await fireEvent.press(screen.getByText('Guardar contraseña')); });
 
     expect(await screen.findByText('Contraseña actualizada. Ya puedes iniciar sesión.')).toBeTruthy();
     expect(api.de('POST', '/auth/reset-password')[0].datos).toEqual({ token: 'tok123', password: 'nueva123' });
-    await act(async () => { fireEvent.press(screen.getByText('Entra con tu contraseña nueva')); });
+    await act(async () => { await fireEvent.press(screen.getByText('Entra con tu contraseña nueva')); });
     expect(router.replace).toHaveBeenCalledWith('/login');
   });
 
   test('valida como la web antes de llamar a la API', async () => {
     const { api } = await montar(<ResetPasswordScreen />, { parametros: { token: 'tok123' } });
-    rellenar('123');
-    await act(async () => { fireEvent.press(screen.getByText('Guardar contraseña')); });
+    await rellenar('123');
+    await act(async () => { await fireEvent.press(screen.getByText('Guardar contraseña')); });
     expect(screen.getByText('La contraseña debe tener al menos 6 caracteres.')).toBeTruthy();
-    rellenar('nueva123', 'otra1234');
-    await act(async () => { fireEvent.press(screen.getByText('Guardar contraseña')); });
+    await rellenar('nueva123', 'otra1234');
+    await act(async () => { await fireEvent.press(screen.getByText('Guardar contraseña')); });
     expect(screen.getByText('Las contraseñas no coinciden.')).toBeTruthy();
     expect(api.peticiones).toHaveLength(0);
   });
@@ -125,11 +125,11 @@ describe('ResetPasswordScreen', () => {
       parametros: { token: 'tok123' },
       rutas: { 'POST /auth/reset-password': respuesta(400, { message: 'El enlace no es válido o ha caducado. Pide uno nuevo.' }) },
     });
-    rellenar('nueva123');
-    await act(async () => { fireEvent.press(screen.getByText('Guardar contraseña')); });
+    await rellenar('nueva123');
+    await act(async () => { await fireEvent.press(screen.getByText('Guardar contraseña')); });
 
     expect(await screen.findByText('El enlace no es válido o ha caducado. Pide uno nuevo.')).toBeTruthy();
-    fireEvent.press(screen.getByText('Pedir un enlace nuevo'));
+    await fireEvent.press(screen.getByText('Pedir un enlace nuevo'));
     expect(abrirNavegador).toHaveBeenCalledWith(`${WEB}/recuperar`);
   });
 
@@ -157,7 +157,7 @@ describe('VerifyEmailScreen', () => {
     expect(await screen.findByText('Email verificado.')).toBeTruthy();
     expect(api.de('POST', '/auth/verify-email')[0].datos).toEqual({ token: 'tok-email-1' });
     await waitFor(() => expect(api.de('GET', '/auth/profile')).toHaveLength(2));
-    fireEvent.press(screen.getByText('Ir a DoctorLodgment'));
+    await fireEvent.press(screen.getByText('Ir a DoctorLodgment'));
     expect(router.replace).toHaveBeenCalledWith('/home');
   });
 
@@ -173,7 +173,7 @@ describe('VerifyEmailScreen', () => {
 
     expect(await screen.findByText('El enlace no es válido o ha caducado. Pide uno nuevo desde tu perfil.')).toBeTruthy();
     expect(screen.queryByText('Enviarme un enlace nuevo')).toBeNull();
-    fireEvent.press(screen.getByText('Iniciar sesión'));
+    await fireEvent.press(screen.getByText('Iniciar sesión'));
     expect(router.replace).toHaveBeenCalledWith('/login');
   });
 
@@ -187,7 +187,7 @@ describe('VerifyEmailScreen', () => {
       },
     });
 
-    await act(async () => { fireEvent.press(await screen.findByText('Enviarme un enlace nuevo')); });
+    await act(async () => { await fireEvent.press(await screen.findByText('Enviarme un enlace nuevo')); });
     expect(await screen.findByText('Te hemos enviado un nuevo enlace. Revisa también el correo no deseado.')).toBeTruthy();
     expect(api.de('POST', '/auth/resend-verification')).toHaveLength(1);
   });

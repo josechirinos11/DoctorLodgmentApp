@@ -39,7 +39,7 @@ export function MarcoEnlace({ titulo, children }: { titulo: string; children: Re
         <Text style={styles.headerTitle} accessibilityRole="header">{titulo}</Text>
         <View style={styles.hueco} />
       </View>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView
           style={styles.content}
           contentContainerStyle={{ paddingBottom: insets.bottom + 48 }}

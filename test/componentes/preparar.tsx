@@ -48,6 +48,9 @@ jest.mock('expo-router', () => {
     useGlobalSearchParams: () => estado.parametros,
     usePathname: () => '/',
     useNavigation: () => navegacion,
+    // expo-router 58: avisar al salir con cambios (usePreventRemove) y foco de la pantalla.
+    usePreventRemove: jest.fn(() => jest.fn()),
+    useIsFocused: () => true,
     useFocusEffect: (efecto: () => void | (() => void)) => ReactReal.useEffect(efecto, [efecto]),
     Link: ({ children }: { children: React.ReactNode }) => children,
     Redirect: () => null,
@@ -55,6 +58,13 @@ jest.mock('expo-router', () => {
     Tabs: Object.assign(({ children }: { children?: React.ReactNode }) => children ?? null, { Screen: () => null }),
   };
 });
+
+// expo-notifications 58: el simulador de jest-expo no devuelve suscripciones con `remove()` y
+// `setNotificationHandler` (que push.ts llama al cargarse) falla. En Jest no hay push.
+jest.mock('expo-notifications', () => ({
+  ...jest.requireActual('expo-notifications'),
+  setNotificationHandler: jest.fn(),
+}));
 
 // Márgenes seguros fijos (sin SafeAreaProvider), como recomienda la propia librería.
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

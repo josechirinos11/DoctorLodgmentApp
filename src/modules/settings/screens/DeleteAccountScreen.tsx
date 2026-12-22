@@ -72,7 +72,7 @@ const DeleteAccount = () => {
         <View style={{ width: 44 }} />
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
           <View style={styles.aviso}>
             <Ionicons name="warning-outline" size={22} color={Colors.error} />

@@ -89,7 +89,7 @@ const GroupMembersScreen = () => {
         keyExtractor={(m) => m._id}
         renderItem={renderItem}
         ItemSeparatorComponent={Separador}
-        ListEmptyComponent={vacio}
+        ListEmptyComponent={vacio ?? undefined}
         ListFooterComponent={
           <PieLista
             masCargando={lista.masCargando}

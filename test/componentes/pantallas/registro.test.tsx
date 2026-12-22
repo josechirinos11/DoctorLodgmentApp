@@ -29,21 +29,21 @@ beforeEach(() => {
   registro = () => respuesta(201, { token: 'tok-nuevo', user: usuarioDePrueba({ emailVerifiedAt: null }) });
 });
 
-const rellenar = () => {
-  fireEvent.changeText(screen.getByPlaceholderText('Nombre'), ' Lucía ');
-  fireEvent.changeText(screen.getByPlaceholderText('Apellidos'), 'Prueba');
-  fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
-  fireEvent.changeText(screen.getByPlaceholderText('Contraseña (mínimo 6 caracteres)'), 'secreta1');
-  fireEvent.changeText(screen.getByPlaceholderText('Repite la contraseña'), 'secreta1');
+const rellenar = async () => {
+  await fireEvent.changeText(screen.getByPlaceholderText('Nombre'), ' Lucía ');
+  await fireEvent.changeText(screen.getByPlaceholderText('Apellidos'), 'Prueba');
+  await fireEvent.changeText(screen.getByPlaceholderText('Email'), 'lucia@ejemplo.test');
+  await fireEvent.changeText(screen.getByPlaceholderText('Contraseña (mínimo 6 caracteres)'), 'secreta1');
+  await fireEvent.changeText(screen.getByPlaceholderText('Repite la contraseña'), 'secreta1');
 };
 const casilla = () => screen.getByRole('checkbox');
-const registrarse = () => act(async () => { fireEvent.press(screen.getByText('Registrarse')); });
+const registrarse = () => act(async () => { await fireEvent.press(screen.getByText('Registrarse')); });
 
 test('crea la cuenta con las versiones legales mostradas y entra', async () => {
   const { api } = await montar(<SignUpScreen />, { rutas });
-  rellenar();
+  await rellenar();
   await waitFor(() => expect(api.de('GET', '/legal')).toHaveLength(1));
-  fireEvent.press(casilla());
+  await fireEvent.press(casilla());
   await registrarse();
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/home'));
@@ -60,7 +60,7 @@ test('crea la cuenta con las versiones legales mostradas y entra', async () => {
 
 test('sin marcar la casilla legal no se envía', async () => {
   const { api } = await montar(<SignUpScreen />, { rutas });
-  rellenar();
+  await rellenar();
   await registrarse();
   expect(Alert.alert).toHaveBeenCalledWith('Revisa el formulario', 'Para crear tu cuenta debes aceptar los términos de uso y la política de privacidad.');
   expect(api.de('POST', '/auth/register')).toHaveLength(0);
@@ -68,7 +68,7 @@ test('sin marcar la casilla legal no se envía', async () => {
 
 test('valida el formulario antes que nada', async () => {
   const { api } = await montar(<SignUpScreen />, { rutas });
-  fireEvent.changeText(screen.getByPlaceholderText('Nombre'), 'Lucía');
+  await fireEvent.changeText(screen.getByPlaceholderText('Nombre'), 'Lucía');
   await registrarse();
   expect(Alert.alert).toHaveBeenCalledWith('Revisa el formulario', 'Escribe tu nombre y tus apellidos.');
   expect(api.de('POST', '/auth/register')).toHaveLength(0);
@@ -77,8 +77,8 @@ test('valida el formulario antes que nada', async () => {
 test('email ya registrado (409): muestra el mensaje de la API y no entra', async () => {
   registro = () => respuesta(409, { message: 'El email ya está registrado' });
   await montar(<SignUpScreen />, { rutas });
-  rellenar();
-  fireEvent.press(casilla());
+  await rellenar();
+  await fireEvent.press(casilla());
   await registrarse();
   await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('Error de registro', 'El email ya está registrado'));
   expect(router.replace).not.toHaveBeenCalled();
@@ -88,8 +88,8 @@ test('email ya registrado (409): muestra el mensaje de la API y no entra', async
 test('textos legales cambiados (409 VERSION_LEGAL_DESACTUALIZADA): recarga y pide aceptar otra vez', async () => {
   registro = () => respuesta(409, { message: 'Versión desactualizada', code: 'VERSION_LEGAL_DESACTUALIZADA' });
   const { api } = await montar(<SignUpScreen />, { rutas });
-  rellenar();
-  fireEvent.press(casilla());
+  await rellenar();
+  await fireEvent.press(casilla());
   expect(casilla().props.accessibilityState.checked).toBe(true);
   const antes = api.de('GET', '/legal').length;
   await registrarse();
